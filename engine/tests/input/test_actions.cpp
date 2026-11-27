@@ -12,7 +12,7 @@ using corundum::input::clear_pressed;
 using corundum::input::k_action_count;
 using corundum::input::pressed_actions;
 
-// ── InputState::is_held / is_pressed ─────────────────────────────────────────
+// InputState::is_held / is_pressed
 
 TEST_CASE("is_held - returns true after setting held bit") {
   corundum::input::InputState state{};
@@ -36,7 +36,7 @@ TEST_CASE("is_pressed - returns false for unset bit") {
   CHECK_FALSE(state.is_pressed(Action::Cancel));
 }
 
-// ── clear_pressed ────────────────────────────────────────────────────────────
+// clear_pressed
 
 TEST_CASE("clear_pressed - resets all pressed flags") {
   corundum::input::InputState state{};
@@ -57,7 +57,7 @@ TEST_CASE("clear_pressed - does not affect held flags") {
   CHECK(state.is_held(Action::MoveUp));
 }
 
-// ── pressed_actions ──────────────────────────────────────────────────────────
+// pressed_actions
 
 TEST_CASE("pressed_actions - returns empty when no actions pressed") {
   const corundum::input::InputState state{};
@@ -93,7 +93,7 @@ TEST_CASE("pressed_actions - ignores held-only actions") {
   CHECK(result.empty());
 }
 
-// ── mouse_click_pressed / Action::Select separation ─────────────────────────────
+// mouse_click_pressed / Action::Select separation
 
 TEST_CASE("clear_pressed - also resets mouse_click_pressed") {
   corundum::input::InputState state{};
@@ -136,7 +136,7 @@ TEST_CASE("pressed_actions - range-for iteration works") {
   CHECK(count == 2);
 }
 
-// ── scroll_delta_y ───────────────────────────────────────────────────────────
+// scroll_delta_y
 
 TEST_CASE("clear_pressed - resets scroll_delta_y") {
   corundum::input::InputState state{};
@@ -169,7 +169,7 @@ TEST_CASE("accumulate_input - ORs pressed actions rather than overwriting") {
   CHECK(dst.is_pressed(Action::Cancel));
 }
 
-// ── ZoomIn / ZoomOut — ordinary held actions, no special-casing ─────────────────
+// ZoomIn / ZoomOut — ordinary held actions, no special-casing
 
 TEST_CASE("ZoomIn/ZoomOut - behave like any other held action") {
   corundum::input::InputState state{};

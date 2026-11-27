@@ -16,6 +16,11 @@ namespace corundum::platform {
 class GpuContext;
 }
 
+// corundum::toolkit, the shared base of the editors. ToolHost (this header) owns the window, GPU
+// context, texture cache and ImGui frame, and load_tool_config() (tool_config.hpp) reads
+// tools.json. editor/ holds canvas pan and zoom, shortcuts and the undo stack; widgets/ holds the
+// file browser, fonts, text buffer and theme. Editors use only the toolkit and the engine's public
+// API, never a platform backend directly.
 namespace corundum::toolkit::host {
 
 /** Parameters for ToolHost creation. */
@@ -25,9 +30,7 @@ struct ToolHostDesc {
   std::string_view title;
 };
 
-/** RAII host owning the window, GPU context, texture cache, and ImGui/sokol_imgui lifecycle.
- *  Replaces the old ToolApp with engine APIs (create_window, GpuContext, TextureCache).
- */
+/** RAII host owning the window, GPU context, texture cache, and ImGui/sokol_imgui lifecycle. */
 class ToolHost {
 public:
   [[nodiscard]] static std::expected<std::unique_ptr<ToolHost>, std::string> create(const ToolHostDesc &desc);

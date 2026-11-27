@@ -118,7 +118,7 @@ TEST_CASE("material_at - out-of-bounds col/row returns empty string, not UB") {
   CHECK(ctt::material_at(tm, 0, 2) == "");
 }
 
-// ── in_bounds ─────────────────────────────────────────────────────────────────
+// in_bounds
 
 TEST_CASE("in_bounds - material_at disambiguates OOB from empty default") {
   ctt::Tilemap tm;

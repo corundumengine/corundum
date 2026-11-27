@@ -18,6 +18,11 @@
 #include <string>
 #include <vector>
 
+// Loom, the narrative editor: dialogue graphs, quests and items, one document at a time
+// (DocumentKind). EditorState holds the session, and main.cpp runs it inside a ToolHost. The
+// render_*.cpp files draw the panels, actions.cpp holds the menu commands (open, save), and
+// file_io.cpp loads and saves through the engine's dialogue, quest and item loaders and
+// serializers.
 namespace tools::loom {
 
 enum class DocumentKind : uint8_t { Dialogue, Quest, Item };

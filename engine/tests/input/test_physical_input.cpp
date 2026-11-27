@@ -22,7 +22,7 @@ using corundum::input::parse_device;
 using corundum::input::parse_physical_input;
 using corundum::input::physical;
 
-// ── Name round-trips ─────────────────────────────────────────────────────────
+// Name round-trips
 
 TEST_CASE("physical input: keyboard names round-trip") {
   std::size_t found{};
@@ -76,7 +76,7 @@ TEST_CASE("physical input: device names round-trip") {
   CHECK_FALSE(parse_device("joystick").has_value());
 }
 
-// ── is_down: sticks ──────────────────────────────────────────────────────────
+// is_down: sticks
 
 TEST_CASE("physical input: a stick direction reads its axis") {
   GamepadState state{};
@@ -116,7 +116,7 @@ TEST_CASE("physical input: the right stick does not drive left-stick controls") 
   CHECK(is_down(state, GamepadControl::RightStickUp));
 }
 
-// ── is_down: triggers and buttons ────────────────────────────────────────────
+// is_down: triggers and buttons
 
 TEST_CASE("physical input: triggers rest up and engage past half-press") {
   GamepadState state{};

@@ -19,6 +19,12 @@
 #include <utility>
 #include <vector>
 
+// Tilemaps: layers of tile ids drawn from tilesets (spritepacker atlases), plus per-cell
+// elevation, ramps, and collision rects and triangles. loader.hpp loads and validates map and
+// tileset JSON, serialize.hpp writes a map back for tilesmith, and world_manifest.hpp describes a
+// streamed world's chunk grid. walkability.hpp derives which neighbouring cells connect. Only
+// engine/src/world/tilemap/encoding.hpp spells the cell encodings, for both loader and
+// serializer. A loaded tilemap belongs to the render layer's area.
 namespace corundum::world::tilemap {
 
 /** Zero-based index into a tileset's flat per-tile arrays (TilesetInfo::tile_rects etc.).

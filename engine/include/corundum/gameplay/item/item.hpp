@@ -10,6 +10,11 @@
 #include <string>
 #include <string_view>
 
+// Items. An Item (this header) is a static definition with a category payload, loaded from one
+// directory per category into the process-lifetime Registry. What is held lives in Engine::flags
+// as counts: the player's under item.<id>, a container's under container.<id>.item.<id>
+// (container.hpp), and what is equipped under equip.<slot>.<id> (equipment.hpp). Dialogue events
+// give and take items; the inventory, loot and barter screens show and move them.
 namespace corundum::gameplay::item {
 
 /** Current on-disk item batch file format version; every batch file must declare it. */
@@ -53,17 +58,18 @@ inline constexpr std::string_view k_flag_prefix = k_item_flag_prefix;
 /** Category payload for clothing/armour. */
 struct ApparelData {
   int defense = 0;
-  std::string slot; // free-form for now (e.g. "head", "body") — no equip system exists
-                    // yet to define a closed slot set.
+
+  /** Free-form equipment slot, e.g. "head" or "body"; empty means not equippable. */
+  std::string slot;
 };
 
-/** Category payload for consumables. */
+/** Category payload for consumables. The framework loads and saves both fields but never applies
+ *  them; game code applies them from its `on_event` or `on_fixed_update` hook.
+ */
 struct PotionData {
-  std::string effect; // free-form identifier, e.g. "heal" — read by game code via
+  /** Free-form effect identifier, e.g. "heal". */
+  std::string effect;
 
-  /** on_event/on_fixed_update, same convention as the existing
-   *  "give_item"/"reputation" EventActions.
-   */
   int magnitude = 0;
 };
 

@@ -15,6 +15,13 @@
 #include <string>
 #include <vector>
 
+// The simulated world of one area. Scene is its state, owned by Engine::scene and replaced whole
+// by every area load. transition.hpp performs those loads (load_initial_scene, enter_world,
+// apply_spawn, handle_map_transition) and unload_world, and spawn.hpp places the player and
+// actors. world::update (update.hpp) advances the scene one fixed step. Open screens stack in
+// Scene::ui (ui_stack.hpp). The FlagStore (flags.hpp) outlives areas: it belongs to the
+// playthrough. Tilemaps belong to the render layer; simulation reads them through MapView
+// (map_view.hpp).
 namespace corundum::world {
 
 /** Actor entities spawned for one resident world chunk. */

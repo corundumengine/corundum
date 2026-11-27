@@ -22,12 +22,10 @@ struct MouseState {
   bool right_held{};
 };
 
-/** Shared canvas pan/zoom controller.
+/** Canvas pan/zoom controller shared by tilesmith, spritesmith and loom.
  *
- *  Captures the common pattern: middle-mouse pan with anchor, mouse-wheel
- *  zoom with clamps, optional zoom-to-cursor, and screen↔canvas coordinate
- *  transforms. Replaces the divergent implementations in tilesmith,
- *  spritesmith and loom.
+ *  Middle-mouse pan with anchor, mouse-wheel zoom with clamps, optional zoom-to-cursor, and
+ *  screen↔canvas coordinate transforms.
  */
 struct CanvasController {
   /** @param min_scale Lower zoom limit enforced by update() and set_scale().

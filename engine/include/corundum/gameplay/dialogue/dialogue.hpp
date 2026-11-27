@@ -12,6 +12,13 @@
 #include <utility>
 #include <vector>
 
+// Dialogue graphs. A Graph (this header) holds nodes of four kinds (NodeType) and the edges
+// between them. Loader reads and validates graphs into the process-lifetime Registry, compiling
+// choice conditions (compiled_expr.hpp) and parsing actions into flag changes or events
+// (action.hpp). A Conversation (conversation.hpp) walks one graph, stepped once per fixed step
+// while the Dialogue screen is open. The events it raises run through the framework's built-in
+// handlers or the game's on_event hook. Visit counts and author-defined variables live in
+// Engine::flags.
 namespace corundum::gameplay::dialogue {
 
 /** Current on-disk dialogue format version. Absent field == version 1. */

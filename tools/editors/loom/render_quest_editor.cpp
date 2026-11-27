@@ -21,7 +21,7 @@ constexpr auto k_warning_col = ImVec4{1.f, 0.6f, 0.f, 1.f};
 void render_quest_editor(EditorState &state) {
   const auto avail = ImGui::GetContentRegionAvail();
 
-  // ── Left panel: Stage list ─────────────────────────────────────────
+  // Left panel: Stage list
   ImGui::BeginChild("##quest_stage_list", {state.node_list_width_, avail.y}, ImGuiChildFlags_None,
                     ImGuiWindowFlags_NoScrollbar);
 
@@ -81,13 +81,13 @@ void render_quest_editor(EditorState &state) {
 
   ImGui::EndChild(); // quest_stage_list
 
-  // ── Splitter ───────────────────────────────────────────────────────
+  // Splitter
   ImGui::SameLine();
   ImGui::InvisibleButton("##splitter_quest", {4.f, ImGui::GetContentRegionAvail().y});
   if (ImGui::IsItemHovered())
     ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
 
-  // ── Center panel: Stage editor ─────────────────────────────────────
+  // Center panel: Stage editor
   ImGui::SameLine();
   const float editor_w = ImGui::GetContentRegionAvail().x;
   ImGui::BeginChild("##quest_editor", {editor_w, avail.y});
@@ -280,11 +280,11 @@ void render_quest_editor(EditorState &state) {
     ImGui::TextDisabled("Select a stage from the list to edit its properties.");
   }
 
-  // ── Keys panel ──
+  // Keys panel
   ImGui::Separator();
   render_keys_panel(state);
 
-  // ── Validation section at bottom of editor ──
+  // Validation section at bottom of editor
   ImGui::Separator();
   const corundum::gameplay::quest::ValidationResult validation = corundum::gameplay::quest::validate(state.quest_doc_);
   for (const auto &msg : validation.errors)

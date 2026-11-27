@@ -12,6 +12,11 @@ namespace corundum::core {
 class ContentSource;
 }
 
+// Portals: tile-grid trigger rectangles, authored per map under paths.portals_dir, that send the
+// player to another map, back to the overworld, or to another world chunk. Physics tests overlap
+// with portal_overlaps(). A chunk-to-chunk portal moves the player at once. Any other asks first
+// through TransitionPrompt (transition_prompt.hpp); on Yes it queues a MapTransition, which
+// Engine::advance_scene_transition() runs behind a fade through handle_map_transition().
 namespace corundum::world {
 
 /** Current schema version for portals JSON. Absent field is treated as version 1. */

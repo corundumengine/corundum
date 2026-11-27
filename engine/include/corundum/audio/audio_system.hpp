@@ -18,6 +18,11 @@ namespace corundum::core {
 class ContentSource;
 }
 
+// Sound effects and music. AudioSystem, owned by Engine::audio for the life of the process,
+// resolves a sound's logical name through the catalog, caches what it has loaded and keeps the
+// bus volumes and the paused flag. It plays everything through an AudioBackend
+// (audio_backend.hpp): miniaudio in the game, while tests install a fake. Call it from the main
+// thread only; the backend mixes on its own thread.
 namespace corundum::audio {
 
 /** Owns the audio backend, sound cache, and catalog.

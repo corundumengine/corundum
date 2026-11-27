@@ -10,6 +10,12 @@
 #include <string_view>
 #include <vector>
 
+// Quests. A Quest (this header) is a sequence of stages, loaded and validated into the
+// process-lifetime Registry. A quest's progress is one integer, its current stage's sequence,
+// kept in Engine::flags under quest.<id> (system.hpp); status.hpp derives NotStarted, Active,
+// Completed or Failed from it. Dialogue events start and advance quests through Runner
+// (runner.hpp), and the gameplay fixed-step system calls tick_quests() every step to apply
+// automatic advances. The journal screen shows them.
 namespace corundum::gameplay::quest {
 
 /** Current on-disk quest format version. Absent field == version 1. */

@@ -63,6 +63,8 @@ using corundum::world::tilemap::TilemapLayer;
 using corundum::world::tilemap::TilemapTileset;
 using corundum::world::tilemap::TilePivot;
 
+// mapview: a headless renderer that draws every chunk of a streamed world into one PNG, so a
+// world's layout can be checked without running the game. An unknown option prints the usage.
 namespace tools::mapview {
 
 namespace {

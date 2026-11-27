@@ -4,6 +4,11 @@
 #pragma once
 #include <corundum/world/ui_stack.hpp>
 
+// The gameplay screens. Most have a header in this directory with their state and drawing API,
+// and a .cpp in engine/src/gameplay/screens/ with their layout, drawing, and the update and render
+// handlers gameplay.cpp registers in the engine's ScreenRegistry. This header gives each screen
+// its GameMode value, counting up from world::k_first_extension_mode. Screen state lives in
+// Gameplay, and reset_session_state() clears it.
 namespace corundum::gameplay::screens {
 
 /** Gameplay screens, defined from world::k_first_extension_mode so the engine

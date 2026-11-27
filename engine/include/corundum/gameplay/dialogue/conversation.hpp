@@ -75,7 +75,7 @@ public:
    */
   [[nodiscard]] std::vector<EventAction> update(const input::InputIntent &intent);
 
-  // ── Read-only queries for the presentation layer ──
+  // Read-only queries for the presentation layer
 
   /** True while a conversation is running. */
   [[nodiscard]] bool is_active() const noexcept;

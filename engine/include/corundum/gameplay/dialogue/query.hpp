@@ -20,7 +20,7 @@ class Registry;
 
 namespace corundum::gameplay::dialogue {
 
-// ── Internal key helpers ──────────────────────────────────────────────────────
+// Internal key helpers
 //
 // Keys are prefixed with '_' to prevent collision with author-defined variables.
 
@@ -40,7 +40,7 @@ namespace corundum::gameplay::dialogue {
   return std::format("_node_once_{}_{}", graph_id, node_id);
 }
 
-// ── Query functions ───────────────────────────────────────────────────────────
+// Query functions
 
 /** Advance to the next node.
  *

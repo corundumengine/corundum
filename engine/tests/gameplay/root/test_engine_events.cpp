@@ -336,7 +336,7 @@ TEST_CASE("engine events: grant_xp is no built-in, so it reaches on_event") {
 }
 
 TEST_CASE("engine events: an event a hook queues during dispatch waits for the next process_events") {
-  // Engine is ~0.5 MB: build it on the heap (AGENTS.md "No huge stack frames").
+  // Engine is ~0.5 MB: build it on the heap, never on the stack.
   const std::unique_ptr<corundum::Engine> engine = std::make_unique<corundum::Engine>();
   adopt_null_platform(*engine);
   corundum::gameplay::Gameplay gameplay{*engine};

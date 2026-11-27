@@ -177,7 +177,7 @@ int main(int argc, char *argv[]) {
       return;
     }
 
-    // ── Root window (fills screen, holds menu + child panels) ─────────────────
+    // Root window (fills screen, holds menu + child panels)
     const ImGuiViewport *viewport = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(viewport->WorkPos);
     ImGui::SetNextWindowSize(viewport->WorkSize);
@@ -192,7 +192,7 @@ int main(int argc, char *argv[]) {
     // NOLINTEND(bugprone-signed-bitwise)
     ImGui::PopStyleVar(3);
 
-    // ── Menu bar ──────────────────────────────────────────────────────────────
+    // Menu bar
     if (ImGui::BeginMenuBar()) {
       if (ImGui::BeginMenu("File")) {
         if (ImGui::BeginMenu("New")) {
@@ -258,7 +258,7 @@ int main(int argc, char *argv[]) {
       }
     }
 
-    // ── Close confirmation popup ────────────────────────────────────────────
+    // Close confirmation popup
     if (state.popups.show_close_confirm) {
       ImGui::OpenPopup("Unsaved Changes");
       state.popups.show_close_confirm = false;
@@ -287,7 +287,7 @@ int main(int argc, char *argv[]) {
       ImGui::EndPopup();
     }
 
-    // ── Validation error modal ─────────────────────────────────────────────
+    // Validation error modal
     if (state.show_validation_modal_) {
       ImGui::OpenPopup("Validation Errors");
       state.show_validation_modal_ = false;
@@ -321,7 +321,7 @@ int main(int argc, char *argv[]) {
     }
 
     if (state.doc_type_ == DocumentKind::Dialogue) {
-      // ── DIALOGUE LAYOUT: Node list | Graph | Inspector ──
+      // DIALOGUE LAYOUT: Node list | Graph | Inspector
       const ImVec2 root_avail = ImGui::GetContentRegionAvail();
       state.graph_width_ =
           root_avail.x - state.node_list_width_ - (state.inspector_open ? state.inspector_width_ : 0.f);
@@ -349,16 +349,16 @@ int main(int argc, char *argv[]) {
         render_inspector(state, state.inspector_width_);
       }
     } else if (state.doc_type_ == DocumentKind::Quest) {
-      // ── QUEST LAYOUT ──
+      // QUEST LAYOUT
       render_quest_editor(state);
     } else {
-      // ── ITEM LAYOUT ──
+      // ITEM LAYOUT
       render_item_editor(state);
     }
 
     ImGui::End(); // ##root
 
-    // ── Toast notification bar ───────────────────────────────────────────
+    // Toast notification bar
     if (state.toast.frames_remaining > 0) {
       state.toast.frames_remaining--;
       const ImGuiViewport *viewport = ImGui::GetMainViewport();
@@ -379,7 +379,7 @@ int main(int argc, char *argv[]) {
       ImGui::PopStyleVar(2);
     }
 
-    // ── Keyboard shortcuts ───────────────────────────────────────────────
+    // Keyboard shortcuts
     process_shortcuts(shortcuts);
   });
 

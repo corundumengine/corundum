@@ -22,6 +22,11 @@ namespace corundum::core {
 class UserStorage;
 }
 
+// Save slots. A save records where the player is (map or world, zone, tile) and copies the whole
+// FlagStore verbatim, so any state that must survive a save lives in the flags. save_game() and
+// load_game() go through core::UserStorage, and load_game() rebuilds the scene with
+// world::apply_spawn(). The gameplay framework calls both, from Gameplay::save_to_slot and
+// load_from_slot, and supplies the location name the slot list shows.
 namespace corundum::save {
 
 /** Current on-disk save format version. */

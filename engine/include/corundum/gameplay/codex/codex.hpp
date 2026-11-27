@@ -7,6 +7,9 @@
 #include <string>
 #include <string_view>
 
+// The codex: static lore entries, loaded from batch files into the process-lifetime Registry. An
+// entry unlocks when its codex.<id> flag is set in Engine::flags (see CodexEntry), and the codex
+// screen (screens/codex.hpp) lists the unlocked ones.
 namespace corundum::gameplay::codex {
 
 /** Current on-disk codex batch file format version; every batch file must declare it. */

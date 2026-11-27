@@ -13,6 +13,10 @@
 #include <string>
 #include <vector>
 
+// Tilesmith, the tilemap editor: tile layers, elevation, ramps, collision shapes and portals, with
+// a walkability overlay. EditorState holds the session and TilemapDoc the undoable document;
+// main.cpp runs it inside a ToolHost. input.cpp and the *paint.cpp files edit, the render_*.cpp
+// files draw, and save.cpp writes through the engine's tilemap and portal serializers.
 namespace tools::tilesmith {
 
 /** One undo/redo checkpoint: the tilemap document (its map and portals sidecar) plus the

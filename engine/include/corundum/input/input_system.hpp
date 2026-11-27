@@ -10,6 +10,12 @@ namespace corundum::platform {
 class Window;
 }
 
+// Player input, from physical device to game intent. Once per frame, poll() has the window report
+// what the player physically did to the InputMapper (input_mapper.hpp). The mapper turns it into
+// Actions through the rebindable Bindings (bindings.hpp) and accumulates them into InputState
+// (actions.hpp). Each fixed step reads InputState, or the InputIntent built from it for screens
+// (input_intent.hpp), then clears the presses. The mapper and the state are process-lifetime
+// Engine members.
 namespace corundum::input {
 
 /** Read pending input and OS lifecycle events from `window`.

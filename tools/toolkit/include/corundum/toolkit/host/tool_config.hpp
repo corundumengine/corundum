@@ -8,11 +8,10 @@
 
 namespace corundum::toolkit::host {
 
-/** Configuration for editor tools, loaded via load_tool_config().
+/** Editor tool configuration, loaded by `load_tool_config()`; tools read this, not `GameConfig`.
  *
- *  Replaces direct use of GameConfig for tools. All relative paths are resolved
- *  against the config file's parent directory, so tools can find data regardless
- *  of CWD.
+ *  All relative paths are resolved against the config file's parent directory, so tools can find
+ *  data regardless of CWD.
  */
 struct ToolConfig {
   std::filesystem::path data_root;

@@ -47,7 +47,7 @@ corundum::gameplay::quest::Registry make_quest_registry() {
 
 } // namespace
 
-// ── compile → evaluate characterization ─────────────────────────────────────
+// compile → evaluate characterization
 
 TEST_CASE("compiled_expr: empty source compiles to always-true") {
   FlagStore flags;
@@ -211,7 +211,7 @@ TEST_CASE("compiled_expr: has_item / item_count / rep helpers") {
   CHECK(eval_str("has_item(sword) || rep(village) >= 3", flags) == true);
 }
 
-// ── seen / visits node-visit helpers ───────────────────────────────────────
+// seen / visits node-visit helpers
 
 TEST_CASE("compiled_expr: seen/visits resolve against the owning graph id") {
   FlagStore flags;
@@ -270,7 +270,7 @@ TEST_CASE("compiled_expr: seen/visits are not collected as quest refs") {
   CHECK(refs.quest_stages.empty());
 }
 
-// ── Malformed input ─────────────────────────────────────────────────────────
+// Malformed input
 
 TEST_CASE("compiled_expr: malformed expressions fail to compile") {
   const std::vector<MalformedCase> cases = {
@@ -312,7 +312,7 @@ TEST_CASE("compiled_expr: compile error carries a non-empty message") {
   CHECK_EQ(res.error().message, std::string{"expected value, got: "});
 }
 
-// ── refs() ───────────────────────────────────────────────────────────────────
+// refs()
 
 TEST_CASE("compiled_expr: refs collects identifiers") {
   const auto compiled = dialogue::compile("gold >= 5 && paid");
@@ -352,7 +352,7 @@ TEST_CASE("compiled_expr: item and rep helpers are not quest refs") {
   CHECK(refs.quest_stages.empty());
 }
 
-// ── source round-trip ───────────────────────────────────────────────────────
+// source round-trip
 
 TEST_CASE("compiled_expr: source is preserved for serialization") {
   const auto compiled = dialogue::compile("gold >= 5 && !paid");

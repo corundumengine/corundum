@@ -6,6 +6,9 @@
 #include <string>
 #include <vector>
 
+// Shops: merchant definitions (stock, with optional price overrides), loaded from batch files into
+// the process-lifetime Registry. An open_shop dialogue event opens the barter screen on one. Stock
+// is static, so a shop keeps no runtime state.
 namespace corundum::gameplay::shop {
 
 /** Current on-disk shop batch file format version; every batch file must declare it. */

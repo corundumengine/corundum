@@ -11,6 +11,12 @@
 #include <utility>
 #include <vector>
 
+// Sprites and the formats that describe them. Character sheets (character_sheet_*.hpp) are what
+// the game animates: CharacterRegistry loads them all at startup, interns each sprite name as a
+// SpriteId and keeps them for the life of the process. Sprite atlases (sprite_atlas.hpp) are
+// spritepacker's packed output, which tilesets load from. Sprite-sheet clips and atlas clips
+// (sprite_sheet_clips*.hpp, atlas_clips*.hpp) are the animation formats spritesmith edits. This
+// header holds the types they share: SpriteId, AnimId and SpriteSheet.
 namespace corundum::sprites {
 
 using Id = uint16_t;

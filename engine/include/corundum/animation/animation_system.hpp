@@ -15,6 +15,11 @@ struct SpriteTable;
 struct TransformTable;
 } // namespace corundum::entities
 
+// Sprite animation, one fixed step at a time, as free systems over the entity tables. update()
+// turns each moving entity to face its velocity, switches between its walk and idle sheets and
+// advances its frame. update_clips() plays the one-off clips that play_clip() starts (a fight's
+// attack, hurt and die clips) and returns the entity to its sheet when a clip ends. world::update
+// calls both. They read frame counts cached in AnimationTable, never the character registry.
 namespace corundum::animation {
 
 /** Advance all animated sprites by one fixed timestep.

@@ -53,7 +53,7 @@ std::vector<std::string> item_validation_warnings(const std::vector<corundum::ga
 void render_item_editor(EditorState &state) {
   const auto avail = ImGui::GetContentRegionAvail();
 
-  // ── Left panel: Item list ────────────────────────────────────────────
+  // Left panel: Item list
   ImGui::BeginChild("##item_list", {state.node_list_width_, avail.y}, ImGuiChildFlags_None,
                     ImGuiWindowFlags_NoScrollbar);
 
@@ -93,13 +93,13 @@ void render_item_editor(EditorState &state) {
 
   ImGui::EndChild(); // item_list
 
-  // ── Splitter ─────────────────────────────────────────────────────────
+  // Splitter
   ImGui::SameLine();
   ImGui::InvisibleButton("##splitter_item", {4.f, ImGui::GetContentRegionAvail().y});
   if (ImGui::IsItemHovered())
     ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
 
-  // ── Center panel: Item editor ────────────────────────────────────────
+  // Center panel: Item editor
   ImGui::SameLine();
   const float editor_w = ImGui::GetContentRegionAvail().x;
   ImGui::BeginChild("##item_editor", {editor_w, avail.y});
@@ -216,7 +216,7 @@ void render_item_editor(EditorState &state) {
     ImGui::TextDisabled("Select an item from the list to edit its properties.");
   }
 
-  // ── Validation section at bottom of editor ──
+  // Validation section at bottom of editor
   ImGui::Separator();
   constexpr auto k_warning_col = ImVec4{1.f, 0.6f, 0.f, 1.f};
   for (const auto &msg : item_validation_warnings(state.item_doc_))

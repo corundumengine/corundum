@@ -278,7 +278,7 @@ TEST_CASE("ui_draw: draw_option without a cursor keeps the selected colour and t
   CHECK(label.colour.r == style.selected.r);
 }
 
-// ── prompt_box_render ───────────────────────────────────────────────────────
+// prompt_box_render
 
 // NOLINTNEXTLINE(readability-function-cognitive-complexity): CHECK expands to branches.
 TEST_CASE("prompt_box_render: chrome, question, then the Yes/No option pairs") {

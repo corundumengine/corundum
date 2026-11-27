@@ -17,6 +17,13 @@ namespace corundum::core {
 class ContentSource;
 } // namespace corundum::core
 
+// The engine's side of the operating system. Window and Renderer (window.hpp, renderer.hpp) are
+// interfaces; GpuContext and TextureCache are classes the backend implements, shared by the game
+// and the editors. create_platform() builds a window, GPU context, renderer and audio backend, and
+// Engine::adopt_platform() takes them. The backends live in engine/src/platform/: glfw/ (GLFW and
+// sokol_gfx, with the Metal and GL Core paths in metal/ and glcore/), sokol/ (sokol's
+// implementation unit), miniaudio/ (audio) and null/ (a window and renderer that do nothing, for
+// tests). No backend type appears in these headers.
 namespace corundum::platform {
 
 /** Opaque result of create_platform().

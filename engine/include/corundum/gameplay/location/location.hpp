@@ -7,6 +7,10 @@
 #include <string>
 #include <string_view>
 
+// Locations: the fast-travel destinations, loaded from batch files into the process-lifetime
+// Registry. A discover_location event sets a location's location.<id>.discovered flag, which
+// shows it on the map screen; choosing it there queues a MapTransition. The save list names the
+// player's current place by looking up Scene::zone_id here.
 namespace corundum::gameplay::location {
 
 /** Current on-disk location batch file format version; every batch file must declare it. */

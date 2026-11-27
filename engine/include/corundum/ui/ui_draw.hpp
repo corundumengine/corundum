@@ -12,6 +12,11 @@
 #include <span>
 #include <string_view>
 
+// Generic screen-space UI, with no gameplay knowledge. This header holds the panel layout and
+// drawing helpers every screen uses. The other pieces have headers of their own: the panel style,
+// nine-patch border, fonts, word wrap and styled text, toasts, the scene fade, and the engine-owned
+// pause menu and settings screens (menu.hpp, settings.hpp). Their state lives in Engine (toasts,
+// menu, settings_screen, screen_transition); the fonts and panel skin live in RenderState.
 namespace corundum::ui {
 
 /** Screen-space hit rectangle of one selectable row. */

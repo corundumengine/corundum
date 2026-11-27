@@ -14,7 +14,7 @@
 
 using corundum::world::FlagStore;
 
-// ── local.<key> write scoping ────────────────────────────────────────────────
+// local.<key> write scoping
 
 TEST_CASE("zone scope: local.<key> action writes resolve to zone.<zone_id>.<key>") {
   FlagStore flags;
@@ -44,7 +44,7 @@ TEST_CASE("zone scope: bare keys are untouched by scoping") {
   CHECK(corundum::gameplay::dialogue::evaluate(*gold_is_five, flags));
 }
 
-// ── local.<key> read scoping ─────────────────────────────────────────────────
+// local.<key> read scoping
 
 TEST_CASE("zone scope: local.<key> condition reads resolve per zone_id") {
   FlagStore flags;
@@ -85,7 +85,7 @@ TEST_CASE("zone scope: visible_choices evaluates local.<key> conditions per zone
   CHECK(in_village[0] == 0);
 }
 
-// ── reset_zone ───────────────────────────────────────────────────────────────
+// reset_zone
 
 TEST_CASE("zone scope: reset_zone erases only the matching prefix") {
   FlagStore flags;

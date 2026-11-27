@@ -18,6 +18,12 @@ struct Portal;
 struct Scene;
 } // namespace corundum::world
 
+// Player movement and collision, in tile-grid space. update_player() is the step world::update
+// runs while exploring: held keys or a click-to-move path set the velocity, the position
+// integrates, collision.hpp pushes it out of the map's collision rects and triangles and out of
+// NPC bodies at the player's elevation, and walkability.hpp blocks steps too steep to climb.
+// Stepping onto a portal either moves the player at once (between world chunks) or arms the
+// scene's transition prompt. Map data arrives through MapView, so single maps and worlds share it.
 namespace corundum::physics {
 
 /** Set player velocity from held movement keys.

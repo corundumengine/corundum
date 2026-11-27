@@ -44,7 +44,7 @@ using corundum::platform::FontId;
 using corundum::test::make_border;
 using corundum::test::RecordingRenderer;
 
-// ── dialog_box_update ─────────────────────────────────────────────────────────
+// dialog_box_update
 
 namespace {
 
@@ -415,7 +415,7 @@ TEST_CASE("dialog_box_render: wrapped continuation lines keep the selected colou
   CHECK(std::get<DrawText>(renderer.log[13]).position.x == std::get<DrawText>(renderer.log[11]).position.x);
 }
 
-// ── inventory_panel_render ───────────────────────────────────────────────────
+// inventory_panel_render
 
 /** doctest's REQUIRE/CHECK macros expand to control flow, so the assertion count — not the
  *  test's logic — dominates this metric.
@@ -507,7 +507,7 @@ TEST_CASE("inventory_panel_render: cursor is clamped into the row range") {
   CHECK(first_label.text == "A  x1");
 }
 
-// ── build_inventory_lines ────────────────────────────────────────────────────
+// build_inventory_lines
 
 /** doctest's CHECK macros expand to control flow, so the assertion count — not the test's logic —
  *  dominates this metric.

@@ -587,8 +587,8 @@ constexpr int k_max_steps_per_frame{8};
                       engine.input_mapper.last_device(), world_step);
       }
 
-      // Registered systems (gameplay's dialogue/event/quest tick) run every step — including
-      // World mode with nothing streamed in — so queued work is never stranded while
+      // Registered systems (the gameplay framework's Gameplay::fixed_step) run every step —
+      // including World mode with nothing streamed in — so queued work is never stranded while
       // elapsed_time advances. They run after world::update and before on_fixed_update.
       for (const std::function<void(Engine &, float)> &system : engine.hooks.fixed_step_systems)
         system(engine, engine.timer.target_dt);

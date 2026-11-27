@@ -862,7 +862,7 @@ TEST_CASE("title boot: no world is loaded under the title") {
 }
 
 TEST_CASE("title: an on_event hook that returns to the title drops the rest of the event batch") {
-  // Engine is ~0.5 MB: build it on the heap (AGENTS.md "No huge stack frames").
+  // Engine is ~0.5 MB: build it on the heap, never on the stack.
   const std::unique_ptr<corundum::Engine> engine = std::make_unique<corundum::Engine>();
   init_engine(*engine, /*show_title=*/true);
   corundum::gameplay::Gameplay gameplay{*engine};

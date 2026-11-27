@@ -26,6 +26,13 @@
 #include <variant>
 #include <vector>
 
+// What the renderer draws and keeps between frames. RenderState, owned by Engine::render, groups
+// its members by lifetime: the loaded area (one tilemap, or a streamed world's resident chunks)
+// with the textures it holds; the process-lifetime fonts, sprite index and panel skin
+// (resources.hpp); the text speed and UI scale mirrored from the player's settings; and per-frame
+// scratch. Only area.hpp loads, streams or unloads an area. render() (render_system.hpp) draws it
+// each frame, blending entities from the last step's snapshot. Simulation reads the area's map
+// data through world::MapView.
 namespace corundum::render {
 
 /** Which kind of area is loaded. Derived from RenderState::area by mode(); never stored. */

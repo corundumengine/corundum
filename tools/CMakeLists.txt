@@ -7,7 +7,7 @@ include(${PROJECT_SOURCE_DIR}/cmake/CompilerWarnings.cmake)
 
 add_subdirectory(toolkit)
 
-# ── Tilesmith Editor ────────────────────────────────────────────────────────────
+# Tilesmith Editor
 add_executable(tilesmith
     editors/tilesmith/main.cpp
     editors/tilesmith/menu.cpp
@@ -44,7 +44,7 @@ target_link_libraries(tilesmith
 corundum_enable_warnings(tilesmith)
 corundum_limit_stack_frames(tilesmith)
 
-# ── Spritesmith Editor ──────────────────────────────────────────────────────────
+# Spritesmith Editor
 add_executable(spritesmith
     editors/spritesmith/main.cpp
     editors/spritesmith/load.cpp
@@ -70,7 +70,7 @@ target_link_libraries(spritesmith
 corundum_enable_warnings(spritesmith)
 corundum_limit_stack_frames(spritesmith)
 
-# ── Loom Editor ─────────────────────────────────────────────────────────────────
+# Loom Editor
 add_executable(loom
     editors/loom/main.cpp
     editors/loom/actions.cpp
@@ -98,7 +98,7 @@ target_link_libraries(loom
 corundum_enable_warnings(loom)
 corundum_limit_stack_frames(loom)
 
-# ── Mapview Tool (headless) ─────────────────────────────────────────────────────
+# Mapview Tool (headless)
 # A CLI that renders a top-down overview PNG of a chunk-based world from its tilemaps.
 # Links only the engine's parsing library (engine) + stb headers — no GLFW/sokol.
 #

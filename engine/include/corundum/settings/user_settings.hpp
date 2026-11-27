@@ -19,6 +19,11 @@ namespace corundum::core {
 class UserStorage;
 } // namespace corundum::core
 
+// The player's preferences in settings.json: window mode, input bindings, bus volumes, text speed
+// and UI scale. The gameplay framework's make_runtime() calls load() at boot to apply the file
+// over game.json's values, and the engine's Settings screen calls save() when it closes.
+// capture() and apply() move the values between a UserSettings and the live Engine. With no file
+// or no user storage, game.json's values stay.
 namespace corundum::settings {
 
 /** Current schema version of settings.json. */

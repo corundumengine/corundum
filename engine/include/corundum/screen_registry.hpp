@@ -63,10 +63,10 @@ struct ScreenSpec {
    */
   bool handles_back{true};
 
-  /** When true, update() replaces the whole simulation step: world::update, the
-   *  fixed_step_systems and on_fixed_update all skip. When false the world step runs
+  /** When true, `update()` replaces the whole simulation step: `world::update`, the
+   *  `fixed_step_systems` and `on_fixed_update` all skip. When false the world step runs
    *  normally and the screen has no update hook — it does not mean "no per-step work"; a
-   *  non-step-owning screen does its per-step work from a fixed_step_systems entry, not
+   *  non-step-owning screen does its per-step work from a `fixed_step_systems` entry, not
    *  from this hook.
    */
   bool owns_step{false};

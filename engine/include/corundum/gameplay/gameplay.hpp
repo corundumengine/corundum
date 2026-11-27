@@ -3,9 +3,6 @@
 
 #pragma once
 
-// The gameplay framework umbrella: game entry points include this to get Gameplay, Runtime and
-// the engine symbols they drive. engine.hpp / engine_factory.hpp supply the engine; the
-// using-declarations at the bottom lift the names game code names directly.
 #include <corundum/engine.hpp>         // IWYU pragma: export
 #include <corundum/engine_factory.hpp> // IWYU pragma: export
 #include <corundum/entities/entity.hpp>
@@ -58,6 +55,16 @@ namespace corundum::input {
 struct InputIntent;
 }
 
+// The gameplay framework: optional, data-driven CRPG systems layered on the engine runtime, which
+// never includes them. make_runtime() (runtime.hpp) builds the engine, then a Gameplay over it.
+// Gameplay loads each content module (dialogue, quest, item, codex, location, shop) into a
+// process-lifetime registry, registers its screens (screens/) and one fixed-step system with the
+// engine, and runs the playthrough: new game, save, load and return to title. Runtime state
+// (quest stages, held items, unlocked entries) lives in Engine::flags under each module's key
+// prefix, so saves carry it. Game rules (stats, combat maths, checks) stay out of the framework,
+// which calls them through the ruleset (rules/rules.hpp). This header is the umbrella that game
+// entry points include: it re-exports engine.hpp and engine_factory.hpp, and the using-declarations
+// at the bottom lift the names game code names directly.
 namespace corundum::gameplay {
 
 /** State that belongs to one playthrough. Replaced wholesale (never field by field) when
@@ -250,12 +257,13 @@ public:
    */
   void process_events() noexcept;
 
-  /** The gameplay framework's per-fixed-step entry point: dialogue update or
-   *  interaction hand-off, event processing, dialogue-box advance, then the quest tick.
+  /** The gameplay framework's per-fixed-step entry point: the quick-save and quick-load keys,
+   *  playtime, the fight, the dialogue update or interaction hand-off, event processing,
+   *  starting a fight an event queued, the dialogue-box advance, then the quest tick.
    *
    *  Registered as the engine's single gameplay fixed-step system, so the engine runtime never
-   *  names a gameplay registry. Runs after world::update and before the game's
-   *  on_fixed_update.
+   *  names a gameplay registry. Runs after `world::update` and before the game's
+   *  `on_fixed_update`.
    */
   void fixed_step(float dt);
 
@@ -369,10 +377,10 @@ public:
 
   /** Show the game-over screen.
    *
-   *  The game raises it (from a dialogue event or its own on_fixed_update), never the
-   *  framework. Reload availability follows playthrough.last_slot.
+   *  The game raises it (from a dialogue event or its own `on_fixed_update`), never the
+   *  framework. Reload availability follows `playthrough.last_slot`.
    *
-   *  @post engine.scene.ui.top() is screens::GameOver.
+   *  @post `engine.scene.ui.top()` is `screens::GameOver`.
    */
   void open_game_over();
 

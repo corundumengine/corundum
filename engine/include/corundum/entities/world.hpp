@@ -21,6 +21,11 @@
 #include <string_view>
 #include <tuple>
 
+// The entity store: a pool of k_max_entities generation-checked handles (entity.hpp) and one SoA
+// table per component (tables/), all held by World. Systems take only the tables they need.
+// spawn() returns nullopt once the pool is full. To remove an entity during a step, call
+// mark_for_deletion(); the engine calls flush_deletions() after the fixed-step systems and
+// on_fixed_update have run. The World lives in Scene, so every area load replaces it.
 namespace corundum::entities {
 
 /** Top-level entity container; owns the entity pool and all component tables.

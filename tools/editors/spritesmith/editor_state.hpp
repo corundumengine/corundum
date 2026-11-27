@@ -13,6 +13,11 @@
 #include <unordered_map>
 #include <vector>
 
+// Spritesmith, the sprite editor, in three modes (SheetMode): character sheets, sprite sheets with
+// grid clips, and read-only spritepacker atlases with named clips. EditorState holds the session,
+// and main.cpp runs it inside a ToolHost. input.cpp handles keyboard and mouse, the render_*.cpp
+// files draw the panels, and load.cpp and save.cpp go through the engine's sprites/ loaders and
+// serializers.
 namespace tools::spritesmith {
 
 /** Selects between character animation sheet, flat sprite sheet, and read-only atlas.

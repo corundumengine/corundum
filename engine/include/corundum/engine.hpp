@@ -234,43 +234,44 @@ public:
   struct Hooks {
     // Single slots
 
-    /** Hook consulted before the pause menu opens on Action::Menu.
+    /** Hook consulted before the pause menu opens on `Action::Menu`.
      *
-     *  Receives the current top GameMode; returning true suppresses the menu open. The
-     *  gameplay framework installs it so the menu does not open over the Title, Game over,
-     *  Loading and Credits screens. Default-empty means the menu never blocks on a mode.
+     *  Receives the current top `GameMode`; returning true suppresses the menu open. The
+     *  gameplay framework installs it so the menu does not open over the Splash, Title,
+     *  Game over, Loading and Credits screens. Unset, the menu opens over any mode the engine
+     *  can open it over; the Menu and Settings screens consume the press themselves.
      */
     std::function<bool(world::GameMode)> blocks_pause_menu{};
 
-    /** Hook called once per fixed step after the registered fixed_step_systems.
+    /** Hook called once per fixed step after the registered `fixed_step_systems`.
      *
-     *  Invoked inside the fixed-timestep loop, after every fixed_step_systems entry
-     *  (including gameplay's dialogue/event/quest tick) and before entity deletions are
-     *  flushed. `dt` is the fixed timestep (timer.target_dt). Entities marked for deletion
+     *  Invoked inside the fixed-timestep loop, after every `fixed_step_systems` entry
+     *  (including the gameplay framework's `Gameplay::fixed_step`) and before entity deletions
+     *  are flushed. `dt` is the fixed timestep (`timer.target_dt`). Entities marked for deletion
      *  here are drained the same frame.
      */
     std::function<void(Engine &, float dt)> on_fixed_update{};
 
     /** Hook replacing the pause menu's Quit command.
      *
-     *  When set, selecting Quit invokes it instead of request_quit(), so the game can
+     *  When set, selecting Quit invokes it instead of `request_quit()`, so the game can
      *  interpose a confirmation or route the player to a framing screen. Unset, Quit calls
-     *  request_quit() at once. The gameplay framework installs it to offer Quit to Title.
+     *  `request_quit()` at once. The gameplay framework installs it to offer Quit to Title.
      */
     std::function<void(Engine &)> on_menu_quit{};
 
     /** Hook replacing the pause menu's Save and Load commands.
      *
-     *  When set, selecting Save invokes it with SaveLoadIntent::Save and Load with
-     *  SaveLoadIntent::Load, so the game can open a slot browser in the matching mode.
-     *  Unset, Save and Load raise QuickSave / QuickLoad one step later. The gameplay framework
-     *  installs it to open the Save/Load screen.
+     *  When set, selecting Save invokes it with `SaveLoadIntent::Save` and Load with
+     *  `SaveLoadIntent::Load`, so the game can open a slot browser in the matching mode.
+     *  Unset, Save and Load raise `Action::QuickSave` / `Action::QuickLoad` one step later. The
+     *  gameplay framework installs it to open the Save/Load screen.
      */
     std::function<void(Engine &, SaveLoadIntent intent)> on_menu_save_load{};
 
     /** Hook called after the engine reacts to OS lifecycle events.
      *
-     *  Invoked once per frame in which at least one PlatformEvents field is set,
+     *  Invoked once per frame in which at least one `PlatformEvents` field is set,
      *  after focus, controller and quit handling, so game code observes the
      *  resulting run state. Unset, nothing is called.
      */
@@ -278,21 +279,21 @@ public:
 
     // Registration lists
 
-    /** Extra per-fixed-step systems, run in registration order before on_fixed_update.
+    /** Extra per-fixed-step systems, run in registration order before `on_fixed_update`.
      *
      *  This is the slot for engine-runtime systems and framework systems — never the game's
-     *  own hook. on_fixed_update stays the game's single slot. Each entry is a
-     *  `void(Engine&, float dt)` callable; the gameplay framework registers exactly one system
-     *  (dialogue update, event processing and the quest tick). Registered once, at construction
-     *  time, so the std::function storage allocates only then.
+     *  own hook. `on_fixed_update` stays the game's single slot. Each entry is a
+     *  `void(Engine&, float dt)` callable; the gameplay framework registers exactly one,
+     *  `Gameplay::fixed_step`, whose doc lists its jobs. Registered once, at construction
+     *  time, so the `std::function` storage allocates only then.
      */
     std::vector<std::function<void(Engine &, float)>> fixed_step_systems{};
 
-    /** Input hooks consulted by update_engine_screens() before ScreenRegistry dispatch.
+    /** Input hooks consulted by `update_engine_screens()` before `ScreenRegistry` dispatch.
      *
      *  An engine/framework system registers here to claim a step for a screen it opens or
-     *  switches (the gameplay framework registers the menu hub here). Registered once, at
-     *  initialize time, so the std::function storage allocates only then.
+     *  switches (the gameplay framework registers its hub and character-sheet input here).
+     *  Registered once, at initialize time, so the `std::function` storage allocates only then.
      */
     std::vector<std::function<bool(Engine &, const input::InputIntent &)>> screen_input_handlers{};
   };
@@ -340,9 +341,9 @@ public:
    *  @pre initialize() must have returned successfully.
    *  @post If no step-owning screen was on top during a fixed step, both `hooks.fixed_step_systems`
    *        and `hooks.on_fixed_update` ran. If a step-owning screen was on top, neither ran, and
-   *        world::update and deletion flushing were skipped — which in turn skips the
-   *        gameplay fixed-step system's dialogue update, event processing and quest tick.
-   *        This holds whatever the top GameMode is.
+   *        `world::update` and deletion flushing were skipped — which in turn skips the
+   *        gameplay framework's fixed-step system, `Gameplay::fixed_step`.
+   *        This holds whatever the top `GameMode` is.
    *  @note Allocates only for dialogue-event item/flag bookkeeping and, in World
    *        mode, for the one chunk streamed in per frame.
    */

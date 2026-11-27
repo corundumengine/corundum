@@ -23,7 +23,9 @@ namespace corundum::world {
 struct Scene;
 }
 
-// Area residency: the only functions that load, stream or unload the area's tilemaps and textures.
+// Area residency: the only functions that load, stream or unload the area's tilemaps and
+// textures. Residency changes only in these calls, never in render(); each function below says
+// what it loads and what it keeps.
 namespace corundum::render {
 
 /** Unload the current area: release its textures, reset the area to none and return to

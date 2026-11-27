@@ -49,7 +49,7 @@ void render_graph(EditorState &state) {
   ImDrawList *dl = ImGui::GetWindowDrawList();
   dl->PushClipRect(canvas_origin, {canvas_origin.x + canvas_size.x, canvas_origin.y + canvas_size.y}, true);
 
-  // ── Canvas pan/zoom ──
+  // Canvas pan/zoom
   if (ImGui::IsWindowHovered() && !ImGui::IsAnyItemHovered())
     state.canvas.update(ImGui::GetIO(), canvas_origin, canvas_size, /*zoom_to_cursor=*/true);
 

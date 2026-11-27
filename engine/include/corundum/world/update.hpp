@@ -14,12 +14,11 @@ namespace corundum::world {
  *
  *  Dispatches on the current engine-owned mode: steps the portal-confirm prompt
  *  or drives exploring physics. Any other mode runs what `world_step` says:
- *  WorldStep::Runs drives exploring physics without interaction targeting (a fight),
- *  WorldStep::Frozen runs nothing. Step-owning screens skip world::update entirely, and a
- *  non-step-owning extension mode does its own per-step work from a fixed_step_systems
- *  entry. Writes a pending_transition into `scene` when the
- *  player steps on a portal, and a pending_interaction when an interact press
- *  resolves to a nearby entity.
+ *  `WorldStep::Runs` drives exploring physics without interaction targeting (a fight),
+ *  `WorldStep::Frozen` runs nothing. Step-owning screens skip `world::update` entirely, and a
+ *  non-step-owning extension mode does its own per-step work from a `fixed_step_systems`
+ *  entry. Writes a `pending_transition` into `scene` when the player confirms a portal's
+ *  prompt, and a `pending_interaction` when an interact press resolves to a nearby entity.
  *
  *  @param scene       All mutable game-world state.
  *  @param config      Immutable game configuration.

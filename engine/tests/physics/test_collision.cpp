@@ -16,7 +16,7 @@ using corundum::world::tilemap::CollisionRectsView;
 using corundum::world::tilemap::CollisionTriangles;
 using corundum::world::tilemap::TriangleCut;
 
-// ── resolve_collisions ────────────────────────────────────────────────────────
+// resolve_collisions
 
 TEST_CASE("resolve_collisions - no rects, position unchanged") {
   Position pos{.col = 100.f, .row = 100.f};
@@ -109,7 +109,7 @@ TEST_CASE("resolve_collisions - Y movement into wall from below") {
   CHECK(pos.row == doctest::Approx(100.f));
 }
 
-// ── elevation-gated collision ────────────────────────────────────────────────
+// elevation-gated collision
 
 TEST_CASE("resolve_collisions - elevation mismatch lets entity pass through a raised wall") {
   CollisionRects wall;
@@ -143,7 +143,7 @@ TEST_CASE("resolve_collisions - elevation within tolerance still blocks") {
   CHECK(pos.row == doctest::Approx(90.f));
 }
 
-// ── resolve_triangle_collisions ──────────────────────────────────────────────
+// resolve_triangle_collisions
 //
 // TriangleCut names the EMPTY corner of a 1x1 tile at (0,0); a tiny 0.01x0.01
 // probe box pins down a single half of the tile without axis-separated

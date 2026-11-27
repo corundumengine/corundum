@@ -4,8 +4,8 @@
 # `corundum::engine` ALIAS so switching to the null backend for headless runs
 # is a one-line change.
 #
-# Platform files may include engine headers (never the reverse) — engine/ must
-# not include from here. See CLAUDE.md "Layer discipline".
+# Platform files may include engine headers (never the reverse): engine/ must
+# not include from here.
 
 include(${PROJECT_SOURCE_DIR}/cmake/CompilerWarnings.cmake)
 
