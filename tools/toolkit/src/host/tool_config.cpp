@@ -8,11 +8,13 @@
 #include <corundum/core/environment.hpp>
 #include <corundum/core/json_io.hpp>
 
+#include <cstddef>
 #include <expected>
 #include <filesystem>
 #include <format>
 #include <nlohmann/json.hpp>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 
@@ -22,10 +24,11 @@ namespace corundum::toolkit::host {
 
 namespace {
 
-std::filesystem::path find_config_path(int argc, char *argv[]) {
-  for (int i = 1; i < argc - 1; ++i) {
-    if (std::string_view(argv[i]) == "--config")
-      return argv[i + 1];
+std::filesystem::path find_config_path(std::span<const char *const> args) {
+  // A trailing `--config` has no path after it, so the loop never reads it as one.
+  for (std::size_t i = 1; i + 1 < args.size(); ++i) {
+    if (std::string_view(args[i]) == "--config")
+      return args[i + 1];
   }
   if (const std::optional<std::string> env = core::read_env("CORUNDUM_TOOLS_CONFIG"))
     return *env;
@@ -44,8 +47,8 @@ std::filesystem::path resolve_with_fallback(const std::filesystem::path &candida
 
 } // namespace
 
-std::expected<ToolConfig, std::string> load_tool_config(int argc, char *argv[]) {
-  const auto config_path = find_config_path(argc, argv);
+std::expected<ToolConfig, std::string> load_tool_config(std::span<const char *const> args) {
+  const auto config_path = find_config_path(args);
 
   auto json_result = core::read_json(core::DirectoryContentSource{}, config_path);
   if (!json_result)

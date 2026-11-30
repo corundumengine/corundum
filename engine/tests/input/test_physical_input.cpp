@@ -26,8 +26,8 @@ using corundum::input::physical;
 
 TEST_CASE("physical input: keyboard names round-trip") {
   std::size_t found{};
+  // Codes with no enumerator are probed on purpose: name_of() must return empty for them.
   for (std::uint16_t code = 0; code <= 400; ++code) {
-    // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange): probing codes with no enumerator is the point.
     const auto input = physical(static_cast<Key>(code));
     const std::string_view name = name_of(input);
     if (name.empty())
@@ -40,8 +40,8 @@ TEST_CASE("physical input: keyboard names round-trip") {
 
 TEST_CASE("physical input: mouse names round-trip") {
   std::size_t found{};
+  // Codes with no enumerator are probed on purpose: name_of() must return empty for them.
   for (std::uint16_t code = 0; code < 8; ++code) {
-    // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange): probing codes with no enumerator is the point.
     const auto input = physical(static_cast<MouseButton>(code));
     const std::string_view name = name_of(input);
     if (name.empty())

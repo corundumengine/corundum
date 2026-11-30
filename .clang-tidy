@@ -24,7 +24,12 @@ Checks: >
   -readability-redundant-member-init,
   -portability-avoid-pragma-once,
   -cppcoreguidelines-non-private-member-variables-in-classes,
-  -misc-non-private-member-variables-in-classes
+  -misc-non-private-member-variables-in-classes,
+  -clang-analyzer-optin.core.EnumCastOutOfRange
+
+# EnumCastOutOfRange is off: TextureId and FontId are open id enums that declare only Invalid, so
+# every TextureId{n} and FontId{n} trips it. Because the exclusion is repo-wide, an out-of-range
+# cast on a closed enum elsewhere goes unreported as well.
 
 # Off: nothing consumes clang-tidy's exit code (see the TODO at the bottom).
 # To gate a single run, pass --warnings-as-errors='*' on the command line.
@@ -39,6 +44,13 @@ ExcludeHeaderFilterRegex: '_deps/'
 FormatStyle: file
 
 CheckOptions:
+  - key: bugprone-exception-escape.IgnoredExceptions
+    value: 'bad_alloc,bad_array_new_length,length_error,format_error'
+    # Allocation failure inside a noexcept function may terminate: bad_alloc,
+    # bad_array_new_length and length_error are the standard library's out-of-memory and
+    # past-max_size() throws. format_error can't happen at run time for a literal format string,
+    # which std::format and std::print check at compile time.
+
   - key: modernize-use-nullptr.NullMacros
     value: 'NULL'
 

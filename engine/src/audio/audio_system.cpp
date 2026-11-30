@@ -78,7 +78,7 @@ AudioSystem::~AudioSystem() noexcept {
   shutdown();
 }
 
-void AudioSystem::load_catalog(const core::ContentSource &content, std::string_view catalog_path) noexcept {
+void AudioSystem::load_catalog(const core::ContentSource &content, std::string_view catalog_path) {
   if (catalog_path.empty())
     return;
 

@@ -81,7 +81,7 @@ void unload_world(Engine &engine);
 
 /** Spawn the scene for a saved or transitioned location.
  *
- *  Reusable core of `handle_map_transition` and `corundum::save::load_game`:
+ *  Reusable core of `handle_map_transition` and `save::load_game`:
  *  rebuilds the scene at `col`, `row` in `mode` (World re-enters the overworld
  *  via `enter_world`; SingleMap loads `id` as a tilemap path and spawns into
  *  it). When `zone` is non-empty it overwrites `scene.zone_id` after the spawn

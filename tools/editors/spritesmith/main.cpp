@@ -81,7 +81,7 @@ void do_open(corundum::toolkit::host::ToolHost &host, EditorState &state, const 
 
 // Entry point
 
-// NOLINTNEXTLINE(readability-function-size, readability-function-cognitive-complexity, bugprone-exception-escape)
+// NOLINTNEXTLINE(readability-function-size, readability-function-cognitive-complexity)
 int main(int argc, char *argv[]) {
   if (argc > 2) {
     std::println(stderr, "Usage: spritesmith [sheet.json]");
@@ -89,7 +89,7 @@ int main(int argc, char *argv[]) {
     return 1;
   }
 
-  auto config_result = corundum::toolkit::host::load_tool_config(argc, argv);
+  auto config_result = corundum::toolkit::host::load_tool_config({argv, static_cast<std::size_t>(argc)});
   if (!config_result) {
     std::println(stderr, "[Spritesmith] FATAL: {}", config_result.error());
     return 1;

@@ -289,9 +289,6 @@ void activate_save_load_row(Engine &engine, Gameplay &gameplay, const save::Save
     return;
   }
   gameplay.open_confirm(std::format("Overwrite {}?", slot_display_name(slot_id)),
-                        // The confirm callback runs inside the noexcept fixed-step loop, where a throw is fatal
-                        // by engine policy (see run_fixed_steps); the escape is intentional here.
-                        // NOLINTNEXTLINE(bugprone-exception-escape)
                         [&engine, slot_id](Gameplay &g) { commit_slot_save(engine, g, slot_id); });
 }
 
@@ -320,9 +317,6 @@ void activate_selected_slot(Engine &engine, Gameplay &gameplay, const SaveLoadSt
   if (slot_is_empty(selected) || !selected.error.empty())
     return;
   const std::string slot_id = selected.slot_id;
-  // The queued callback runs inside the noexcept fixed-step loop, where a throw is fatal by
-  // engine policy (see run_fixed_steps); the escape is intentional here.
-  // NOLINTNEXTLINE(bugprone-exception-escape)
   gameplay.begin_load([slot_id](Gameplay &g) { return g.load_from_slot(slot_id); });
 }
 

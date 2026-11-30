@@ -119,8 +119,8 @@ struct Launch {
   std::filesystem::path map_path{};
 };
 
-[[nodiscard]] std::expected<Launch, std::string> make_launch(std::span<char *> args) {
-  auto tool = corundum::toolkit::host::load_tool_config(static_cast<int>(args.size()), args.data());
+[[nodiscard]] std::expected<Launch, std::string> make_launch(std::span<const char *const> args) {
+  auto tool = corundum::toolkit::host::load_tool_config(args);
   if (!tool)
     return std::unexpected(tool.error());
   Launch launch{.tool = std::move(*tool), .load_map_mode = args.size() > 1};
@@ -132,7 +132,11 @@ struct Launch {
 [[nodiscard]] std::string window_title(const Launch &launch) {
   if (!launch.load_map_mode)
     return "Tilesmith";
-  return "Tilesmith :: " + launch.map_path.filename().string();
+  // Not `"Tilesmith :: " + std::string`: libc++ builds that with insert(), whose out_of_range
+  // would escape main.
+  std::string title{"Tilesmith :: "};
+  title += launch.map_path.filename().string();
+  return title;
 }
 
 [[nodiscard]] ThemeColors load_editor_theme(const corundum::toolkit::host::ToolConfig &tool) {

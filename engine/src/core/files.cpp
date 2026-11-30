@@ -7,15 +7,19 @@
 #include <expected>
 #include <filesystem>
 #include <format>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <utility>
 #include <vector>
 
 namespace corundum::core {
 
-std::expected<std::vector<DirEntry>, std::string> list_dir_entries(const std::filesystem::path &dir,
-                                                                   ListOptions options) {
+namespace {
+
+/** Why `dir` can't be listed: it is missing, unreadable or not a directory. */
+std::expected<void, std::string> check_listable(const std::filesystem::path &dir) {
   std::error_code ec;
   const std::filesystem::file_status dir_status = std::filesystem::status(dir, ec);
   if (ec)
@@ -24,52 +28,77 @@ std::expected<std::vector<DirEntry>, std::string> list_dir_entries(const std::fi
     return std::unexpected(std::format("Directory does not exist: {}", dir.string()));
   if (!std::filesystem::is_directory(dir_status))
     return std::unexpected(std::format("Path is not a directory: {}", dir.string()));
+  return {};
+}
 
-  std::vector<DirEntry> result;
-
-  const auto visit = [&](const std::filesystem::directory_entry &entry) {
-    std::error_code entry_ec;
-    const bool entry_is_dir = entry.is_directory(entry_ec);
-    if (entry_ec)
-      return;
-    if (!entry_is_dir && !options.extensions.empty()) {
-      const bool any_match = std::ranges::any_of(
-          options.extensions, [&](std::string_view ext) { return has_extension(entry.path(), ext); });
-      if (!any_match)
-        return;
-    }
-    result.push_back({.is_dir = entry_is_dir, .name = entry.path().filename().string(), .path = entry.path()});
-  };
-
-  if (options.recursive) {
-    for (std::filesystem::recursive_directory_iterator it(dir, ec), end; it != end && !ec; it.increment(ec))
-      visit(*it);
-  } else {
-    for (std::filesystem::directory_iterator it(dir, ec), end; it != end && !ec; it.increment(ec))
-      visit(*it);
-  }
-
+/** The listing row for `entry`, or nullopt when its type can't be read or the extension filter
+ *  drops it. Directories always pass the filter.
+ */
+std::optional<DirEntry> make_entry(const std::filesystem::directory_entry &entry, const ListOptions &options) {
+  const std::filesystem::path &path = entry.path();
+  std::error_code ec;
+  const bool is_dir = entry.is_directory(ec);
   if (ec)
-    return std::unexpected(std::format("Error walking {}: {}", dir.string(), ec.message()));
+    return std::nullopt;
+  const bool filter_applies = !is_dir && !options.extensions.empty();
+  const auto matches = [&path](std::string_view ext) { return has_extension(path, ext); };
+  if (filter_applies && std::ranges::none_of(options.extensions, matches))
+    return std::nullopt;
+  return DirEntry{.is_dir = is_dir, .name = path.filename().string(), .path = path};
+}
 
-  std::ranges::sort(result, [](const DirEntry &a, const DirEntry &b) {
+/** The rows `make_entry` keeps from walking `dir` with `Iterator`, in walk order, or the error
+ *  that stopped the walk.
+ */
+template <typename Iterator>
+std::expected<std::vector<DirEntry>, std::error_code> walk_with(const std::filesystem::path &dir,
+                                                                const ListOptions &options) {
+  std::vector<DirEntry> entries;
+  std::error_code ec;
+  for (Iterator it(dir, ec), end; it != end && !ec; it.increment(ec)) {
+    if (std::optional<DirEntry> entry = make_entry(*it, options))
+      entries.push_back(std::move(*entry));
+  }
+  if (ec)
+    return std::unexpected(ec);
+  return entries;
+}
+
+/** Walk `dir`'s children, or its whole subtree when `options.recursive` is set. */
+std::expected<std::vector<DirEntry>, std::error_code> walk(const std::filesystem::path &dir,
+                                                           const ListOptions &options) {
+  if (options.recursive)
+    return walk_with<std::filesystem::recursive_directory_iterator>(dir, options);
+  return walk_with<std::filesystem::directory_iterator>(dir, options);
+}
+
+/** `extension` without its leading dot, if it has one. */
+std::string_view strip_leading_dot(std::string_view extension) noexcept {
+  std::string_view stripped{extension};
+  if (stripped.starts_with('.'))
+    stripped.remove_prefix(1);
+  return stripped;
+}
+
+} // namespace
+
+std::expected<std::vector<DirEntry>, std::string> list_dir_entries(const std::filesystem::path &dir,
+                                                                   const ListOptions &options) {
+  if (std::expected<void, std::string> listable = check_listable(dir); !listable)
+    return std::unexpected(std::move(listable).error());
+
+  std::expected<std::vector<DirEntry>, std::error_code> walked = walk(dir, options);
+  if (!walked)
+    return std::unexpected(std::format("Error walking {}: {}", dir.string(), walked.error().message()));
+
+  std::vector<DirEntry> entries = std::move(*walked);
+  std::ranges::sort(entries, [](const DirEntry &a, const DirEntry &b) {
     if (a.is_dir != b.is_dir)
       return a.is_dir;
     return a.name < b.name;
   });
-
-  return result;
+  return entries;
 }
-
-namespace {
-
-std::string_view strip_leading_dot(std::string_view extension) {
-  if (!extension.empty() && extension.front() == '.')
-    return extension.substr(1);
-  return extension;
-}
-
-} // namespace
 
 bool has_extension(const std::filesystem::path &path, std::string_view ext) noexcept {
   const std::string actual = path.extension().string();

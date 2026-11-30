@@ -4,6 +4,7 @@
 #pragma once
 #include <expected>
 #include <filesystem>
+#include <span>
 #include <string>
 
 namespace corundum::toolkit::host {
@@ -42,10 +43,10 @@ struct ToolConfig {
  *  directory. If font_path, icons_font_path or theme_path point to a non-existent
  *  file, the helper falls back to tools/toolkit/assets/{default} relative to the CWD.
  *
- *  @param argc  Argument count from main().
- *  @param argv  Argument vector from main().
+ *  @param args `main`'s arguments, passed as `{argv, argc}`.
+ *  @pre `args` is empty or starts with the program name, which the `--config` scan skips.
  *  @return ToolConfig on success, or an error message string on failure.
  */
-[[nodiscard]] std::expected<ToolConfig, std::string> load_tool_config(int argc, char *argv[]);
+[[nodiscard]] std::expected<ToolConfig, std::string> load_tool_config(std::span<const char *const> args);
 
 } // namespace corundum::toolkit::host

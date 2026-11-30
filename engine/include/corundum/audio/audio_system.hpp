@@ -94,8 +94,11 @@ public:
    *  Paths are relative to the sounds_dir passed to initialize(). If the file
    *  is missing or unparseable a warning is printed but the system remains
    *  functional.
+   *
+   *  @note Throws only on allocation failure (reading the file, growing the catalog), so call it
+   *        at startup, never from the `noexcept` frame loop.
    */
-  void load_catalog(const core::ContentSource &content, std::string_view catalog_path) noexcept;
+  void load_catalog(const core::ContentSource &content, std::string_view catalog_path);
 
   /** Play a sound from a logical name on `bus`, loading it on first use.
    *

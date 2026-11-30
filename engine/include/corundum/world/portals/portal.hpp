@@ -29,7 +29,7 @@ constexpr int k_portals_schema_version = 1;
  *  tile coordinate (`spawn_col`, `spawn_row`) in that map.
  *
  *  Stored in the same tile-grid units as collision rects (see
- *  corundum::world::tilemap::CollisionRect) rather than world pixels, so
+ *  `tilemap::CollisionRect`) rather than world pixels, so
  *  the physics system can test the player's AABB against it directly — no
  *  per-frame conversion round trip needed.
  */
@@ -90,7 +90,7 @@ struct Portal {
 /** Pending map transition request produced when the player steps on a portal.
  *
  *  Written into `scene.pending_transition` by the update system; consumed and
- *  cleared by corundum::world::handle_map_transition.
+ *  cleared by `handle_map_transition`.
  */
 struct MapTransition {
   /** Path to the target tilemap JSON. */

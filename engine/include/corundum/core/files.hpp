@@ -45,7 +45,7 @@ struct ListOptions {
  *  @return Sorted directory entries, or an error message.
  */
 [[nodiscard]] std::expected<std::vector<DirEntry>, std::string> list_dir_entries(const std::filesystem::path &dir,
-                                                                                 ListOptions options = {});
+                                                                                 const ListOptions &options = {});
 
 /** Check whether `path`'s extension matches `ext`.
  *

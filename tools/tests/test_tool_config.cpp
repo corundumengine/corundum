@@ -12,6 +12,7 @@
 #include <fstream>
 #include <optional>
 #include <random>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -35,21 +36,31 @@ void write_file(const fs::path &path, const std::string &contents) {
   out << contents;
 }
 
-/** Arguments plus the mutable argv view load_tool_config() expects. */
+/** Arguments plus the argv view load_tool_config() expects.
+ *
+ *  A copy would leave `argv_` pointing into the source's strings, so copying is deleted, and moving
+ *  too since nothing needs it.
+ */
 class Args {
 public:
   explicit Args(std::vector<std::string> values) : values_(std::move(values)) {
-    for (std::string &value : values_)
-      argv_.push_back(value.data());
+    for (const std::string &value : values_)
+      argv_.push_back(value.c_str());
   }
 
-  [[nodiscard]] int argc() const { return static_cast<int>(argv_.size()); }
+  Args(const Args &) = delete;
+  Args &operator=(const Args &) = delete;
+  Args(Args &&) = delete;
+  Args &operator=(Args &&) = delete;
+  ~Args() = default;
 
-  [[nodiscard]] char **argv() { return argv_.data(); }
+  [[nodiscard]] std::span<const char *const> argv() const { return argv_; }
 
 private:
+  // Declared first: `argv_` holds pointers into `values_`'s strings.
   std::vector<std::string> values_;
-  std::vector<char *> argv_;
+
+  std::vector<const char *> argv_;
 };
 
 /** Set an environment variable for the test's duration and restore the prior value. */
@@ -107,8 +118,8 @@ TEST_CASE("load_tool_config - --config resolves paths against the config's direc
     "tile_diamond_h": 48
   })");
 
-  Args args({"tool", "--config", config_path.string()});
-  const auto config = load_tool_config(args.argc(), args.argv());
+  const Args args({"tool", "--config", config_path.string()});
+  const auto config = load_tool_config(args.argv());
   REQUIRE(config.has_value());
 
   const fs::path config_dir = fs::weakly_canonical(config_path).parent_path();
@@ -126,8 +137,8 @@ TEST_CASE("load_tool_config - missing fields fall back to defaults") {
   const fs::path config_path = dir / "tools.json";
   write_file(config_path, "{}");
 
-  Args args({"tool", "--config", config_path.string()});
-  const auto config = load_tool_config(args.argc(), args.argv());
+  const Args args({"tool", "--config", config_path.string()});
+  const auto config = load_tool_config(args.argv());
   REQUIRE(config.has_value());
 
   CHECK(config->data_root.empty());
@@ -140,8 +151,8 @@ TEST_CASE("load_tool_config - missing fields fall back to defaults") {
 }
 
 TEST_CASE("load_tool_config - reports a missing config file") {
-  Args args({"tool", "--config", "/corundum/definitely/not/here/tools.json"});
-  const auto config = load_tool_config(args.argc(), args.argv());
+  const Args args({"tool", "--config", "/corundum/definitely/not/here/tools.json"});
+  const auto config = load_tool_config(args.argv());
 
   REQUIRE_FALSE(config.has_value());
   CHECK(config.error().starts_with("Cannot load tool config"));
@@ -152,11 +163,28 @@ TEST_CASE("load_tool_config - rejects a non-object JSON document") {
   const fs::path config_path = dir / "tools.json";
   write_file(config_path, "[1, 2, 3]");
 
-  Args args({"tool", "--config", config_path.string()});
-  const auto config = load_tool_config(args.argc(), args.argv());
+  const Args args({"tool", "--config", config_path.string()});
+  const auto config = load_tool_config(args.argv());
 
   REQUIRE_FALSE(config.has_value());
   CHECK(config.error() == "Tool config must be a JSON object");
+
+  fs::remove_all(dir);
+}
+
+TEST_CASE("load_tool_config - a trailing --config is not read as one") {
+  const fs::path dir = make_temp_dir();
+  const fs::path config_path = dir / "tools.json";
+  write_file(config_path, R"({"tile_diamond_w": 112})");
+
+  const ScopedEnv env("CORUNDUM_TOOLS_CONFIG", config_path.string());
+  const Args args({"tool", "--config"});
+  // Characterization: recorded before load_tool_config took a span; a trailing flag has no path
+  // after it, so the scan skips it and the load falls back to the environment.
+  const auto config = load_tool_config(args.argv());
+
+  REQUIRE(config.has_value());
+  CHECK_EQ(config->tile_diamond_w, 112);
 
   fs::remove_all(dir);
 }
@@ -167,8 +195,8 @@ TEST_CASE("load_tool_config - CORUNDUM_TOOLS_CONFIG is used when --config is abs
   write_file(config_path, R"({"tile_diamond_w": 32})");
 
   const ScopedEnv env("CORUNDUM_TOOLS_CONFIG", config_path.string());
-  Args args({"tool"});
-  const auto config = load_tool_config(args.argc(), args.argv());
+  const Args args({"tool"});
+  const auto config = load_tool_config(args.argv());
 
   REQUIRE(config.has_value());
   CHECK(config->tile_diamond_w == 32);

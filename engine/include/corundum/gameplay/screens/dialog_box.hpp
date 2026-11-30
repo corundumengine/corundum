@@ -21,7 +21,7 @@ inline constexpr float k_base_reveal_chars_per_second = 45.f;
 
 /** All mutable dialogue-box state — pure data, no behaviour.
  *
- *  Operated on by free functions in namespace corundum::gameplay::screens.
+ *  Operated on by the free functions in this namespace.
  */
 struct DialogBoxState {
   bool visible{false};
