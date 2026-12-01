@@ -9,6 +9,7 @@
 #include <corundum/gameplay/quest/quest.hpp>
 
 #include <cstring>
+#include <format>
 #include <imgui.h>
 #include <string>
 #include <utility>
@@ -25,13 +26,13 @@ void render_quest_editor(EditorState &state) {
   ImGui::BeginChild("##quest_stage_list", {state.node_list_width_, avail.y}, ImGuiChildFlags_None,
                     ImGuiWindowFlags_NoScrollbar);
 
-  ImGui::Text("Quest Stages");
+  ImGui::TextUnformatted("Quest Stages");
   ImGui::Separator();
 
   const auto avail_h = ImGui::GetContentRegionAvail().y;
   ImGui::BeginChild("##stage_items", {0.f, avail_h - 40.f});
 
-  for (int i = 0; i < static_cast<int>(state.quest_doc_.stages.size()); ++i) {
+  for (int i = 0; std::cmp_less(i, state.quest_doc_.stages.size()); ++i) {
     const auto &s = state.quest_doc_.stages[i];
     const bool is_selected = (i == state.selected_stage_);
 
@@ -57,7 +58,7 @@ void render_quest_editor(EditorState &state) {
     state.dirty = true;
   }
 
-  if (state.selected_stage_ >= 0 && state.selected_stage_ < static_cast<int>(state.quest_doc_.stages.size())) {
+  if (state.selected_stage_ >= 0 && std::cmp_less(state.selected_stage_, state.quest_doc_.stages.size())) {
     if (ImGui::Button("Delete Stage", {state.node_list_width_ - 20.f, 0.f})) {
       state.push_undo_snapshot();
       state.quest_doc_.stages.erase(state.quest_doc_.stages.begin() + state.selected_stage_);
@@ -71,7 +72,7 @@ void render_quest_editor(EditorState &state) {
       state.dirty = true;
     }
     if (ImGui::Button("Move Down", {state.node_list_width_ - 20.f, 0.f}) &&
-        state.selected_stage_ < static_cast<int>(state.quest_doc_.stages.size()) - 1) {
+        std::cmp_less(state.selected_stage_ + 1, state.quest_doc_.stages.size())) {
       state.push_undo_snapshot();
       std::swap(state.quest_doc_.stages[state.selected_stage_], state.quest_doc_.stages[state.selected_stage_ + 1]);
       state.selected_stage_++;
@@ -93,7 +94,7 @@ void render_quest_editor(EditorState &state) {
   ImGui::BeginChild("##quest_editor", {editor_w, avail.y});
 
   // Quest metadata
-  ImGui::Text("Quest Editor");
+  ImGui::TextUnformatted("Quest Editor");
   ImGui::Separator();
 
   char id_buf[256];
@@ -131,10 +132,10 @@ void render_quest_editor(EditorState &state) {
   ImGui::Separator();
 
   // Selected stage editor
-  if (state.selected_stage_ >= 0 && state.selected_stage_ < static_cast<int>(state.quest_doc_.stages.size())) {
+  if (state.selected_stage_ >= 0 && std::cmp_less(state.selected_stage_, state.quest_doc_.stages.size())) {
     auto &s = state.quest_doc_.stages[state.selected_stage_];
 
-    ImGui::Text("Stage: %d", state.selected_stage_);
+    ImGui::TextUnformatted(std::format("Stage: {}", state.selected_stage_).c_str());
     ImGui::Separator();
 
     char stage_name_buf[256];
@@ -173,7 +174,7 @@ void render_quest_editor(EditorState &state) {
     ImGui::SeparatorText("Objectives");
 
     int obj_to_delete = -1;
-    for (int oi = 0; oi < static_cast<int>(s.objectives.size()); ++oi) {
+    for (int oi = 0; std::cmp_less(oi, s.objectives.size()); ++oi) {
       auto &obj = s.objectives[oi];
       ImGui::PushID(oi);
 
@@ -228,11 +229,11 @@ void render_quest_editor(EditorState &state) {
 
     if (!state.quest_doc_.stages.empty()) {
       int advances_to_delete = -1;
-      for (int ai = 0; ai < static_cast<int>(s.advances_to.size()); ++ai) {
+      for (int ai = 0; std::cmp_less(ai, s.advances_to.size()); ++ai) {
         ImGui::PushID(ai + 4000);
 
         int current_stage_idx = -1;
-        for (int si = 0; si < static_cast<int>(state.quest_doc_.stages.size()); ++si) {
+        for (int si = 0; std::cmp_less(si, state.quest_doc_.stages.size()); ++si) {
           if (state.quest_doc_.stages[si].name == s.advances_to[ai]) {
             current_stage_idx = si;
             break;
@@ -242,13 +243,12 @@ void render_quest_editor(EditorState &state) {
                                                      : s.advances_to[ai].c_str();
 
         if (ImGui::BeginCombo("##at_stage", preview)) {
-          for (int si = 0; si < static_cast<int>(state.quest_doc_.stages.size()); ++si) {
-            if (ImGui::Selectable(state.quest_doc_.stages[si].name.c_str(), si == current_stage_idx)) {
-              if (state.quest_doc_.stages[si].name != s.advances_to[ai]) {
-                state.push_undo_snapshot();
-                s.advances_to[ai] = state.quest_doc_.stages[si].name;
-                state.dirty = true;
-              }
+          for (int si = 0; std::cmp_less(si, state.quest_doc_.stages.size()); ++si) {
+            const std::string &stage_name = state.quest_doc_.stages[si].name;
+            if (ImGui::Selectable(stage_name.c_str(), si == current_stage_idx) && stage_name != s.advances_to[ai]) {
+              state.push_undo_snapshot();
+              s.advances_to[ai] = stage_name;
+              state.dirty = true;
             }
           }
           ImGui::EndCombo();

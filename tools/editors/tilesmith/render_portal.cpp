@@ -13,6 +13,7 @@
 #include <format>
 #include <imgui.h>
 #include <string>
+#include <utility>
 
 namespace tools::tilesmith {
 
@@ -50,7 +51,7 @@ void render_portals(CanvasContext ctx, const EditorState &state) {
   const auto iso =
       corundum::core::math::compute_isometric_params(dw, dh, state.map.height, state.canvas.scale, state.elev_step_px);
 
-  for (int i = 0; i < static_cast<int>(state.portals.size()); ++i) {
+  for (int i = 0; std::cmp_less(i, state.portals.size()); ++i) {
     const auto &p = state.portals[i];
     const bool selected = (i == state.selected_portal);
 
@@ -94,12 +95,12 @@ void render_portal_preview(CanvasContext ctx, const EditorState &state) {
 
 void render_portal_panel(EditorState &state) {
   if (!state.show_portals || state.selected_portal < 0 ||
-      state.selected_portal >= static_cast<int>(state.portals.size()))
+      std::cmp_greater_equal(state.selected_portal, state.portals.size()))
     return;
 
   auto &p = state.portals[static_cast<std::size_t>(state.selected_portal)];
 
-  constexpr float PANEL_W = 340.f;
+  constexpr float k_panel_width = 340.f;
 
   if (state.show_portals_popup) {
     ImGui::OpenPopup("Portal");
@@ -110,7 +111,7 @@ void render_portal_panel(EditorState &state) {
     constexpr int BUF_SIZE = 256;
     std::array<char, BUF_SIZE> buf{};
     std::copy_n(p.target_map.c_str(), std::min(static_cast<int>(p.target_map.size()), BUF_SIZE - 1), buf.data());
-    ImGui::SetNextItemWidth(PANEL_W - 16.f);
+    ImGui::SetNextItemWidth(k_panel_width - 16.f);
 
     if (ImGui::InputText("##target_map", buf.data(), BUF_SIZE)) {
       p.target_map = buf.data();

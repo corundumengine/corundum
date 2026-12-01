@@ -37,7 +37,7 @@ inline void build_shortcuts(ShortcutMap &map, EditorState &state, corundum::tool
       recompute_layout(state.graph, state.layout, state.graph_width_);
   };
 
-  map[ImGuiMod_Ctrl | ImGuiKey_N] = [&]() {
+  map[ImGuiMod_Ctrl | ImGuiKey_N] = [&] {
     state.doc_type_ = DocumentKind::Dialogue;
     state.graph = {};
     state.graph.graph_id = "untitled_dialogue";
@@ -55,7 +55,7 @@ inline void build_shortcuts(ShortcutMap &map, EditorState &state, corundum::tool
     host.set_title("Loom :: Untitled Dialogue");
   };
 
-  map[ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_N] = [&]() {
+  map[ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_N] = [&] {
     state.doc_type_ = DocumentKind::Quest;
     state.graph = {};
     state.quest_doc_ = {};
@@ -72,13 +72,13 @@ inline void build_shortcuts(ShortcutMap &map, EditorState &state, corundum::tool
     host.set_title("Loom :: Untitled Quest");
   };
 
-  map[ImGuiMod_Ctrl | ImGuiKey_O] = [&]() { action_open(state); };
+  map[ImGuiMod_Ctrl | ImGuiKey_O] = [&] { action_open(state); };
 
-  map[ImGuiMod_Ctrl | ImGuiKey_S] = [&]() { action_save(state, host); };
+  map[ImGuiMod_Ctrl | ImGuiKey_S] = [&] { action_save(state, host); };
 
-  map[ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_S] = [&]() { action_save_as(state); };
+  map[ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_S] = [&] { action_save_as(state); };
 
-  map[ImGuiMod_Ctrl | ImGuiKey_Q] = [&]() {
+  map[ImGuiMod_Ctrl | ImGuiKey_Q] = [&] {
     if (state.dirty) {
       state.popups.show_close_confirm = true;
     } else {
@@ -86,14 +86,14 @@ inline void build_shortcuts(ShortcutMap &map, EditorState &state, corundum::tool
     }
   };
 
-  map[ImGuiMod_Ctrl | ImGuiKey_Z] = [&]() {
+  map[ImGuiMod_Ctrl | ImGuiKey_Z] = [&] {
     DocSnapshot snap;
     if (state.undo_stack.undo(snap)) {
       apply_undo(snap);
     }
   };
 
-  map[ImGuiMod_Ctrl | ImGuiKey_Y] = [&]() {
+  map[ImGuiMod_Ctrl | ImGuiKey_Y] = [&] {
     DocSnapshot snap;
     if (state.undo_stack.redo(snap)) {
       apply_undo(snap);

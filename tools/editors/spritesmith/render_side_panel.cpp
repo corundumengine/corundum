@@ -52,10 +52,10 @@ void record_button(bool &recording, const char *start_label, const char *stop_la
 }
 
 void frame_list(std::vector<FrameCoord> &frames, EditorState &state, const char *id) {
-  const float list_h = std::min(120.f, static_cast<float>(frames.size()) * 20.f + 8.f);
+  const float list_h = std::min(120.f, (static_cast<float>(frames.size()) * 20.f) + 8.f);
   ImGui::BeginChild(id, {0.f, list_h}, ImGuiChildFlags_Borders);
-  for (int i = 0; i < static_cast<int>(frames.size()); ++i) {
-    ImGui::Text("%2d: (%d, %d)", i + 1, frames[i].col, frames[i].row);
+  for (int i = 0; std::cmp_less(i, frames.size()); ++i) {
+    ImGui::TextUnformatted(std::format("{:2}: ({}, {})", i + 1, frames[i].col, frames[i].row).c_str());
     ImGui::SameLine();
     const std::string xlbl = std::format("X##fl{}_{}", id, i);
     if (ImGui::SmallButton(xlbl.c_str())) {
@@ -152,35 +152,37 @@ struct CompassEntry {
   const char *imgui_id;
 };
 
-constexpr std::array<CompassEntry, 9> k_compass{{
-    {AnimId::NorthWest, "NW", "##d_nw"},
-    {AnimId::North, "N", "##d_n"},
-    {AnimId::NorthEast, "NE", "##d_ne"},
-    {AnimId::West, "W", "##d_w"},
-    {AnimId::Count, "", "##d_c"},
-    {AnimId::East, "E", "##d_e"},
-    {AnimId::SouthWest, "SW", "##d_sw"},
-    {AnimId::South, "S", "##d_s"},
-    {AnimId::SouthEast, "SE", "##d_se"},
-}};
+// Each row names its type: the nested-brace form needs an outer trailing comma for
+// clang-tidy, and clang-format then splits the braces onto separate lines.
+constexpr std::array<CompassEntry, 9> k_compass{
+    CompassEntry{.id = AnimId::NorthWest, .label = "NW", .imgui_id = "##d_nw"},
+    CompassEntry{.id = AnimId::North, .label = "N", .imgui_id = "##d_n"},
+    CompassEntry{.id = AnimId::NorthEast, .label = "NE", .imgui_id = "##d_ne"},
+    CompassEntry{.id = AnimId::West, .label = "W", .imgui_id = "##d_w"},
+    CompassEntry{.id = AnimId::Count, .label = "", .imgui_id = "##d_c"},
+    CompassEntry{.id = AnimId::East, .label = "E", .imgui_id = "##d_e"},
+    CompassEntry{.id = AnimId::SouthWest, .label = "SW", .imgui_id = "##d_sw"},
+    CompassEntry{.id = AnimId::South, .label = "S", .imgui_id = "##d_s"},
+    CompassEntry{.id = AnimId::SouthEast, .label = "SE", .imgui_id = "##d_se"},
+};
 
 void render_anim_section(SpriteDefinition &sp, EditorState &state) {
   ImGui::SeparatorText("Animation");
 
-  constexpr float btn_w = 46.f;
-  constexpr float btn_h = 22.f;
-  constexpr float gap = 4.f;
+  constexpr float k_button_width = 46.f;
+  constexpr float k_button_height = 22.f;
+  constexpr float k_button_gap = 4.f;
   const ImVec4 highlight{0.25f, 0.55f, 0.85f, 1.f};
   const ImVec4 populated{0.2f, 0.35f, 0.2f, 1.f};
 
   // 3×3 directional compass
   for (int i = 0; i < 9; ++i) {
     if (i % 3 != 0)
-      ImGui::SameLine(0.f, gap);
+      ImGui::SameLine(0.f, k_button_gap);
 
     const CompassEntry &ce = k_compass[static_cast<std::size_t>(i)];
     if (ce.id == AnimId::Count) {
-      ImGui::Dummy({btn_w, btn_h});
+      ImGui::Dummy({k_button_width, k_button_height});
       continue;
     }
 
@@ -194,7 +196,7 @@ void render_anim_section(SpriteDefinition &sp, EditorState &state) {
 
     const std::string lbl = has_frames ? std::format("{}*", ce.label) : std::string{ce.label};
     const std::string full_id = lbl + ce.imgui_id;
-    if (ImGui::Button(full_id.c_str(), {btn_w, btn_h})) {
+    if (ImGui::Button(full_id.c_str(), {k_button_width, k_button_height})) {
       state.selected_anim = ce.id;
       state.anim_recording = false;
     }
@@ -214,7 +216,7 @@ void render_anim_section(SpriteDefinition &sp, EditorState &state) {
     else if (has_frames)
       ImGui::PushStyleColor(ImGuiCol_Button, populated);
     const char *lbl = has_frames ? "Default*##d_def" : "Default##d_def";
-    if (ImGui::Button(lbl, {-1.f, btn_h})) {
+    if (ImGui::Button(lbl, {-1.f, k_button_height})) {
       state.selected_anim = AnimId::Default;
       state.anim_recording = false;
     }
@@ -243,7 +245,7 @@ void render_character_section(EditorState &state) {
   // Sprite list
   const float list_h = 110.f;
   ImGui::BeginChild("##sprlist", {0.f, list_h}, ImGuiChildFlags_Borders);
-  for (int i = 0; i < static_cast<int>(state.sprites.size()); ++i) {
+  for (int i = 0; std::cmp_less(i, state.sprites.size()); ++i) {
     ImGui::PushID(i);
     const bool sel = (state.selected_sprite == i);
     const char *display = state.sprites[i].name.empty() ? "(unnamed)" : state.sprites[i].name.c_str();
@@ -273,7 +275,7 @@ void render_character_section(EditorState &state) {
   }
   ImGui::EndDisabled();
 
-  if (state.selected_sprite < 0 || state.selected_sprite >= static_cast<int>(state.sprites.size()))
+  if (state.selected_sprite < 0 || std::cmp_greater_equal(state.selected_sprite, state.sprites.size()))
     return;
 
   auto &sp = state.sprites[static_cast<std::size_t>(state.selected_sprite)];
@@ -290,7 +292,7 @@ void render_character_section(EditorState &state) {
 
   // Grid cells the artwork covers — a slicing property of the sheet, not collision. A
   // creature drawn across two cells gets 2 here; the preview then shows those cells.
-  ImGui::Text("Frame cells:");
+  ImGui::TextUnformatted("Frame cells:");
   ImGui::SetNextItemWidth(70.f);
   if (ImGui::InputInt("X##cs", &sp.col_span))
     sp.col_span = std::max(1, sp.col_span);
@@ -314,7 +316,7 @@ void render_character_section(EditorState &state) {
 
   // The collision patch on the ground, in tiles. Unrelated to Frame cells above: that
   // slices the artwork, this is what the entity actually occupies.
-  ImGui::Text("Footprint (tiles):");
+  ImGui::TextUnformatted("Footprint (tiles):");
   ImGui::SetNextItemWidth(120.f);
   if (ImGui::InputFloat("W##fpw", &sp.footprint_col_span, 0.05f, 0.f, "%.2f")) {
     sp.footprint_col_span = std::max(0.f, sp.footprint_col_span);
@@ -352,7 +354,7 @@ void render_sprite_sheet_section(EditorState &state) {
 
   const float list_h = 90.f;
   ImGui::BeginChild("##cliplist", {0.f, list_h}, ImGuiChildFlags_Borders);
-  for (int i = 0; i < static_cast<int>(state.anim_clips.size()); ++i) {
+  for (int i = 0; std::cmp_less(i, state.anim_clips.size()); ++i) {
     const bool sel = (state.selected_clip == i);
     if (ImGui::Selectable(state.anim_clips[i].name.c_str(), sel)) {
       state.selected_clip = i;
@@ -379,7 +381,7 @@ void render_sprite_sheet_section(EditorState &state) {
   }
   ImGui::EndDisabled();
 
-  if (state.selected_clip < 0 || state.selected_clip >= static_cast<int>(state.anim_clips.size()))
+  if (state.selected_clip < 0 || std::cmp_greater_equal(state.selected_clip, state.anim_clips.size()))
     return;
 
   auto &clip = state.anim_clips[static_cast<std::size_t>(state.selected_clip)];
@@ -397,19 +399,15 @@ void render_sprite_sheet_section(EditorState &state) {
 
 // Atlas mode: read-only sprite list + sidecar-backed clips
 
-void push_atlas_undo(EditorState &state) {
-  state.atlas_undo.push({state.atlas_clips, state.selected_atlas_clip});
-}
-
 void atlas_frame_list(EditorState &state) {
   auto &frames = state.atlas_clips[static_cast<std::size_t>(state.selected_atlas_clip)].frames;
-  const float list_h = std::min(120.f, static_cast<float>(frames.size()) * 20.f + 8.f);
+  const float list_h = std::min(120.f, (static_cast<float>(frames.size()) * 20.f) + 8.f);
   ImGui::BeginChild("##atlas_frames", {0.f, list_h}, ImGuiChildFlags_Borders);
-  for (int i = 0; i < static_cast<int>(frames.size()); ++i) {
+  for (int i = 0; std::cmp_less(i, frames.size()); ++i) {
     const bool dangling = !state.atlas_name_to_index.contains(frames[static_cast<std::size_t>(i)]);
     if (dangling)
       ImGui::PushStyleColor(ImGuiCol_Text, ImVec4{0.9f, 0.4f, 0.3f, 1.f});
-    ImGui::Text("%2d: %s", i + 1, frames[static_cast<std::size_t>(i)].c_str());
+    ImGui::TextUnformatted(std::format("{:2}: {}", i + 1, frames[static_cast<std::size_t>(i)]).c_str());
     if (dangling) {
       ImGui::PopStyleColor();
       ImGui::SameLine();
@@ -433,7 +431,7 @@ void render_atlas_section(EditorState &state) {
   ImGui::SeparatorText("Sprites");
   const float list_h = 110.f;
   ImGui::BeginChild("##atlas_sprlist", {0.f, list_h}, ImGuiChildFlags_Borders);
-  for (int i = 0; i < static_cast<int>(state.atlas_sprites.size()); ++i) {
+  for (int i = 0; std::cmp_less(i, state.atlas_sprites.size()); ++i) {
     ImGui::PushID(i);
     const bool sel = (state.selected_atlas_sprite == i);
     if (ImGui::Selectable(state.atlas_sprites[static_cast<std::size_t>(i)].name.c_str(), sel))
@@ -448,7 +446,7 @@ void render_atlas_section(EditorState &state) {
 
   const float clip_list_h = 90.f;
   ImGui::BeginChild("##atlas_cliplist", {0.f, clip_list_h}, ImGuiChildFlags_Borders);
-  for (int i = 0; i < static_cast<int>(state.atlas_clips.size()); ++i) {
+  for (int i = 0; std::cmp_less(i, state.atlas_clips.size()); ++i) {
     const bool sel = (state.selected_atlas_clip == i);
     if (ImGui::Selectable(state.atlas_clips[static_cast<std::size_t>(i)].name.c_str(), sel)) {
       state.selected_atlas_clip = i;
@@ -477,7 +475,7 @@ void render_atlas_section(EditorState &state) {
   }
   ImGui::EndDisabled();
 
-  if (state.selected_atlas_clip < 0 || state.selected_atlas_clip >= static_cast<int>(state.atlas_clips.size()))
+  if (state.selected_atlas_clip < 0 || std::cmp_greater_equal(state.selected_atlas_clip, state.atlas_clips.size()))
     return;
 
   auto &clip = state.atlas_clips[static_cast<std::size_t>(state.selected_atlas_clip)];

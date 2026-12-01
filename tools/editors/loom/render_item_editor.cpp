@@ -11,6 +11,7 @@
 #include <format>
 #include <imgui.h>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace tools::loom {
@@ -57,13 +58,13 @@ void render_item_editor(EditorState &state) {
   ImGui::BeginChild("##item_list", {state.node_list_width_, avail.y}, ImGuiChildFlags_None,
                     ImGuiWindowFlags_NoScrollbar);
 
-  ImGui::Text("Items (%s)", corundum::gameplay::item::to_string(state.item_category_).data());
+  ImGui::TextUnformatted(std::format("Items ({})", corundum::gameplay::item::to_string(state.item_category_)).c_str());
   ImGui::Separator();
 
   const auto avail_h = ImGui::GetContentRegionAvail().y;
   ImGui::BeginChild("##item_items", {0.f, avail_h - 40.f});
 
-  for (int i = 0; i < static_cast<int>(state.item_doc_.size()); ++i) {
+  for (int i = 0; std::cmp_less(i, state.item_doc_.size()); ++i) {
     const auto &item = state.item_doc_[i];
     const bool is_selected = (i == state.selected_item_);
 
@@ -82,13 +83,12 @@ void render_item_editor(EditorState &state) {
     state.dirty = true;
   }
 
-  if (state.selected_item_ >= 0 && state.selected_item_ < static_cast<int>(state.item_doc_.size())) {
-    if (ImGui::Button("Delete Item", {state.node_list_width_ - 20.f, 0.f})) {
-      state.push_undo_snapshot();
-      state.item_doc_.erase(state.item_doc_.begin() + state.selected_item_);
-      state.selected_item_ = -1;
-      state.dirty = true;
-    }
+  const bool item_selected = state.selected_item_ >= 0 && std::cmp_less(state.selected_item_, state.item_doc_.size());
+  if (item_selected && ImGui::Button("Delete Item", {state.node_list_width_ - 20.f, 0.f})) {
+    state.push_undo_snapshot();
+    state.item_doc_.erase(state.item_doc_.begin() + state.selected_item_);
+    state.selected_item_ = -1;
+    state.dirty = true;
   }
 
   ImGui::EndChild(); // item_list
@@ -104,14 +104,15 @@ void render_item_editor(EditorState &state) {
   const float editor_w = ImGui::GetContentRegionAvail().x;
   ImGui::BeginChild("##item_editor", {editor_w, avail.y});
 
-  ImGui::Text("Item Editor");
+  ImGui::TextUnformatted("Item Editor");
   ImGui::Separator();
 
   // Category is fixed by the batch folder — read-only.
+  // The copy gives `TextDisabled` a NUL-terminated buffer; the view's `data()` isn't one.
   ImGui::TextDisabled("Category: %s (fixed by folder)",
-                      corundum::gameplay::item::to_string(state.item_category_).data());
+                      std::string(corundum::gameplay::item::to_string(state.item_category_)).c_str());
 
-  if (state.selected_item_ >= 0 && state.selected_item_ < static_cast<int>(state.item_doc_.size())) {
+  if (state.selected_item_ >= 0 && std::cmp_less(state.selected_item_, state.item_doc_.size())) {
     auto &item = state.item_doc_[state.selected_item_];
 
     char id_buf[256];
@@ -170,8 +171,10 @@ void render_item_editor(EditorState &state) {
         int defense = item.apparel ? item.apparel->defense : 0;
         if (ImGui::InputInt("Defense", &defense)) {
           state.push_undo_snapshot();
-          item.apparel =
-              corundum::gameplay::item::ApparelData{std::max(0, defense), item.apparel ? item.apparel->slot : ""};
+          item.apparel = corundum::gameplay::item::ApparelData{
+              .defense = std::max(0, defense),
+              .slot = item.apparel ? item.apparel->slot : "",
+          };
           state.dirty = true;
         }
 
@@ -182,8 +185,10 @@ void render_item_editor(EditorState &state) {
         ImGui::InputText("Slot", slot_buf, sizeof(slot_buf));
         if (ImGui::IsItemDeactivatedAfterEdit()) {
           state.push_undo_snapshot();
-          item.apparel =
-              corundum::gameplay::item::ApparelData{item.apparel ? item.apparel->defense : 0, std::string(slot_buf)};
+          item.apparel = corundum::gameplay::item::ApparelData{
+              .defense = item.apparel ? item.apparel->defense : 0,
+              .slot = std::string(slot_buf),
+          };
           state.dirty = true;
         }
         break;
@@ -197,15 +202,20 @@ void render_item_editor(EditorState &state) {
         ImGui::InputText("Effect", effect_buf, sizeof(effect_buf));
         if (ImGui::IsItemDeactivatedAfterEdit()) {
           state.push_undo_snapshot();
-          item.potion =
-              corundum::gameplay::item::PotionData{std::string(effect_buf), item.potion ? item.potion->magnitude : 0};
+          item.potion = corundum::gameplay::item::PotionData{
+              .effect = std::string(effect_buf),
+              .magnitude = item.potion ? item.potion->magnitude : 0,
+          };
           state.dirty = true;
         }
 
         int magnitude = item.potion ? item.potion->magnitude : 0;
         if (ImGui::InputInt("Magnitude", &magnitude)) {
           state.push_undo_snapshot();
-          item.potion = corundum::gameplay::item::PotionData{item.potion ? item.potion->effect : "", magnitude};
+          item.potion = corundum::gameplay::item::PotionData{
+              .effect = item.potion ? item.potion->effect : "",
+              .magnitude = magnitude,
+          };
           state.dirty = true;
         }
         break;

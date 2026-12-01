@@ -21,26 +21,22 @@ namespace {
 
 void add_frame(EditorState &state, corundum::sprites::FrameCoord fc) {
   if (state.mode == SheetMode::Character) {
-    if (state.selected_sprite < 0 || state.selected_sprite >= static_cast<int>(state.sprites.size()))
+    if (state.selected_sprite < 0 || std::cmp_greater_equal(state.selected_sprite, state.sprites.size()))
       return;
     const int anim_index = static_cast<int>(state.selected_anim);
     state.sprites[static_cast<std::size_t>(state.selected_sprite)].anim_frames[anim_index].push_back(fc);
   } else {
-    if (state.selected_clip < 0 || state.selected_clip >= static_cast<int>(state.anim_clips.size()))
+    if (state.selected_clip < 0 || std::cmp_greater_equal(state.selected_clip, state.anim_clips.size()))
       return;
     state.anim_clips[static_cast<std::size_t>(state.selected_clip)].frames.push_back(fc);
   }
   state.dirty = true;
 }
 
-void push_atlas_undo(EditorState &state) {
-  state.atlas_undo.push({.clips = state.atlas_clips, .selected_clip = state.selected_atlas_clip});
-}
-
 void add_atlas_frame(EditorState &state, int sprite_index) {
-  if (state.selected_atlas_clip < 0 || state.selected_atlas_clip >= static_cast<int>(state.atlas_clips.size()))
+  if (state.selected_atlas_clip < 0 || std::cmp_greater_equal(state.selected_atlas_clip, state.atlas_clips.size()))
     return;
-  if (sprite_index < 0 || sprite_index >= static_cast<int>(state.atlas_sprites.size()))
+  if (sprite_index < 0 || std::cmp_greater_equal(sprite_index, state.atlas_sprites.size()))
     return;
   push_atlas_undo(state);
   state.atlas_clips[static_cast<std::size_t>(state.selected_atlas_clip)].frames.push_back(
@@ -50,7 +46,7 @@ void add_atlas_frame(EditorState &state, int sprite_index) {
 
 void handle_atlas_undo_redo(EditorState &state) {
   const ImGuiIO &io = ImGui::GetIO();
-  auto apply_if = [&state](auto op) {
+  const auto apply_if = [&state](auto op) {
     AtlasClipDoc doc;
     if ((state.atlas_undo.*op)(doc)) {
       state.atlas_clips = std::move(doc.clips);

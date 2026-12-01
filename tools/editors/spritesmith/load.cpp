@@ -98,7 +98,7 @@ void load_sprite_sheet_mode(EditorState &state, const std::filesystem::path &pat
   state.spacing_y = data.spacing_y;
   state.anim_fps = data.anim_fps;
   for (const auto &clip : data.clips)
-    state.anim_clips.push_back({clip.name, clip.frames});
+    state.anim_clips.push_back({.name = clip.name, .frames = clip.frames});
 }
 
 void load_atlas_mode(EditorState &state, const std::filesystem::path &path) {
@@ -125,7 +125,7 @@ void load_atlas_mode(EditorState &state, const std::filesystem::path &path) {
   state.image_pixel_h = atlas.height;
 
   state.atlas_sprites = atlas.sprites;
-  for (int i = 0; i < static_cast<int>(state.atlas_sprites.size()); ++i)
+  for (int i = 0; std::cmp_less(i, state.atlas_sprites.size()); ++i)
     state.atlas_name_to_index[state.atlas_sprites[static_cast<std::size_t>(i)].name] = i;
 
   for (const auto &clip : sidecar.clips) {
@@ -134,11 +134,11 @@ void load_atlas_mode(EditorState &state, const std::filesystem::path &path) {
         std::println(stderr, "[Spritesmith] Warning: clip '{}' references unknown sprite '{}' (dangling)", clip.name,
                      frame_name);
     }
-    state.atlas_clips.push_back({clip.name, clip.fps, clip.frames});
+    state.atlas_clips.push_back({.name = clip.name, .fps = clip.fps, .frames = clip.frames});
   }
 
   state.atlas_undo.clear();
-  state.atlas_undo.push({state.atlas_clips, state.selected_atlas_clip});
+  state.atlas_undo.push({.clips = state.atlas_clips, .selected_clip = state.selected_atlas_clip});
 }
 
 } // namespace

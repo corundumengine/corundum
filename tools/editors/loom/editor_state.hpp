@@ -9,6 +9,7 @@
 #include <corundum/gameplay/quest/quest.hpp>
 #include <corundum/gameplay/quest/registry.hpp>
 #include <corundum/toolkit/editor/canvas_controller.hpp>
+#include <corundum/toolkit/editor/undo.hpp>
 #include <corundum/toolkit/widgets/file_browser.hpp>
 
 #include <cstddef>
@@ -105,46 +106,6 @@ struct DocSnapshot {
   int selected_item = -1;
 };
 
-struct UndoStack {
-  static constexpr int k_max_depth = 256;
-  std::vector<DocSnapshot> states_;
-  int cursor_ = -1;
-
-  void push(const DocSnapshot &snap) {
-    if (cursor_ >= 0 && cursor_ < static_cast<int>(states_.size()) - 1)
-      states_.resize(static_cast<std::size_t>(cursor_ + 1));
-    if (static_cast<int>(states_.size()) >= k_max_depth)
-      states_.erase(states_.begin());
-    states_.push_back(snap);
-    cursor_ = static_cast<int>(states_.size()) - 1;
-  }
-
-  bool can_undo() const noexcept { return cursor_ > 0; }
-
-  bool undo(DocSnapshot &out) noexcept {
-    if (!can_undo())
-      return false;
-    --cursor_;
-    out = states_[static_cast<std::size_t>(cursor_)];
-    return true;
-  }
-
-  bool can_redo() const noexcept { return cursor_ >= 0 && cursor_ < static_cast<int>(states_.size()) - 1; }
-
-  bool redo(DocSnapshot &out) noexcept {
-    if (!can_redo())
-      return false;
-    ++cursor_;
-    out = states_[static_cast<std::size_t>(cursor_)];
-    return true;
-  }
-
-  void clear() {
-    states_.clear();
-    cursor_ = -1;
-  }
-};
-
 struct ToastState {
   std::string message;
   int frames_remaining = 0;
@@ -189,7 +150,7 @@ struct EditorState {
   PopupState popups;
   InspectorState inspector_bufs;
   ToastState toast;
-  UndoStack undo_stack;
+  corundum::toolkit::editor::UndoStack<DocSnapshot> undo_stack;
 
   float node_list_width_ = 260.f;
   float inspector_width_ = 380.f;
