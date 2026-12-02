@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <corundum/core/content_source.hpp>
 #include <corundum/gameplay/dialogue/dialogue.hpp>
+#include <corundum/toolkit/editor/shortcuts.hpp>
 #include <corundum/toolkit/host/tool_config.hpp>
 #include <corundum/toolkit/host/tool_host.hpp>
 #include <corundum/toolkit/widgets/file_browser.hpp>
@@ -31,6 +32,8 @@
 #include <string>
 #include <utility>
 
+using corundum::toolkit::editor::process_shortcuts;
+using corundum::toolkit::editor::ShortcutMap;
 using corundum::toolkit::widgets::ApplyEditorThemeRefined;
 using corundum::toolkit::widgets::load_theme;
 using corundum::toolkit::widgets::load_tool_fonts;
@@ -43,8 +46,6 @@ using tools::loom::DocumentKind;
 using tools::loom::EditorState;
 using tools::loom::k_default_window_h;
 using tools::loom::k_default_window_w;
-using tools::loom::process_shortcuts;
-using tools::loom::ShortcutMap;
 
 namespace {
 
@@ -60,7 +61,7 @@ void new_dialogue(EditorState &state) {
   state.last_scroll_target_ = -1;
   state.inspector_open = false;
   state.dirty = false;
-  state.undo_stack.clear();
+  state.reset_undo_history();
 }
 
 void new_quest(EditorState &state) {
@@ -74,7 +75,7 @@ void new_quest(EditorState &state) {
   state.selected_stage_ = -1;
   state.inspector_open = false;
   state.dirty = false;
-  state.undo_stack.clear();
+  state.reset_undo_history();
 }
 
 void new_item(EditorState &state) {
@@ -91,7 +92,7 @@ void new_item(EditorState &state) {
   state.selected_item_ = 0;
   state.inspector_open = false;
   state.dirty = false;
-  state.undo_stack.clear();
+  state.reset_undo_history();
 }
 
 } // namespace

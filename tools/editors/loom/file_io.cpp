@@ -73,7 +73,7 @@ std::expected<void, std::string> load_graph_file(EditorState &state, const std::
   state.inspector_open = false;
   state.dirty = false;
   state.last_scroll_target_ = -1;
-  state.undo_stack.clear();
+  state.reset_undo_history();
   recompute_layout(state.graph, state.layout, state.graph_width_);
   return {};
 }
@@ -103,7 +103,7 @@ std::expected<void, std::string> load_quest_file(EditorState &state, const std::
   state.selected_stage_ = -1;
   state.inspector_open = false;
   state.dirty = false;
-  state.undo_stack.clear();
+  state.reset_undo_history();
   return {};
 }
 
@@ -136,7 +136,7 @@ std::expected<void, std::string> load_item_file_doc(EditorState &state, const st
   state.selected_item_ = -1;
   state.inspector_open = false;
   state.dirty = false;
-  state.undo_stack.clear();
+  state.reset_undo_history();
   return {};
 }
 

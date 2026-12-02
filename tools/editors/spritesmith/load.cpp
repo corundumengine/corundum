@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include "load.hpp"
+#include "editor_helpers.hpp"
 #include "editor_state.hpp"
 #include <corundum/core/content_source.hpp>
 #include <corundum/sprites/atlas_clips.hpp>
@@ -137,8 +138,7 @@ void load_atlas_mode(EditorState &state, const std::filesystem::path &path) {
     state.atlas_clips.push_back({.name = clip.name, .fps = clip.fps, .frames = clip.frames});
   }
 
-  state.atlas_undo.clear();
-  state.atlas_undo.push({.clips = state.atlas_clips, .selected_clip = state.selected_atlas_clip});
+  reset_atlas_undo(state);
 }
 
 } // namespace

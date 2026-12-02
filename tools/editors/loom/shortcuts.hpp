@@ -8,20 +8,15 @@
 #include "file_io.hpp"
 #include "graph_layout.hpp"
 
+#include <corundum/toolkit/editor/shortcuts.hpp>
 #include <corundum/toolkit/host/tool_host.hpp>
 
-#include <flat_map>
-#include <format>
-#include <functional>
 #include <imgui.h>
 
 namespace tools::loom {
 
-using ShortcutAction = std::function<void()>;
-using ShortcutMap = std::flat_map<ImGuiKeyChord, ShortcutAction>;
-
-inline void build_shortcuts(ShortcutMap &map, EditorState &state, corundum::toolkit::host::ToolHost &host,
-                            bool &running) {
+inline void build_shortcuts(corundum::toolkit::editor::ShortcutMap &map, EditorState &state,
+                            corundum::toolkit::host::ToolHost &host, bool &running) {
   map.clear();
 
   auto apply_undo = [&](const DocSnapshot &snap) {
@@ -51,7 +46,7 @@ inline void build_shortcuts(ShortcutMap &map, EditorState &state, corundum::tool
     state.last_scroll_target_ = -1;
     state.inspector_open = false;
     state.dirty = false;
-    state.undo_stack.clear();
+    state.reset_undo_history();
     host.set_title("Loom :: Untitled Dialogue");
   };
 
@@ -68,7 +63,7 @@ inline void build_shortcuts(ShortcutMap &map, EditorState &state, corundum::tool
     state.selected_stage_ = -1;
     state.inspector_open = false;
     state.dirty = false;
-    state.undo_stack.clear();
+    state.reset_undo_history();
     host.set_title("Loom :: Untitled Quest");
   };
 
@@ -99,15 +94,6 @@ inline void build_shortcuts(ShortcutMap &map, EditorState &state, corundum::tool
       apply_undo(snap);
     }
   };
-}
-
-inline void process_shortcuts(const ShortcutMap &map) {
-  for (const auto &[chord, action] : map) {
-    if (ImGui::IsKeyChordPressed(chord)) {
-      action();
-      break;
-    }
-  }
 }
 
 } // namespace tools::loom

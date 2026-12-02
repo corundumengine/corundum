@@ -416,10 +416,9 @@ void atlas_frame_list(EditorState &state) {
     ImGui::SameLine();
     const std::string xlbl = std::format("X##atlasfl_{}", i);
     if (ImGui::SmallButton(xlbl.c_str())) {
-      push_atlas_undo(state);
       frames.erase(frames.begin() + i);
       --i;
-      state.dirty = true;
+      record_atlas_edit(state);
     }
   }
   if (frames.empty())
@@ -458,20 +457,18 @@ void render_atlas_section(EditorState &state) {
   ImGui::EndChild();
 
   if (ImGui::Button("+ Add##aca")) {
-    push_atlas_undo(state);
     AtlasAnimClip clip;
     clip.name = "clip_" + std::to_string(state.atlas_clips.size());
     state.atlas_clips.push_back(std::move(clip));
     state.selected_atlas_clip = static_cast<int>(state.atlas_clips.size()) - 1;
-    state.dirty = true;
+    record_atlas_edit(state);
   }
   ImGui::SameLine();
   ImGui::BeginDisabled(state.selected_atlas_clip < 0);
   if (ImGui::Button("- Remove##acr") && state.selected_atlas_clip >= 0) {
-    push_atlas_undo(state);
     state.atlas_clips.erase(state.atlas_clips.begin() + state.selected_atlas_clip);
     state.selected_atlas_clip = std::min(state.selected_atlas_clip, static_cast<int>(state.atlas_clips.size()) - 1);
-    state.dirty = true;
+    record_atlas_edit(state);
   }
   ImGui::EndDisabled();
 
@@ -484,24 +481,22 @@ void render_atlas_section(EditorState &state) {
     std::array<char, 512> name_buf{};
     std::copy_n(clip.name.c_str(), std::min(clip.name.size(), name_buf.size() - 1), name_buf.data());
     if (ImGui::InputText("Clip Name##acn", name_buf.data(), name_buf.size()) && name_buf[0] != '\0') {
-      push_atlas_undo(state);
       clip.name = name_buf.data();
-      state.dirty = true;
+      record_atlas_edit(state);
     }
   }
 
   ImGui::SetNextItemWidth(80.f);
   if (ImGui::InputInt("FPS##acfps", &clip.fps)) {
     clip.fps = std::max(1, clip.fps);
-    state.dirty = true;
+    record_atlas_edit(state);
   }
 
   record_button(state.atlas_clip_recording, "● Record##acr2", "■ Stop##acr2");
   ImGui::SameLine();
   if (ImGui::Button("Clear##acc")) {
-    push_atlas_undo(state);
     clip.frames.clear();
-    state.dirty = true;
+    record_atlas_edit(state);
   }
 
   atlas_frame_list(state);

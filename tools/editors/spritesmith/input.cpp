@@ -38,10 +38,9 @@ void add_atlas_frame(EditorState &state, int sprite_index) {
     return;
   if (sprite_index < 0 || std::cmp_greater_equal(sprite_index, state.atlas_sprites.size()))
     return;
-  push_atlas_undo(state);
   state.atlas_clips[static_cast<std::size_t>(state.selected_atlas_clip)].frames.push_back(
       state.atlas_sprites[static_cast<std::size_t>(sprite_index)].name);
-  state.dirty = true;
+  record_atlas_edit(state);
 }
 
 void handle_atlas_undo_redo(EditorState &state) {

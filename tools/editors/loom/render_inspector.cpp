@@ -111,9 +111,8 @@ void render_quest_action_quick_add(EditorState &state, std::vector<std::string> 
       }
     }
     if (!action_str.empty()) {
-      state.push_undo_snapshot();
       actions.push_back(action_str);
-      state.dirty = true;
+      state.record_edit();
     }
   }
 }
@@ -220,17 +219,15 @@ void render_divert_quick_add(EditorState &state, std::vector<std::string> &actio
 
   ImGui::SameLine();
   if (ImGui::SmallButton("goto##qad_goto") && q.quick_divert_node_buf[0] != '\0') {
-    state.push_undo_snapshot();
     actions.emplace_back(std::format("goto_graph('{}', '{}')", graph_ids[q.quick_graph_idx], q.quick_divert_node_buf));
-    state.dirty = true;
+    state.record_edit();
     q.quick_divert_node_buf[0] = '\0';
   }
 
   ImGui::SameLine();
   if (ImGui::SmallButton("return##qad_return")) {
-    state.push_undo_snapshot();
     actions.emplace_back("return_graph()");
-    state.dirty = true;
+    state.record_edit();
   }
 }
 
@@ -238,15 +235,13 @@ void render_talk_editor(corundum::gameplay::dialogue::Node &node, EditorState &s
   ImGui::InputTextMultiline("Text", state.inspector_bufs.text_buf, sizeof(state.inspector_bufs.text_buf),
                             {400.f, 80.f});
   if (ImGui::IsItemDeactivatedAfterEdit()) {
-    state.push_undo_snapshot();
     node.text = from_buf(state.inspector_bufs.text_buf);
-    state.dirty = true;
+    state.record_edit();
   }
   ImGui::InputText("Next Node", state.inspector_bufs.next_id_buf, sizeof(state.inspector_bufs.next_id_buf));
   if (ImGui::IsItemDeactivatedAfterEdit()) {
-    state.push_undo_snapshot();
     node.next_id = from_buf(state.inspector_bufs.next_id_buf);
-    state.dirty = true;
+    state.record_edit();
     recompute_layout(state.graph, state.layout, state.graph_width_);
   }
   ImGui::TextUnformatted("Metadata:");
@@ -256,9 +251,8 @@ void render_talk_editor(corundum::gameplay::dialogue::Node &node, EditorState &s
     ImGui::TextUnformatted((it->first + " = " + it->second).c_str());
     ImGui::SameLine();
     if (ImGui::SmallButton("X")) {
-      state.push_undo_snapshot();
       it = node.metadata.erase(it);
-      state.dirty = true;
+      state.record_edit();
       ImGui::PopID();
       continue;
     }
@@ -270,9 +264,8 @@ void render_talk_editor(corundum::gameplay::dialogue::Node &node, EditorState &s
   ImGui::InputText("##meta_val", state.inspector_bufs.meta_val_buf, sizeof(state.inspector_bufs.meta_val_buf));
   ImGui::SameLine();
   if (ImGui::SmallButton("+##meta") && state.inspector_bufs.meta_key_buf[0] != '\0') {
-    state.push_undo_snapshot();
     node.metadata[state.inspector_bufs.meta_key_buf] = state.inspector_bufs.meta_val_buf;
-    state.dirty = true;
+    state.record_edit();
     std::memset(state.inspector_bufs.meta_key_buf, 0, sizeof(state.inspector_bufs.meta_key_buf));
     std::memset(state.inspector_bufs.meta_val_buf, 0, sizeof(state.inspector_bufs.meta_val_buf));
   }
@@ -291,18 +284,16 @@ void render_choice_editor(corundum::gameplay::dialogue::Node &node, EditorState 
     copy_to_buffer(local_label.data(), local_label.size(), ch.label);
     ImGui::InputText("Label", local_label.data(), local_label.size());
     if (ImGui::IsItemDeactivatedAfterEdit()) {
-      state.push_undo_snapshot();
       ch.label = from_buf(local_label.data());
-      state.dirty = true;
+      state.record_edit();
     }
 
     std::array<char, 128> local_target{};
     copy_to_buffer(local_target.data(), local_target.size(), ch.target_id);
     ImGui::InputText("Target", local_target.data(), local_target.size());
     if (ImGui::IsItemDeactivatedAfterEdit()) {
-      state.push_undo_snapshot();
       ch.target_id = from_buf(local_target.data());
-      state.dirty = true;
+      state.record_edit();
     }
 
     std::array<char, 256> local_cond{};
@@ -325,19 +316,17 @@ void render_choice_editor(corundum::gameplay::dialogue::Node &node, EditorState 
     int local_seq = static_cast<int>(ch.sequence);
     ImGui::Combo("Sequence", &local_seq, k_seq_labels.data(), static_cast<int>(k_seq_labels.size()));
     if (ImGui::IsItemDeactivatedAfterEdit()) {
-      state.push_undo_snapshot();
       ch.sequence = static_cast<corundum::gameplay::dialogue::SequenceMode>(local_seq);
-      state.dirty = true;
+      state.record_edit();
     }
 
     int min_visits = ch.min_visits.value_or(0);
     if (ImGui::InputInt("Min Visits", &min_visits)) {
-      state.push_undo_snapshot();
       if (min_visits > 0)
         ch.min_visits = min_visits;
       else
         ch.min_visits.reset();
-      state.dirty = true;
+      state.record_edit();
     }
 
     ImGui::TextUnformatted("Actions:");
@@ -351,9 +340,8 @@ void render_choice_editor(corundum::gameplay::dialogue::Node &node, EditorState 
     ImGui::InputText("##act", state.inspector_bufs.action_buf, sizeof(state.inspector_bufs.action_buf));
     ImGui::SameLine();
     if (ImGui::SmallButton("+##actadd") && state.inspector_bufs.action_buf[0] != '\0') {
-      state.push_undo_snapshot();
       ch.actions.emplace_back(state.inspector_bufs.action_buf);
-      state.dirty = true;
+      state.record_edit();
       std::memset(state.inspector_bufs.action_buf, 0, sizeof(state.inspector_bufs.action_buf));
     }
 
@@ -363,27 +351,24 @@ void render_choice_editor(corundum::gameplay::dialogue::Node &node, EditorState 
 
     ImGui::SameLine();
     if (ImGui::SmallButton("Delete Choice")) {
-      state.push_undo_snapshot();
       node.choices.erase(node.choices.begin() + i--);
-      state.dirty = true;
+      state.record_edit();
     }
 
     ImGui::PopID();
   }
 
   if (ImGui::Button("Add Choice")) {
-    state.push_undo_snapshot();
     node.choices.emplace_back();
-    state.dirty = true;
+    state.record_edit();
   }
 }
 
 void render_event_editor(corundum::gameplay::dialogue::Node &node, EditorState &state) {
   ImGui::InputText("Next Node", state.inspector_bufs.next_id_buf, sizeof(state.inspector_bufs.next_id_buf));
   if (ImGui::IsItemDeactivatedAfterEdit()) {
-    state.push_undo_snapshot();
     node.next_id = from_buf(state.inspector_bufs.next_id_buf);
-    state.dirty = true;
+    state.record_edit();
     recompute_layout(state.graph, state.layout, state.graph_width_);
   }
   ImGui::TextUnformatted("Actions:");
@@ -397,9 +382,8 @@ void render_event_editor(corundum::gameplay::dialogue::Node &node, EditorState &
   ImGui::InputText("##act", state.inspector_bufs.action_buf, sizeof(state.inspector_bufs.action_buf));
   ImGui::SameLine();
   if (ImGui::SmallButton("+##actadd") && state.inspector_bufs.action_buf[0] != '\0') {
-    state.push_undo_snapshot();
     node.actions.emplace_back(state.inspector_bufs.action_buf);
-    state.dirty = true;
+    state.record_edit();
     std::memset(state.inspector_bufs.action_buf, 0, sizeof(state.inspector_bufs.action_buf));
   }
   render_quest_action_quick_add(state, node.actions);
@@ -433,11 +417,10 @@ void render_inspector(EditorState &state, float width, float height) {
   if (ImGui::IsItemDeactivatedAfterEdit()) {
     const auto new_id = from_buf(state.inspector_bufs.id_buf);
     if (!new_id.empty() && new_id != node.id) {
-      state.push_undo_snapshot();
       state.graph.id_to_index.erase(node.id);
       node.id = new_id;
       state.graph.id_to_index[node.id] = static_cast<std::size_t>(state.selected_node);
-      state.dirty = true;
+      state.record_edit();
       recompute_layout(state.graph, state.layout, state.graph_width_);
     }
   }

@@ -4,6 +4,7 @@
 #include "render_portal.hpp"
 #include "coords.hpp"
 #include "editor_state.hpp"
+#include "undo.hpp"
 #include <algorithm>
 #include <array>
 #include <corundum/core/math/isometric.hpp>
@@ -38,6 +39,12 @@ void draw_iso_portal(const CanvasContext &ctx, float col, float row, float w_til
   const ImVec2 left = tile_to_iso(ctx, col, row + h_tiles, iso, offset_x, offset_y);
   ctx.dl->AddQuadFilled(top, right, bottom, left, fill);
   ctx.dl->AddQuad(top, right, bottom, left, outline, 1.f);
+}
+
+/** Marks the map changed and records the portal edit as an undo checkpoint. */
+void record_portal_edit(EditorState &state) {
+  state.dirty = true;
+  push_undo_checkpoint(state);
 }
 
 } // namespace
@@ -117,16 +124,19 @@ void render_portal_panel(EditorState &state) {
       p.target_map = buf.data();
       state.dirty = true;
     }
+    // The text edits live, so record one checkpoint when the edit finishes rather than one per keystroke.
+    if (ImGui::IsItemDeactivatedAfterEdit())
+      push_undo_checkpoint(state);
     ImGui::SameLine();
     ImGui::TextUnformatted("target");
 
     ImGui::SetNextItemWidth(80.f);
     if (ImGui::InputInt("spawn col", &p.spawn_col))
-      state.dirty = true;
+      record_portal_edit(state);
     ImGui::SameLine();
     ImGui::SetNextItemWidth(80.f);
     if (ImGui::InputInt("spawn row", &p.spawn_row))
-      state.dirty = true;
+      record_portal_edit(state);
 
     // World-mode portals target a chunk in the overworld instead of a named map; both
     // coordinates move together, so a single checkbox toggles the pair on and off.
@@ -134,21 +144,21 @@ void render_portal_panel(EditorState &state) {
     if (ImGui::Checkbox("chunk target", &chunk_target)) {
       p.target_chunk_col = chunk_target ? 0 : -1;
       p.target_chunk_row = chunk_target ? 0 : -1;
-      state.dirty = true;
+      record_portal_edit(state);
     }
     if (chunk_target) {
       ImGui::SameLine();
       ImGui::SetNextItemWidth(70.f);
       if (ImGui::InputInt("##chunk_col", &p.target_chunk_col))
-        state.dirty = true;
+        record_portal_edit(state);
       ImGui::SameLine();
       ImGui::SetNextItemWidth(70.f);
       if (ImGui::InputInt("##chunk_row", &p.target_chunk_row))
-        state.dirty = true;
+        record_portal_edit(state);
     }
 
     if (ImGui::Checkbox("return to world", &p.return_to_world))
-      state.dirty = true;
+      record_portal_edit(state);
 
     ImGui::TextDisabled("rect: col %d  row %d  w %d  h %d  [portal %d/%d]", static_cast<int>(p.col),
                         static_cast<int>(p.row), static_cast<int>(p.w), static_cast<int>(p.h),
@@ -157,7 +167,7 @@ void render_portal_panel(EditorState &state) {
     if (ImGui::Button("Remove portal")) {
       state.portals.erase(state.portals.begin() + state.selected_portal);
       state.selected_portal = -1;
-      state.dirty = true;
+      record_portal_edit(state);
       ImGui::CloseCurrentPopup();
     }
     ImGui::SetItemDefaultFocus();

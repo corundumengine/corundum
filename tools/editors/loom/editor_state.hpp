@@ -159,24 +159,34 @@ struct EditorState {
 
   float graph_width_ = 1340.f;
 
-  void push_undo_snapshot() {
-    DocSnapshot snap;
-    snap.graph = graph;
-    snap.quest = quest_doc_;
-    snap.item_doc = item_doc_;
-    snap.doc_type = doc_type_;
-    snap.selected_node = selected_node;
-    snap.selected_stage = selected_stage_;
-    snap.selected_item = selected_item_;
-    undo_stack.push(snap);
+  /** The open document and its selection, as one undo entry. */
+  [[nodiscard]] DocSnapshot make_snapshot() const {
+    return {
+        .graph = graph,
+        .quest = quest_doc_,
+        .item_doc = item_doc_,
+        .doc_type = doc_type_,
+        .selected_node = selected_node,
+        .selected_stage = selected_stage_,
+        .selected_item = selected_item_,
+    };
   }
+
+  /** Marks the document changed and records it as an undo checkpoint. Call once per finished edit, after the change. */
+  void record_edit() {
+    dirty = true;
+    undo_stack.push(make_snapshot());
+  }
+
+  /** Starts a new undo history at the document as it is now. Call after loading or creating a document. */
+  void reset_undo_history() { undo_stack.reset(make_snapshot()); }
 };
 
 /** Commit a condition text edit into an optional CompiledExpr slot.
  *
  *  Empty text clears the condition; valid text compiles and stores it; a
  *  malformed expression keeps the raw text in `edit` for inline feedback
- *  instead of committing. Only a real mutation pushes an undo snapshot.
+ *  instead of committing. Only a real mutation records an undo checkpoint.
  */
 inline void commit_condition(EditorState &state, std::optional<corundum::gameplay::dialogue::CompiledExpr> &slot,
                              const std::string &raw, CondEditState &edit, int owner) {
@@ -185,13 +195,12 @@ inline void commit_condition(EditorState &state, std::optional<corundum::gamepla
     edit = {.active = true, .owner = owner, .error = compiled.error().message, .text = raw};
     return;
   }
-  state.push_undo_snapshot();
   if (raw.empty())
     slot.reset();
   else
     slot = std::move(*compiled);
   edit = {};
-  state.dirty = true;
+  state.record_edit();
 }
 
 } // namespace tools::loom

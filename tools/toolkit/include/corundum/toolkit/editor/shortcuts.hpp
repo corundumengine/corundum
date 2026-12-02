@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #pragma once
-#include <corundum/toolkit/host/tool_host.hpp>
 #include <flat_map>
 #include <functional>
 #include <imgui.h>
@@ -15,22 +14,20 @@ using ShortcutAction = std::function<void()>;
 /** Map of key chords to actions, checked by process_shortcuts() each frame. */
 using ShortcutMap = std::flat_map<ImGuiKeyChord, ShortcutAction>;
 
-/** Process all shortcuts: iterate the map and fire actions on matching chords. */
+/** Fires the action of the first chord in `map` pressed this frame.
+ *
+ *  @note Does nothing while a text field has keyboard focus, so Ctrl+Z edits the field's text
+ *        instead of undoing the document, and Ctrl+N can't replace the document mid-edit.
+ */
 inline void process_shortcuts(const ShortcutMap &map) {
+  if (ImGui::GetIO().WantTextInput)
+    return;
   for (const auto &[chord, action] : map) {
     if (ImGui::IsKeyChordPressed(chord)) {
       action();
       break;
     }
   }
-}
-
-/** Add common editor shortcuts (quit on Esc/Ctrl+Q) to `map`.
- *  Tools extend this with their own tool-specific bindings.
- */
-inline void add_default_shortcuts(ShortcutMap &map, host::ToolHost &host, bool &running) {
-  map[ImGuiMod_Ctrl | ImGuiKey_Q] = [&running]() { running = false; };
-  map[ImGuiKey_Escape] = [&host]() { host.request_close(); };
 }
 
 } // namespace corundum::toolkit::editor

@@ -88,3 +88,31 @@ TEST_CASE("UndoStack - depth cap drops the oldest snapshot, keeping the most rec
   // The oldest surviving snapshot is 1; snapshot 0 was evicted by the cap.
   CHECK(out == 1);
 }
+
+TEST_CASE("UndoStack - reset leaves only the given document, with nothing to undo or redo") {
+  UndoStack<int> stack;
+  stack.push(1);
+  stack.push(2);
+  int out = 0;
+  REQUIRE(stack.undo(out));
+
+  stack.reset(7);
+
+  CHECK_FALSE(stack.can_undo());
+  CHECK_FALSE(stack.can_redo());
+  int untouched = -1;
+  CHECK_FALSE(stack.undo(untouched));
+  CHECK_FALSE(stack.redo(untouched));
+  CHECK_EQ(untouched, -1);
+}
+
+TEST_CASE("UndoStack - the first push after reset undoes back to the reset document") {
+  UndoStack<int> stack;
+  stack.reset(7);
+  stack.push(8);
+
+  int out = 0;
+  REQUIRE(stack.undo(out));
+  CHECK_EQ(out, 7);
+  CHECK_FALSE(stack.can_undo());
+}

@@ -26,6 +26,14 @@ public:
     cursor_ = static_cast<int>(states_.size()) - 1;
   }
 
+  /** Discards all history and makes `current` the only entry, so the first push after it can be
+   *  undone back to `current`. Call after loading or creating a document.
+   */
+  void reset(const Doc &current) {
+    clear();
+    push(current);
+  }
+
   [[nodiscard]] bool can_undo() const noexcept { return cursor_ > 0; }
 
   bool undo(Doc &out) noexcept {

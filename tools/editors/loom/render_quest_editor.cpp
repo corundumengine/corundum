@@ -50,33 +50,29 @@ void render_quest_editor(EditorState &state) {
 
   // Buttons below stage list
   if (ImGui::Button("+ Stage", {state.node_list_width_ - 20.f, 0.f})) {
-    state.push_undo_snapshot();
     state.quest_doc_.stages.push_back({});
     state.quest_doc_.stages.back().name = "new_stage";
     state.quest_doc_.stages.back().sequence = static_cast<int>(state.quest_doc_.stages.size());
     state.selected_stage_ = static_cast<int>(state.quest_doc_.stages.size()) - 1;
-    state.dirty = true;
+    state.record_edit();
   }
 
   if (state.selected_stage_ >= 0 && std::cmp_less(state.selected_stage_, state.quest_doc_.stages.size())) {
     if (ImGui::Button("Delete Stage", {state.node_list_width_ - 20.f, 0.f})) {
-      state.push_undo_snapshot();
       state.quest_doc_.stages.erase(state.quest_doc_.stages.begin() + state.selected_stage_);
       state.selected_stage_ = -1;
-      state.dirty = true;
+      state.record_edit();
     }
     if (ImGui::Button("Move Up", {state.node_list_width_ - 20.f, 0.f}) && state.selected_stage_ > 0) {
-      state.push_undo_snapshot();
       std::swap(state.quest_doc_.stages[state.selected_stage_], state.quest_doc_.stages[state.selected_stage_ - 1]);
       state.selected_stage_--;
-      state.dirty = true;
+      state.record_edit();
     }
     if (ImGui::Button("Move Down", {state.node_list_width_ - 20.f, 0.f}) &&
         std::cmp_less(state.selected_stage_ + 1, state.quest_doc_.stages.size())) {
-      state.push_undo_snapshot();
       std::swap(state.quest_doc_.stages[state.selected_stage_], state.quest_doc_.stages[state.selected_stage_ + 1]);
       state.selected_stage_++;
-      state.dirty = true;
+      state.record_edit();
     }
   }
 
@@ -103,9 +99,8 @@ void render_quest_editor(EditorState &state) {
               std::min(state.quest_doc_.quest_id.size(), sizeof(id_buf) - 1));
   ImGui::InputText("Quest ID", id_buf, sizeof(id_buf));
   if (ImGui::IsItemDeactivatedAfterEdit()) {
-    state.push_undo_snapshot();
     state.quest_doc_.quest_id = std::string(id_buf);
-    state.dirty = true;
+    state.record_edit();
   }
 
   char name_buf[256];
@@ -113,9 +108,8 @@ void render_quest_editor(EditorState &state) {
   std::memcpy(name_buf, state.quest_doc_.name.c_str(), std::min(state.quest_doc_.name.size(), sizeof(name_buf) - 1));
   ImGui::InputText("Name", name_buf, sizeof(name_buf));
   if (ImGui::IsItemDeactivatedAfterEdit()) {
-    state.push_undo_snapshot();
     state.quest_doc_.name = std::string(name_buf);
-    state.dirty = true;
+    state.record_edit();
   }
 
   char desc_buf[1024];
@@ -124,9 +118,8 @@ void render_quest_editor(EditorState &state) {
               std::min(state.quest_doc_.description.size(), sizeof(desc_buf) - 1));
   ImGui::InputTextMultiline("Description", desc_buf, sizeof(desc_buf), {editor_w - 20.f, 60.f});
   if (ImGui::IsItemDeactivatedAfterEdit()) {
-    state.push_undo_snapshot();
     state.quest_doc_.description = std::string(desc_buf);
-    state.dirty = true;
+    state.record_edit();
   }
 
   ImGui::Separator();
@@ -143,32 +136,28 @@ void render_quest_editor(EditorState &state) {
     std::memcpy(stage_name_buf, s.name.c_str(), std::min(s.name.size(), sizeof(stage_name_buf) - 1));
     ImGui::InputText("Stage Name", stage_name_buf, sizeof(stage_name_buf));
     if (ImGui::IsItemDeactivatedAfterEdit()) {
-      state.push_undo_snapshot();
       s.name = std::string(stage_name_buf);
-      state.dirty = true;
+      state.record_edit();
     }
 
     int seq = s.sequence;
     if (ImGui::InputInt("Sequence", &seq)) {
-      state.push_undo_snapshot();
       s.sequence = seq;
-      state.dirty = true;
+      state.record_edit();
     }
 
     bool resolved = s.resolved;
     if (ImGui::Checkbox("Resolved", &resolved)) {
-      state.push_undo_snapshot();
       s.resolved = resolved;
-      state.dirty = true;
+      state.record_edit();
     }
 
     bool failed = s.failed;
     if (ImGui::Checkbox("Failed", &failed)) {
-      state.push_undo_snapshot();
       s.failed = failed;
       if (failed)
         s.resolved = true;
-      state.dirty = true;
+      state.record_edit();
     }
 
     ImGui::SeparatorText("Objectives");
@@ -183,9 +172,8 @@ void render_quest_editor(EditorState &state) {
       std::memcpy(obj_text_buf, obj.text.c_str(), std::min(obj.text.size(), sizeof(obj_text_buf) - 1));
       ImGui::InputText("Text", obj_text_buf, sizeof(obj_text_buf));
       if (ImGui::IsItemDeactivatedAfterEdit()) {
-        state.push_undo_snapshot();
         obj.text = std::string(obj_text_buf);
-        state.dirty = true;
+        state.record_edit();
       }
 
       char obj_cond_buf[256];
@@ -208,21 +196,20 @@ void render_quest_editor(EditorState &state) {
       if (obj_cond_edit.active && obj_cond_edit.owner == oi && !obj_cond_edit.error.empty())
         ImGui::TextColored(k_warning_col, "%s", obj_cond_edit.error.c_str());
 
-      if (ImGui::SmallButton("X##obj")) {
+      if (ImGui::SmallButton("X##obj"))
         obj_to_delete = oi;
-        state.push_undo_snapshot();
-      }
 
       ImGui::PopID();
     }
 
-    if (obj_to_delete >= 0)
+    if (obj_to_delete >= 0) {
       s.objectives.erase(s.objectives.begin() + obj_to_delete);
+      state.record_edit();
+    }
 
     if (ImGui::Button("+ Add Objective")) {
-      state.push_undo_snapshot();
       s.objectives.push_back({});
-      state.dirty = true;
+      state.record_edit();
     }
 
     ImGui::SeparatorText("Advances To");
@@ -246,32 +233,28 @@ void render_quest_editor(EditorState &state) {
           for (int si = 0; std::cmp_less(si, state.quest_doc_.stages.size()); ++si) {
             const std::string &stage_name = state.quest_doc_.stages[si].name;
             if (ImGui::Selectable(stage_name.c_str(), si == current_stage_idx) && stage_name != s.advances_to[ai]) {
-              state.push_undo_snapshot();
               s.advances_to[ai] = stage_name;
-              state.dirty = true;
+              state.record_edit();
             }
           }
           ImGui::EndCombo();
         }
 
         ImGui::SameLine();
-        if (ImGui::SmallButton("X##at")) {
+        if (ImGui::SmallButton("X##at"))
           advances_to_delete = ai;
-          state.push_undo_snapshot();
-        }
 
         ImGui::PopID();
       }
 
       if (advances_to_delete >= 0) {
         s.advances_to.erase(s.advances_to.begin() + advances_to_delete);
-        state.dirty = true;
+        state.record_edit();
       }
 
       if (ImGui::Button("+ Add Target")) {
-        state.push_undo_snapshot();
         s.advances_to.push_back(state.quest_doc_.stages.front().name);
-        state.dirty = true;
+        state.record_edit();
       }
     } else {
       ImGui::TextDisabled("No stages yet — add stages first.");

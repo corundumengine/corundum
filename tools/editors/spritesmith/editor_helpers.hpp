@@ -51,9 +51,20 @@ namespace tools::spritesmith {
          (state.mode == SheetMode::Atlas && state.atlas_clip_recording);
 }
 
-/** Pushes the atlas clips and the clip selection onto `state.atlas_undo`. */
-inline void push_atlas_undo(EditorState &state) {
-  state.atlas_undo.push({.clips = state.atlas_clips, .selected_clip = state.selected_atlas_clip});
+/** The atlas clips and the clip selection, as one undo entry. */
+[[nodiscard]] inline AtlasClipDoc make_atlas_undo_doc(const EditorState &state) {
+  return {.clips = state.atlas_clips, .selected_clip = state.selected_atlas_clip};
+}
+
+/** Marks the atlas document changed and records it as an undo checkpoint. Call after an edit, never before. */
+inline void record_atlas_edit(EditorState &state) {
+  state.dirty = true;
+  state.atlas_undo.push(make_atlas_undo_doc(state));
+}
+
+/** Starts a new atlas undo history at the document as it is now. Call after loading an atlas. */
+inline void reset_atlas_undo(EditorState &state) {
+  state.atlas_undo.reset(make_atlas_undo_doc(state));
 }
 
 } // namespace tools::spritesmith

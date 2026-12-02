@@ -77,18 +77,16 @@ void render_item_editor(EditorState &state) {
   ImGui::EndChild(); // item_items
 
   if (ImGui::Button("+ Item", {state.node_list_width_ - 20.f, 0.f})) {
-    state.push_undo_snapshot();
     state.item_doc_.push_back(make_blank_item(state.item_category_));
     state.selected_item_ = static_cast<int>(state.item_doc_.size()) - 1;
-    state.dirty = true;
+    state.record_edit();
   }
 
   const bool item_selected = state.selected_item_ >= 0 && std::cmp_less(state.selected_item_, state.item_doc_.size());
   if (item_selected && ImGui::Button("Delete Item", {state.node_list_width_ - 20.f, 0.f})) {
-    state.push_undo_snapshot();
     state.item_doc_.erase(state.item_doc_.begin() + state.selected_item_);
     state.selected_item_ = -1;
-    state.dirty = true;
+    state.record_edit();
   }
 
   ImGui::EndChild(); // item_list
@@ -120,9 +118,8 @@ void render_item_editor(EditorState &state) {
     std::memcpy(id_buf, item.id.c_str(), std::min(item.id.size(), sizeof(id_buf) - 1));
     ImGui::InputText("ID", id_buf, sizeof(id_buf));
     if (ImGui::IsItemDeactivatedAfterEdit()) {
-      state.push_undo_snapshot();
       item.id = std::string(id_buf);
-      state.dirty = true;
+      state.record_edit();
     }
 
     char name_buf[256];
@@ -130,9 +127,8 @@ void render_item_editor(EditorState &state) {
     std::memcpy(name_buf, item.name.c_str(), std::min(item.name.size(), sizeof(name_buf) - 1));
     ImGui::InputText("Name", name_buf, sizeof(name_buf));
     if (ImGui::IsItemDeactivatedAfterEdit()) {
-      state.push_undo_snapshot();
       item.name = std::string(name_buf);
-      state.dirty = true;
+      state.record_edit();
     }
 
     char desc_buf[1024];
@@ -140,9 +136,8 @@ void render_item_editor(EditorState &state) {
     std::memcpy(desc_buf, item.description.c_str(), std::min(item.description.size(), sizeof(desc_buf) - 1));
     ImGui::InputTextMultiline("Description", desc_buf, sizeof(desc_buf), {editor_w - 20.f, 60.f});
     if (ImGui::IsItemDeactivatedAfterEdit()) {
-      state.push_undo_snapshot();
       item.description = std::string(desc_buf);
-      state.dirty = true;
+      state.record_edit();
     }
 
     char icon_buf[256];
@@ -150,9 +145,8 @@ void render_item_editor(EditorState &state) {
     std::memcpy(icon_buf, item.icon.c_str(), std::min(item.icon.size(), sizeof(icon_buf) - 1));
     ImGui::InputText("Icon", icon_buf, sizeof(icon_buf));
     if (ImGui::IsItemDeactivatedAfterEdit()) {
-      state.push_undo_snapshot();
       item.icon = std::string(icon_buf);
-      state.dirty = true;
+      state.record_edit();
     }
 
     ImGui::SeparatorText("Payload");
@@ -161,21 +155,19 @@ void render_item_editor(EditorState &state) {
       case corundum::gameplay::item::ItemCategory::Weapon: {
         int damage = item.weapon ? item.weapon->damage : 0;
         if (ImGui::InputInt("Damage", &damage)) {
-          state.push_undo_snapshot();
           item.weapon = corundum::gameplay::item::WeaponData{std::max(0, damage)};
-          state.dirty = true;
+          state.record_edit();
         }
         break;
       }
       case corundum::gameplay::item::ItemCategory::Apparel: {
         int defense = item.apparel ? item.apparel->defense : 0;
         if (ImGui::InputInt("Defense", &defense)) {
-          state.push_undo_snapshot();
           item.apparel = corundum::gameplay::item::ApparelData{
               .defense = std::max(0, defense),
               .slot = item.apparel ? item.apparel->slot : "",
           };
-          state.dirty = true;
+          state.record_edit();
         }
 
         char slot_buf[128];
@@ -184,12 +176,11 @@ void render_item_editor(EditorState &state) {
           std::memcpy(slot_buf, item.apparel->slot.c_str(), std::min(item.apparel->slot.size(), sizeof(slot_buf) - 1));
         ImGui::InputText("Slot", slot_buf, sizeof(slot_buf));
         if (ImGui::IsItemDeactivatedAfterEdit()) {
-          state.push_undo_snapshot();
           item.apparel = corundum::gameplay::item::ApparelData{
               .defense = item.apparel ? item.apparel->defense : 0,
               .slot = std::string(slot_buf),
           };
-          state.dirty = true;
+          state.record_edit();
         }
         break;
       }
@@ -201,22 +192,20 @@ void render_item_editor(EditorState &state) {
                       std::min(item.potion->effect.size(), sizeof(effect_buf) - 1));
         ImGui::InputText("Effect", effect_buf, sizeof(effect_buf));
         if (ImGui::IsItemDeactivatedAfterEdit()) {
-          state.push_undo_snapshot();
           item.potion = corundum::gameplay::item::PotionData{
               .effect = std::string(effect_buf),
               .magnitude = item.potion ? item.potion->magnitude : 0,
           };
-          state.dirty = true;
+          state.record_edit();
         }
 
         int magnitude = item.potion ? item.potion->magnitude : 0;
         if (ImGui::InputInt("Magnitude", &magnitude)) {
-          state.push_undo_snapshot();
           item.potion = corundum::gameplay::item::PotionData{
               .effect = item.potion ? item.potion->effect : "",
               .magnitude = magnitude,
           };
-          state.dirty = true;
+          state.record_edit();
         }
         break;
       }

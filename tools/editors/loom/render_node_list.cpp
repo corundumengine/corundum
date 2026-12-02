@@ -37,27 +37,24 @@ void render_node_list(EditorState &state) {
   ImGui::SameLine();
   ImGui::InputText("##graph_id", state.graph_id_buf_, sizeof(state.graph_id_buf_));
   if (ImGui::IsItemDeactivatedAfterEdit()) {
-    state.push_undo_snapshot();
     state.graph.graph_id = std::string(state.graph_id_buf_);
-    state.dirty = true;
+    state.record_edit();
   }
 
   ImGui::TextUnformatted("Speaker:");
   ImGui::SameLine();
   ImGui::InputText("##graph_speaker", state.graph_speaker_buf_, sizeof(state.graph_speaker_buf_));
   if (ImGui::IsItemDeactivatedAfterEdit()) {
-    state.push_undo_snapshot();
     state.graph.speaker = std::string(state.graph_speaker_buf_);
-    state.dirty = true;
+    state.record_edit();
   }
 
   ImGui::TextUnformatted("Actor ID:");
   ImGui::SameLine();
   ImGui::InputText("##graph_actor_id", state.graph_actor_id_buf_, sizeof(state.graph_actor_id_buf_));
   if (ImGui::IsItemDeactivatedAfterEdit()) {
-    state.push_undo_snapshot();
     state.graph.actor_id = std::string(state.graph_actor_id_buf_);
-    state.dirty = true;
+    state.record_edit();
   }
 
   ImGui::Separator();
@@ -99,8 +96,7 @@ void render_node_list(EditorState &state) {
     }
     ImGui::PopStyleColor(3);
 
-    if (ImGui::IsItemHovered()) {
-      ImGui::BeginTooltip();
+    if (ImGui::BeginItemTooltip()) {
       ImGui::TextUnformatted((label + " [" + node_label(node.type) + "]").c_str());
       ImGui::EndTooltip();
     }
@@ -124,13 +120,12 @@ void render_node_list(EditorState &state) {
     ImGui::Combo("Type", &state.add_node_type, k_types.data(), static_cast<int>(k_types.size()));
 
     if (ImGui::Button("Create") && state.add_node_id_buf[0] != '\0') {
-      state.push_undo_snapshot();
       corundum::gameplay::dialogue::Node new_node;
       new_node.id = state.add_node_id_buf;
       new_node.type = static_cast<corundum::gameplay::dialogue::NodeType>(state.add_node_type);
       state.graph.id_to_index[new_node.id] = state.graph.nodes.size();
       state.graph.nodes.push_back(std::move(new_node));
-      state.dirty = true;
+      state.record_edit();
       recompute_layout(state.graph, state.layout, state.graph_width_);
       state.add_node_id_buf[0] = '\0';
       ImGui::CloseCurrentPopup();
@@ -146,7 +141,6 @@ void render_node_list(EditorState &state) {
   if (state.selected_node >= 0 && std::cmp_less(state.selected_node, state.graph.nodes.size()) &&
       !ImGui::IsAnyItemActive() && ImGui::IsKeyPressed(ImGuiKey_Delete) &&
       ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows)) {
-    state.push_undo_snapshot();
     auto &nodes = state.graph.nodes;
     const auto idx = static_cast<std::size_t>(state.selected_node);
     state.graph.id_to_index.erase(nodes[idx].id);
@@ -154,7 +148,7 @@ void render_node_list(EditorState &state) {
     for (std::size_t j = idx; j < nodes.size(); ++j)
       state.graph.id_to_index[nodes[j].id] = j;
     state.selected_node = -1;
-    state.dirty = true;
+    state.record_edit();
     recompute_layout(state.graph, state.layout, state.graph_width_);
   }
 }
