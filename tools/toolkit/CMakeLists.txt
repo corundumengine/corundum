@@ -20,6 +20,7 @@ add_library(corundum_toolkit STATIC
     src/widgets/fonts.cpp
     src/widgets/file_browser.cpp
     src/widgets/file_browser_state.cpp
+    src/widgets/scoped.cpp
 )
 
 add_library(corundum::toolkit ALIAS corundum_toolkit)
