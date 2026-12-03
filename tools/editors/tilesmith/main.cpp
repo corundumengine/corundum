@@ -24,6 +24,7 @@
 #include <corundum/toolkit/host/tool_host.hpp>
 #include <corundum/toolkit/widgets/fonts.hpp>
 #include <corundum/toolkit/widgets/imgui_packing.hpp>
+#include <corundum/toolkit/widgets/scoped.hpp>
 #include <corundum/world/tilemap/loader.hpp>
 #include <cstdio>
 #include <exception>
@@ -41,6 +42,7 @@ using corundum::toolkit::widgets::imgui_flags;
 using corundum::toolkit::widgets::load_theme;
 using corundum::toolkit::widgets::load_tool_fonts;
 using corundum::toolkit::widgets::packed_color;
+using corundum::toolkit::widgets::ScopedFixedWindow;
 using corundum::toolkit::widgets::ThemeColors;
 using tools::tilesmith::CanvasContext;
 using tools::tilesmith::EditorState;
@@ -189,82 +191,57 @@ void render_layer_band(const FrameContext &frame, CanvasContext ctx, int z_index
 /** The canvas window: the pan/zoom origin shift plus every tilemap pass, clipped to the canvas. */
 void draw_canvas_window(const FrameContext &frame) {
   const EditorState &state = *frame.state;
-  ImGui::SetNextWindowPos({0.f, static_cast<float>(tools::tilesmith::k_menu_h)});
-  ImGui::SetNextWindowSize(
-      {static_cast<float>(tools::tilesmith::CANVAS_W), static_cast<float>(tools::tilesmith::CANVAS_H)});
-  ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0.f, 0.f});
-  ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.f);
-  ImGui::Begin("##canvas", nullptr,
-               imgui_flags({
-                   ImGuiWindowFlags_NoTitleBar,
-                   ImGuiWindowFlags_NoResize,
-                   ImGuiWindowFlags_NoCollapse,
-                   ImGuiWindowFlags_NoMove,
-                   ImGuiWindowFlags_NoScrollWithMouse,
-                   ImGuiWindowFlags_NoSavedSettings,
-                   ImGuiWindowFlags_NoBringToFrontOnFocus,
-                   ImGuiWindowFlags_NoBackground,
-                   ImGuiWindowFlags_NoScrollbar,
-               }));
-  ImGui::PopStyleVar(2);
-  {
-    ImDrawList *dl = ImGui::GetWindowDrawList();
-    const ImVec2 origin = ImGui::GetWindowPos();
-    ImVec2 content_origin = origin;
+  const ScopedFixedWindow canvas_window{
+      "##canvas",
+      {
+          .position = {0.f, static_cast<float>(tools::tilesmith::k_menu_h)},
+          .size = {static_cast<float>(tools::tilesmith::CANVAS_W), static_cast<float>(tools::tilesmith::CANVAS_H)},
+      },
+      {},
+      imgui_flags({ImGuiWindowFlags_NoScrollWithMouse, ImGuiWindowFlags_NoBackground, ImGuiWindowFlags_NoScrollbar})};
+  ImDrawList *dl = ImGui::GetWindowDrawList();
+  const ImVec2 origin = ImGui::GetWindowPos();
+  ImVec2 content_origin = origin;
 
-    // offset_x/offset_y (pan+zoom) live entirely in state.canvas, mutated by
-    // CanvasController::update() — this window has no scrollable content and never
-    // touches ImGui's own scroll state. (See tilemap_rendering.cpp: tile screen
-    // positions subtract camera_x/camera_y manually; ImGui scroll plays no part.)
-    if (!state.map.tilesets.empty()) {
-      const float half_tw = static_cast<float>(state.map.diamond_w()) * state.canvas.scale * 0.5f;
-      const float half_th = static_cast<float>(state.map.diamond_h()) * state.canvas.scale * 0.5f;
-      content_origin.x += tools::tilesmith::k_content_margin * half_tw;
-      content_origin.y += half_th;
-    }
-
-    dl->PushClipRect(origin, {origin.x + tools::tilesmith::CANVAS_W, origin.y + tools::tilesmith::CANVAS_H}, true);
-
-    const MapRenderFn render_map = [&frame, &state](CanvasContext band_ctx) {
-      render_layer_band(frame, band_ctx, 0);
-      for (const int z : tools::tilesmith::above_z_indices(state.map))
-        render_layer_band(frame, band_ctx, z);
-    };
-    CanvasContext ctx{.dl = dl, .origin = content_origin};
-    tools::tilesmith::render_canvas(ctx, state, render_map);
-
-    dl->PopClipRect();
+  // offset_x/offset_y (pan+zoom) live entirely in state.canvas, mutated by
+  // CanvasController::update() — this window has no scrollable content and never
+  // touches ImGui's own scroll state. (See tilemap_rendering.cpp: tile screen
+  // positions subtract camera_x/camera_y manually; ImGui scroll plays no part.)
+  if (!state.map.tilesets.empty()) {
+    const float half_tw = static_cast<float>(state.map.diamond_w()) * state.canvas.scale * 0.5f;
+    const float half_th = static_cast<float>(state.map.diamond_h()) * state.canvas.scale * 0.5f;
+    content_origin.x += tools::tilesmith::k_content_margin * half_tw;
+    content_origin.y += half_th;
   }
-  ImGui::End();
+
+  dl->PushClipRect(origin, {origin.x + tools::tilesmith::CANVAS_W, origin.y + tools::tilesmith::CANVAS_H}, true);
+
+  const MapRenderFn render_map = [&frame, &state](CanvasContext band_ctx) {
+    render_layer_band(frame, band_ctx, 0);
+    for (const int z : tools::tilesmith::above_z_indices(state.map))
+      render_layer_band(frame, band_ctx, z);
+  };
+  CanvasContext ctx{.dl = dl, .origin = content_origin};
+  tools::tilesmith::render_canvas(ctx, state, render_map);
+
+  dl->PopClipRect();
 }
 
 /** The right-hand panel: the separator plus the layer strip. */
 void draw_panel_window(const FrameContext &frame) {
-  ImGui::SetNextWindowPos(
-      {static_cast<float>(tools::tilesmith::CANVAS_W), static_cast<float>(tools::tilesmith::k_menu_h)});
-  ImGui::SetNextWindowSize(
-      {static_cast<float>(tools::tilesmith::PALETTE_W), static_cast<float>(tools::tilesmith::CANVAS_H)});
-  ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0.f, 0.f});
-  ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.f);
-  ImGui::Begin("##panel", nullptr,
-               imgui_flags({
-                   ImGuiWindowFlags_NoDecoration,
-                   ImGuiWindowFlags_NoMove,
-                   ImGuiWindowFlags_NoScrollbar,
-                   ImGuiWindowFlags_NoSavedSettings,
-                   ImGuiWindowFlags_NoBringToFrontOnFocus,
-                   ImGuiWindowFlags_NoBackground,
-                   ImGuiWindowFlags_NoMouseInputs,
-               }));
-  ImGui::PopStyleVar(2);
-  {
-    ImDrawList *dl = ImGui::GetWindowDrawList();
-    const ImVec2 sep = ImGui::GetCursorScreenPos();
-    dl->AddRectFilled(sep, {sep.x + 1.f, sep.y + tools::tilesmith::CANVAS_H}, packed_color(80, 80, 100, 255));
+  const ScopedFixedWindow panel_window{
+      "##panel",
+      {
+          .position = {static_cast<float>(tools::tilesmith::CANVAS_W), static_cast<float>(tools::tilesmith::k_menu_h)},
+          .size = {static_cast<float>(tools::tilesmith::PALETTE_W), static_cast<float>(tools::tilesmith::CANVAS_H)},
+      },
+      {},
+      imgui_flags({ImGuiWindowFlags_NoScrollbar, ImGuiWindowFlags_NoBackground, ImGuiWindowFlags_NoMouseInputs})};
+  ImDrawList *dl = ImGui::GetWindowDrawList();
+  const ImVec2 sep = ImGui::GetCursorScreenPos();
+  dl->AddRectFilled(sep, {sep.x + 1.f, sep.y + tools::tilesmith::CANVAS_H}, packed_color(80, 80, 100, 255));
 
-    tools::tilesmith::render_layer_strip(*frame.state, *frame.theme);
-  }
-  ImGui::End();
+  tools::tilesmith::render_layer_strip(*frame.state, *frame.theme);
 }
 
 /** One frame: the menu, both windows, the overlays and the input pass. */

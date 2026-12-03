@@ -6,6 +6,7 @@
 #include "layout.hpp"
 #include "status_labels.hpp"
 #include <corundum/toolkit/widgets/imgui_packing.hpp>
+#include <corundum/toolkit/widgets/scoped.hpp>
 #include <corundum/toolkit/widgets/ui_theme.hpp>
 #include <corundum/world/tilemap/tilemap.hpp>
 #include <format>
@@ -35,22 +36,13 @@ void segment(const ThemeColors &theme, TextRole role, std::string_view text, boo
 } // namespace
 
 void render_status_bar(const EditorState &state, const ThemeColors &theme) {
-  ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{4.f, 4.f});
-  ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.f);
-  ImGui::SetNextWindowPos(ImVec2{0.f, static_cast<float>(k_menu_h + CANVAS_H)});
-  ImGui::SetNextWindowSize(ImVec2{static_cast<float>(WINDOW_W), static_cast<float>(STATUS_H)});
-  ImGui::Begin("##statusbar", nullptr,
-               imgui_flags({
-                   ImGuiWindowFlags_NoResize,
-                   ImGuiWindowFlags_NoMove,
-                   ImGuiWindowFlags_NoCollapse,
-                   ImGuiWindowFlags_NoScrollbar,
-                   ImGuiWindowFlags_NoSavedSettings,
-                   ImGuiWindowFlags_NoBringToFrontOnFocus,
-                   ImGuiWindowFlags_NoTitleBar,
-                   ImGuiWindowFlags_NoMouseInputs,
-               }));
-  ImGui::PopStyleVar(2);
+  const ScopedFixedWindow status_bar{"##statusbar",
+                                     {
+                                         .position = {0.f, static_cast<float>(k_menu_h + CANVAS_H)},
+                                         .size = {static_cast<float>(WINDOW_W), static_cast<float>(STATUS_H)},
+                                     },
+                                     {.padding_px = {4.f, 4.f}},
+                                     imgui_flags({ImGuiWindowFlags_NoScrollbar, ImGuiWindowFlags_NoMouseInputs})};
 
   const corundum::world::tilemap::Tilemap &map = state.map;
   const std::optional<HoveredCell> hovered =
@@ -70,8 +62,6 @@ void render_status_bar(const EditorState &state, const ThemeColors &theme) {
     segment(theme, TextRole::Accent, std::format("[walkability: max_step {}]", state.max_step_height));
   segment(theme, state.dirty ? TextRole::Warning : TextRole::Success, state.dirty ? "* unsaved" : "saved");
   segment(theme, TextRole::Muted, "[Cmd+S to save]  [G: grid]  [ESC or Q to quit]");
-
-  ImGui::End();
 }
 
 } // namespace tools::tilesmith

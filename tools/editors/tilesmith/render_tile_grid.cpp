@@ -12,6 +12,8 @@
 #include <cmath>
 #include <corundum/core/content_source.hpp>
 #include <corundum/toolkit/host/tool_host.hpp>
+#include <corundum/toolkit/widgets/imgui_packing.hpp>
+#include <corundum/toolkit/widgets/scoped.hpp>
 #include <corundum/world/tilemap/loader.hpp>
 #include <corundum/world/tilemap/tilemap.hpp>
 #include <cstddef>
@@ -31,11 +33,29 @@ namespace tools::tilesmith {
 
 namespace {
 
+using corundum::toolkit::widgets::imgui_flags;
+using corundum::toolkit::widgets::packed_color;
+using corundum::toolkit::widgets::ScopedFixedWindow;
+using corundum::toolkit::widgets::ScopedPopupModal;
+using corundum::toolkit::widgets::ScreenRect;
+using corundum::toolkit::widgets::TitleBar;
 using corundum::world::tilemap::k_empty_tile;
 using corundum::world::tilemap::TileId;
 using corundum::world::tilemap::TilemapTileset;
 
 constexpr int k_pivot_panel_h = 80;
+
+constexpr ImVec4 k_palette_background{30.f / 255.f, 30.f / 255.f, 40.f / 255.f, 1.f};
+
+constexpr ImVec4 k_pivot_panel_background{22.f / 255.f, 22.f / 255.f, 32.f / 255.f, 1.f};
+
+/** A full-width band of the right-hand palette column: `height` pixels tall, starting at `top_y`. */
+ScreenRect palette_band_rect(int top_y, int height) {
+  return {
+      .position = {static_cast<float>(CANVAS_W), static_cast<float>(top_y)},
+      .size = {static_cast<float>(PALETTE_W), static_cast<float>(height)},
+  };
+}
 
 /** The add and remove sprite-sheet dialogs, which stay open across frames. */
 struct SheetDialogs {
@@ -205,17 +225,10 @@ int measure_tab_h() {
  */
 std::vector<int> render_tileset_tabs(EditorState &state, const std::vector<TilesetView> &tileset_views,
                                      const PaletteBands &bands, SheetDialogs &dialogs) {
-  ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{0.f, 0.f});
-  ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.f);
-  ImGui::SetNextWindowPos(ImVec2{static_cast<float>(CANVAS_W), static_cast<float>(k_menu_h + bands.layer_strip_h)});
-  ImGui::SetNextWindowSize(ImVec2{static_cast<float>(PALETTE_W), static_cast<float>(bands.tab_h)});
-  ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4{30.f / 255.f, 30.f / 255.f, 40.f / 255.f, 1.f});
-  ImGui::Begin("Sprite Sheets", nullptr,
-               ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse |
-                   ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoSavedSettings |
-                   ImGuiWindowFlags_NoBringToFrontOnFocus);
-  ImGui::PopStyleColor();
-  ImGui::PopStyleVar(2);
+  const ScopedFixedWindow tabs_window{"Sprite Sheets",
+                                      palette_band_rect(k_menu_h + bands.layer_strip_h, bands.tab_h),
+                                      {.background = k_palette_background, .title_bar = TitleBar::Shown},
+                                      ImGuiWindowFlags_NoScrollbar};
 
   std::vector<int> closed;
   if (ImGui::BeginTabBar("##tilesets")) {
@@ -233,12 +246,11 @@ std::vector<int> render_tileset_tabs(EditorState &state, const std::vector<Tiles
         closed.push_back(i);
     }
 
-    if (ImGui::TabItemButton("+", ImGuiTabItemFlags_Trailing | ImGuiTabItemFlags_NoReorder))
+    if (ImGui::TabItemButton("+", imgui_flags({ImGuiTabItemFlags_Trailing, ImGuiTabItemFlags_NoReorder})))
       dialogs.show_add = true;
 
     ImGui::EndTabBar();
   }
-  ImGui::End();
   return closed;
 }
 
@@ -265,7 +277,8 @@ void render_in_use_popup(const std::vector<TilesetView> &tileset_views, SheetDia
     ImGui::OpenPopup("Cannot Remove Sprite Sheet");
     dialogs.show_remove_in_use = false;
   }
-  if (!ImGui::BeginPopupModal("Cannot Remove Sprite Sheet", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+  const ScopedPopupModal in_use_notice{"Cannot Remove Sprite Sheet"};
+  if (!in_use_notice)
     return;
 
   std::string msg;
@@ -279,7 +292,6 @@ void render_in_use_popup(const std::vector<TilesetView> &tileset_views, SheetDia
     dialogs.remove_idx = -1;
     ImGui::CloseCurrentPopup();
   }
-  ImGui::EndPopup();
 }
 
 void render_remove_warning_popup(corundum::toolkit::host::ToolHost &host, EditorState &state,
@@ -289,7 +301,8 @@ void render_remove_warning_popup(corundum::toolkit::host::ToolHost &host, Editor
     ImGui::OpenPopup("Remove Sprite Sheet");
     dialogs.show_remove_warning = false;
   }
-  if (!ImGui::BeginPopupModal("Remove Sprite Sheet", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+  const ScopedPopupModal remove_confirm{"Remove Sprite Sheet"};
+  if (!remove_confirm)
     return;
 
   std::string msg;
@@ -311,7 +324,6 @@ void render_remove_warning_popup(corundum::toolkit::host::ToolHost &host, Editor
     dialogs.remove_idx = -1;
     ImGui::CloseCurrentPopup();
   }
-  ImGui::EndPopup();
 }
 
 void render_add_popup(corundum::toolkit::host::ToolHost &host, EditorState &state, TilemapTextureStore &texture_store,
@@ -321,7 +333,8 @@ void render_add_popup(corundum::toolkit::host::ToolHost &host, EditorState &stat
     dialogs.add_path.front() = '\0';
     dialogs.show_add = false;
   }
-  if (!ImGui::BeginPopupModal("Add Sprite Sheet", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+  const ScopedPopupModal add_sheet_dialog{"Add Sprite Sheet"};
+  if (!add_sheet_dialog)
     return;
 
   ImGui::TextUnformatted("Path to sprite sheet JSON (relative to project root):");
@@ -335,8 +348,6 @@ void render_add_popup(corundum::toolkit::host::ToolHost &host, EditorState &stat
   ImGui::SameLine();
   if (ImGui::Button("Cancel", ImVec2{120.f, 0.f}) || added)
     ImGui::CloseCurrentPopup();
-
-  ImGui::EndPopup();
 }
 
 /** The panel-local y at which to draw `cell` once scrolled by `scroll_y`, or std::nullopt
@@ -356,8 +367,8 @@ std::optional<float> visible_cell_y(const PaletteCell &cell, float scroll_y, int
  */
 void draw_checkerboard(int grid_h) {
   constexpr float k_checker_size = 8.f;
-  constexpr ImU32 k_checker_light = IM_COL32(180, 180, 180, 255);
-  constexpr ImU32 k_checker_dark = IM_COL32(155, 155, 155, 255);
+  constexpr ImU32 k_checker_light = packed_color(180, 180, 180, 255);
+  constexpr ImU32 k_checker_dark = packed_color(155, 155, 155, 255);
   const ImVec2 origin = ImGui::GetWindowPos();
   auto *dl = ImGui::GetWindowDrawList();
   const int cols = static_cast<int>(std::ceil(static_cast<float>(PALETTE_W) / k_checker_size));
@@ -378,19 +389,10 @@ void render_tile_images(const EditorState &state, const TilesetView &view, const
   const auto tex_w = static_cast<float>(view.tex_w);
   const auto tex_h = static_cast<float>(view.tex_h);
 
-  ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{0.f, 0.f});
-  ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2{0.f, 0.f});
-  ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.f);
-  ImGui::SetNextWindowPos(ImVec2{static_cast<float>(CANVAS_W), static_cast<float>(bands.grid_top_y())});
-  ImGui::SetNextWindowSize(ImVec2{static_cast<float>(PALETTE_W), static_cast<float>(bands.grid_h())});
-  ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4{30.f / 255.f, 30.f / 255.f, 40.f / 255.f, 1.f});
-  ImGui::Begin("##tilegrid", nullptr,
-               ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse |
-                   ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoSavedSettings |
-                   ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoTitleBar |
-                   ImGuiWindowFlags_NoMouseInputs);
-  ImGui::PopStyleColor();
-  ImGui::PopStyleVar(3);
+  const ScopedFixedWindow tile_grid_window{"##tilegrid",
+                                           palette_band_rect(bands.grid_top_y(), bands.grid_h()),
+                                           {.background = k_palette_background},
+                                           imgui_flags({ImGuiWindowFlags_NoScrollbar, ImGuiWindowFlags_NoMouseInputs})};
 
   draw_checkerboard(bands.grid_h());
 
@@ -404,7 +406,6 @@ void render_tile_images(const EditorState &state, const TilesetView &view, const
     ImGui::SetCursorPos(ImVec2{static_cast<float>(cell.x), *draw_y});
     ImGui::Image(view.tex_id, ImVec2{static_cast<float>(cell.w), static_cast<float>(cell.h)}, uv0, uv1);
   }
-  ImGui::End();
 }
 
 /** Local id of the palette's selected tile within `ts`, or std::nullopt when the selection
@@ -424,7 +425,7 @@ void draw_selection_highlight(const EditorState &state, const PaletteCell &cell,
     return;
   const ImVec2 p_min{static_cast<float>(CANVAS_W + cell.x), static_cast<float>(bands.grid_top_y()) + *draw_y};
   const ImVec2 p_max{p_min.x + static_cast<float>(cell.w), p_min.y + static_cast<float>(cell.h)};
-  ImGui::GetForegroundDrawList()->AddRect(p_min, p_max, IM_COL32(255, 200, 0, 255), 0.f, 0, 2.f);
+  ImGui::GetForegroundDrawList()->AddRect(p_min, p_max, packed_color(255, 200, 0, 255), 0.f, 0, 2.f);
 }
 
 /** ImGui::TextDisabled without the printf-style formatting. */
@@ -450,22 +451,14 @@ void render_pivot_panel(EditorState &state, TilemapTileset &active_ts, std::opti
   float pivot_x = selected ? active_ts.info.tile_pivot_x[*selected] : 0.5f;
   float pivot_y = selected ? active_ts.info.tile_pivot_y[*selected] : 0.f;
 
-  ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{6.f, 0.f});
-  ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.f);
-  ImGui::SetNextWindowPos(
-      ImVec2{static_cast<float>(CANVAS_W), static_cast<float>(k_menu_h + CANVAS_H - k_pivot_panel_h)});
-  ImGui::SetNextWindowSize(ImVec2{static_cast<float>(PALETTE_W), static_cast<float>(k_pivot_panel_h)});
-  ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4{22.f / 255.f, 22.f / 255.f, 32.f / 255.f, 1.f});
-  ImGui::Begin("##pivotpanel", nullptr,
-               ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse |
-                   ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoSavedSettings |
-                   ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoTitleBar);
-  ImGui::PopStyleColor();
-  ImGui::PopStyleVar(2);
+  const ScopedFixedWindow pivot_panel{"##pivotpanel",
+                                      palette_band_rect(k_menu_h + CANVAS_H - k_pivot_panel_h, k_pivot_panel_h),
+                                      {.background = k_pivot_panel_background, .padding_px = {6.f, 0.f}},
+                                      ImGuiWindowFlags_NoScrollbar};
 
   const ImVec2 panel_top_left = ImGui::GetWindowPos();
   ImGui::GetWindowDrawList()->AddLine(panel_top_left, {panel_top_left.x + PALETTE_W, panel_top_left.y},
-                                      IM_COL32(80, 80, 100, 255), 1.f);
+                                      packed_color(80, 80, 100, 255), 1.f);
   ImGui::SetCursorPosY(8.f);
   text_disabled("Origin");
   ImGui::SameLine(60.f);
@@ -485,8 +478,6 @@ void render_pivot_panel(EditorState &state, TilemapTileset &active_ts, std::opti
     active_ts.info.tile_pivot_y[*selected] = std::clamp(pivot_y, 0.f, 1.f);
     state.dirty = true;
   }
-
-  ImGui::End();
 }
 
 } // namespace
