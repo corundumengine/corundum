@@ -4,6 +4,7 @@
 #include "render_layer_strip.hpp"
 #include "editor_state.hpp"
 #include "layout.hpp"
+#include <corundum/toolkit/widgets/imgui_packing.hpp>
 #include <corundum/toolkit/widgets/ui_theme.hpp>
 #include <cstddef>
 #include <imgui.h>
@@ -26,12 +27,13 @@ void center_text_in_button(const ImVec2 &btn_min, const ImVec2 &btn_max, const c
 void layer_button(ImDrawList *dl, float btn_x, float btn_y, const char *glyph) {
   const ImVec2 btn_min{btn_x, btn_y};
   const ImVec2 btn_max{btn_min.x + LAYER_BTN_W, btn_min.y + LAYER_BTN_H};
-  dl->AddRectFilled(btn_min, btn_max, IM_COL32(50, 50, 70, 255), 3.f);
+  dl->AddRectFilled(btn_min, btn_max, packed_color(50, 50, 70, 255), 3.f);
   center_text_in_button(btn_min, btn_max, glyph);
 }
 
 void draw_title_row(ImDrawList *dl, const ImVec2 &win_pos) {
-  dl->AddRectFilled(win_pos, {win_pos.x + PALETTE_W - 1.f, win_pos.y + LAYER_TITLE_H - 1.f}, IM_COL32(25, 25, 35, 255));
+  dl->AddRectFilled(win_pos, {win_pos.x + PALETTE_W - 1.f, win_pos.y + LAYER_TITLE_H - 1.f},
+                    packed_color(25, 25, 35, 255));
 
   ImGui::SetCursorScreenPos({win_pos.x + 4.f, win_pos.y + 4.f});
   ImGui::TextUnformatted("Layers");
@@ -44,8 +46,8 @@ void draw_title_row(ImDrawList *dl, const ImVec2 &win_pos) {
 
 void draw_visibility_icon(ImDrawList *dl, const ThemeColors &theme, const ImVec2 &center, float text_h,
                           bool is_visible) {
-  const ImU32 color = ImGui::ColorConvertFloat4ToU32(is_visible ? GetTextColor(theme, TextRole::Active)
-                                                                : GetTextColor(theme, TextRole::Disabled));
+  const TextRole role = is_visible ? TextRole::Active : TextRole::Disabled;
+  const ImU32 color = ImGui::ColorConvertFloat4ToU32(text_color(theme, role));
   const float radius = text_h * 0.35f;
   if (is_visible)
     dl->AddCircleFilled(center, radius, color);
@@ -61,7 +63,7 @@ void draw_layer_row(ImDrawList *dl, const EditorState &state, const ThemeColors 
   const auto layer_index = static_cast<std::size_t>(index);
 
   dl->AddRectFilled({win_pos.x, row_top}, {win_pos.x + PALETTE_W - 1.f, row_top + LAYER_ROW_H - 1.f},
-                    active ? IM_COL32(60, 80, 120, 255) : IM_COL32(40, 40, 55, 255));
+                    active ? packed_color(60, 80, 120, 255) : packed_color(40, 40, 55, 255));
 
   const float text_h = ImGui::GetTextLineHeight();
   const float text_offset_y = (static_cast<float>(LAYER_ROW_H) - text_h) * 0.5f;

@@ -23,6 +23,7 @@
 #include <corundum/toolkit/host/tool_config.hpp>
 #include <corundum/toolkit/host/tool_host.hpp>
 #include <corundum/toolkit/widgets/fonts.hpp>
+#include <corundum/toolkit/widgets/imgui_packing.hpp>
 #include <corundum/world/tilemap/loader.hpp>
 #include <cstdio>
 #include <exception>
@@ -35,9 +36,11 @@
 #include <utility>
 #include <vector>
 
-using corundum::toolkit::widgets::ApplyEditorThemeRefined;
+using corundum::toolkit::widgets::apply_default_theme;
+using corundum::toolkit::widgets::imgui_flags;
 using corundum::toolkit::widgets::load_theme;
 using corundum::toolkit::widgets::load_tool_fonts;
+using corundum::toolkit::widgets::packed_color;
 using corundum::toolkit::widgets::ThemeColors;
 using tools::tilesmith::CanvasContext;
 using tools::tilesmith::EditorState;
@@ -141,12 +144,12 @@ struct Launch {
 
 [[nodiscard]] ThemeColors load_editor_theme(const corundum::toolkit::host::ToolConfig &tool) {
   if (tool.theme_path.empty())
-    return ApplyEditorThemeRefined();
+    return apply_default_theme();
   auto loaded = load_theme(tool.theme_path.string());
   if (loaded)
     return *loaded;
   std::println(stderr, "[Tilesmith] Theme load failed: {} — using fallback", loaded.error());
-  return ApplyEditorThemeRefined();
+  return apply_default_theme();
 }
 
 /** Everything the frame loop reads, so one named function can own a frame.
@@ -192,10 +195,17 @@ void draw_canvas_window(const FrameContext &frame) {
   ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0.f, 0.f});
   ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.f);
   ImGui::Begin("##canvas", nullptr,
-               ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse |
-                   ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings |
-                   ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoBackground |
-                   ImGuiWindowFlags_NoScrollbar);
+               imgui_flags({
+                   ImGuiWindowFlags_NoTitleBar,
+                   ImGuiWindowFlags_NoResize,
+                   ImGuiWindowFlags_NoCollapse,
+                   ImGuiWindowFlags_NoMove,
+                   ImGuiWindowFlags_NoScrollWithMouse,
+                   ImGuiWindowFlags_NoSavedSettings,
+                   ImGuiWindowFlags_NoBringToFrontOnFocus,
+                   ImGuiWindowFlags_NoBackground,
+                   ImGuiWindowFlags_NoScrollbar,
+               }));
   ImGui::PopStyleVar(2);
   {
     ImDrawList *dl = ImGui::GetWindowDrawList();
@@ -237,14 +247,20 @@ void draw_panel_window(const FrameContext &frame) {
   ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0.f, 0.f});
   ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.f);
   ImGui::Begin("##panel", nullptr,
-               ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar |
-                   ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus |
-                   ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoMouseInputs);
+               imgui_flags({
+                   ImGuiWindowFlags_NoDecoration,
+                   ImGuiWindowFlags_NoMove,
+                   ImGuiWindowFlags_NoScrollbar,
+                   ImGuiWindowFlags_NoSavedSettings,
+                   ImGuiWindowFlags_NoBringToFrontOnFocus,
+                   ImGuiWindowFlags_NoBackground,
+                   ImGuiWindowFlags_NoMouseInputs,
+               }));
   ImGui::PopStyleVar(2);
   {
     ImDrawList *dl = ImGui::GetWindowDrawList();
     const ImVec2 sep = ImGui::GetCursorScreenPos();
-    dl->AddRectFilled(sep, {sep.x + 1.f, sep.y + tools::tilesmith::CANVAS_H}, IM_COL32(80, 80, 100, 255));
+    dl->AddRectFilled(sep, {sep.x + 1.f, sep.y + tools::tilesmith::CANVAS_H}, packed_color(80, 80, 100, 255));
 
     tools::tilesmith::render_layer_strip(*frame.state, *frame.theme);
   }

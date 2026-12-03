@@ -24,6 +24,7 @@ add_executable(tilesmith
     editors/tilesmith/render_layer_strip.cpp
     editors/tilesmith/render_tile_grid.cpp
     editors/tilesmith/render_status_bar.cpp
+    editors/tilesmith/status_labels.cpp
     editors/tilesmith/render_collision.cpp
     editors/tilesmith/render_elevation.cpp
     editors/tilesmith/render_portal.cpp

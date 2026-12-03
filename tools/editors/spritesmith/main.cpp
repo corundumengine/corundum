@@ -26,7 +26,7 @@
 #include <string>
 #include <utility>
 
-using corundum::toolkit::widgets::ApplyEditorThemeRefined;
+using corundum::toolkit::widgets::apply_default_theme;
 using corundum::toolkit::widgets::load_theme;
 using corundum::toolkit::widgets::load_tool_fonts;
 using corundum::toolkit::widgets::ThemeColors;
@@ -124,7 +124,7 @@ int main(int argc, char *argv[]) {
   auto host = std::move(*host_result);
 
   const corundum::toolkit::widgets::FontHandles fonts = load_tool_fonts(config);
-  ThemeColors theme = ApplyEditorThemeRefined();
+  ThemeColors theme = apply_default_theme();
   if (!config.theme_path.empty()) {
     if (auto t = load_theme(config.theme_path.string()))
       theme = *t;

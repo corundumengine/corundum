@@ -16,6 +16,7 @@ add_library(corundum_toolkit STATIC
     src/host/tool_host.cpp
     src/host/tool_config.cpp
     src/widgets/ui_theme.cpp
+    src/widgets/imgui_packing.cpp
     src/widgets/fonts.cpp
     src/widgets/file_browser.cpp
     src/widgets/file_browser_state.cpp
