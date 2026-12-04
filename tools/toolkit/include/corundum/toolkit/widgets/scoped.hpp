@@ -80,14 +80,16 @@ struct PanelStyle {
   TitleBar title_bar{TitleBar::Hidden};
 };
 
-/** A window pinned in place for this scope. It can't move, resize, collapse or save settings, never
- *  comes to the front on focus, and has square corners.
+/** A window pinned in place for this scope. It can't move, resize, collapse or save settings, and has
+ *  square corners.
  *  @note Always calls ImGui::End(), whatever ImGui::Begin() returned, as ImGui requires.
  */
 class [[nodiscard]] ScopedFixedWindow {
 public:
   /** @param extra_flags More `ImGuiWindowFlags_` for this window, such as MenuBar or NoScrollbar;
-   *  combine several with `imgui_flags`.
+   *  combine several with `imgui_flags`. Pass NoBringToFrontOnFocus for a backdrop that other windows sit
+   *  on, and leave it off those windows: ImGui files a window with it behind every window that exists
+   *  when it is created.
    */
   ScopedFixedWindow(const char *id, const ScreenRect &bounds, const PanelStyle &style,
                     ImGuiWindowFlags extra_flags = ImGuiWindowFlags_None);

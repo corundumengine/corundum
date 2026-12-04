@@ -9,13 +9,14 @@ namespace corundum::toolkit::widgets {
 
 namespace {
 
-// What every fixed window refuses; the title bar and the caller's flags add to these.
+// What every fixed window refuses; the title bar and the caller's flags add to these. Stacking is left to
+// the caller: ImGui files a NoBringToFrontOnFocus window behind every existing window when it is created,
+// so a panel drawn over a full-screen backdrop must not have it.
 constexpr ImGuiWindowFlags k_fixed_window_flags = imgui_flags({
     ImGuiWindowFlags_NoMove,
     ImGuiWindowFlags_NoResize,
     ImGuiWindowFlags_NoCollapse,
     ImGuiWindowFlags_NoSavedSettings,
-    ImGuiWindowFlags_NoBringToFrontOnFocus,
 });
 
 // ScopedFixedWindow pushes border size, padding and rounding around Begin.

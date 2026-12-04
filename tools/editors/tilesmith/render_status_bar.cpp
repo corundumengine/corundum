@@ -42,7 +42,11 @@ void render_status_bar(const EditorState &state, const ThemeColors &theme) {
                                          .size = {static_cast<float>(WINDOW_W), static_cast<float>(STATUS_H)},
                                      },
                                      {.padding_px = {4.f, 4.f}},
-                                     imgui_flags({ImGuiWindowFlags_NoScrollbar, ImGuiWindowFlags_NoMouseInputs})};
+                                     imgui_flags({
+                                         ImGuiWindowFlags_NoScrollbar,
+                                         ImGuiWindowFlags_NoMouseInputs,
+                                         ImGuiWindowFlags_NoBringToFrontOnFocus,
+                                     })};
 
   const corundum::world::tilemap::Tilemap &map = state.map;
   const std::optional<HoveredCell> hovered =

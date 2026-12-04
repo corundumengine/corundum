@@ -14,6 +14,7 @@
 #include <corundum/toolkit/host/tool_host.hpp>
 #include <corundum/toolkit/widgets/imgui_packing.hpp>
 #include <corundum/toolkit/widgets/scoped.hpp>
+#include <corundum/toolkit/widgets/text.hpp>
 #include <corundum/world/tilemap/loader.hpp>
 #include <corundum/world/tilemap/tilemap.hpp>
 #include <cstddef>
@@ -38,6 +39,8 @@ using corundum::toolkit::widgets::packed_color;
 using corundum::toolkit::widgets::ScopedFixedWindow;
 using corundum::toolkit::widgets::ScopedPopupModal;
 using corundum::toolkit::widgets::ScreenRect;
+using corundum::toolkit::widgets::show_tooltip;
+using corundum::toolkit::widgets::text_disabled;
 using corundum::toolkit::widgets::TitleBar;
 using corundum::world::tilemap::k_empty_tile;
 using corundum::world::tilemap::TileId;
@@ -225,10 +228,11 @@ int measure_tab_h() {
  */
 std::vector<int> render_tileset_tabs(EditorState &state, const std::vector<TilesetView> &tileset_views,
                                      const PaletteBands &bands, SheetDialogs &dialogs) {
-  const ScopedFixedWindow tabs_window{"Sprite Sheets",
-                                      palette_band_rect(k_menu_h + bands.layer_strip_h, bands.tab_h),
-                                      {.background = k_palette_background, .title_bar = TitleBar::Shown},
-                                      ImGuiWindowFlags_NoScrollbar};
+  const ScopedFixedWindow tabs_window{
+      "Sprite Sheets",
+      palette_band_rect(k_menu_h + bands.layer_strip_h, bands.tab_h),
+      {.background = k_palette_background, .title_bar = TitleBar::Shown},
+      imgui_flags({ImGuiWindowFlags_NoScrollbar, ImGuiWindowFlags_NoBringToFrontOnFocus})};
 
   std::vector<int> closed;
   if (ImGui::BeginTabBar("##tilesets")) {
@@ -392,7 +396,11 @@ void render_tile_images(const EditorState &state, const TilesetView &view, const
   const ScopedFixedWindow tile_grid_window{"##tilegrid",
                                            palette_band_rect(bands.grid_top_y(), bands.grid_h()),
                                            {.background = k_palette_background},
-                                           imgui_flags({ImGuiWindowFlags_NoScrollbar, ImGuiWindowFlags_NoMouseInputs})};
+                                           imgui_flags({
+                                               ImGuiWindowFlags_NoScrollbar,
+                                               ImGuiWindowFlags_NoMouseInputs,
+                                               ImGuiWindowFlags_NoBringToFrontOnFocus,
+                                           })};
 
   draw_checkerboard(bands.grid_h());
 
@@ -428,21 +436,6 @@ void draw_selection_highlight(const EditorState &state, const PaletteCell &cell,
   ImGui::GetForegroundDrawList()->AddRect(p_min, p_max, packed_color(255, 200, 0, 255), 0.f, 0, 2.f);
 }
 
-/** ImGui::TextDisabled without the printf-style formatting. */
-void text_disabled(const char *text) {
-  ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
-  ImGui::TextUnformatted(text);
-  ImGui::PopStyleColor();
-}
-
-/** ImGui::SetTooltip without the printf-style formatting. */
-void show_tooltip(const char *text) {
-  if (!ImGui::BeginTooltip())
-    return;
-  ImGui::TextUnformatted(text);
-  ImGui::EndTooltip();
-}
-
 /** Edit the selected tile's own pivot; spritepacker computes one per tile, so there is no
  *  tileset-wide default to edit. With no tile selected the sliders show the default pivot and
  *  change nothing.
@@ -451,10 +444,11 @@ void render_pivot_panel(EditorState &state, TilemapTileset &active_ts, std::opti
   float pivot_x = selected ? active_ts.info.tile_pivot_x[*selected] : 0.5f;
   float pivot_y = selected ? active_ts.info.tile_pivot_y[*selected] : 0.f;
 
-  const ScopedFixedWindow pivot_panel{"##pivotpanel",
-                                      palette_band_rect(k_menu_h + CANVAS_H - k_pivot_panel_h, k_pivot_panel_h),
-                                      {.background = k_pivot_panel_background, .padding_px = {6.f, 0.f}},
-                                      ImGuiWindowFlags_NoScrollbar};
+  const ScopedFixedWindow pivot_panel{
+      "##pivotpanel",
+      palette_band_rect(k_menu_h + CANVAS_H - k_pivot_panel_h, k_pivot_panel_h),
+      {.background = k_pivot_panel_background, .padding_px = {6.f, 0.f}},
+      imgui_flags({ImGuiWindowFlags_NoScrollbar, ImGuiWindowFlags_NoBringToFrontOnFocus})};
 
   const ImVec2 panel_top_left = ImGui::GetWindowPos();
   ImGui::GetWindowDrawList()->AddLine(panel_top_left, {panel_top_left.x + PALETTE_W, panel_top_left.y},

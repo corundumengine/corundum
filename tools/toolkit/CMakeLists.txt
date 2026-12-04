@@ -21,6 +21,7 @@ add_library(corundum_toolkit STATIC
     src/widgets/file_browser.cpp
     src/widgets/file_browser_state.cpp
     src/widgets/scoped.cpp
+    src/widgets/text.cpp
 )
 
 add_library(corundum::toolkit ALIAS corundum_toolkit)

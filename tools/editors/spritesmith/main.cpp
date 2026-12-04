@@ -17,6 +17,8 @@
 #include <corundum/toolkit/host/tool_host.hpp>
 #include <corundum/toolkit/widgets/file_browser.hpp>
 #include <corundum/toolkit/widgets/fonts.hpp>
+#include <corundum/toolkit/widgets/imgui_packing.hpp>
+#include <corundum/toolkit/widgets/scoped.hpp>
 #include <corundum/toolkit/widgets/ui_theme.hpp>
 #include <cstdio>
 #include <exception>
@@ -27,8 +29,15 @@
 #include <utility>
 
 using corundum::toolkit::widgets::apply_default_theme;
+using corundum::toolkit::widgets::imgui_flags;
 using corundum::toolkit::widgets::load_theme;
 using corundum::toolkit::widgets::load_tool_fonts;
+using corundum::toolkit::widgets::packed_color;
+using corundum::toolkit::widgets::ScopedChild;
+using corundum::toolkit::widgets::ScopedFixedWindow;
+using corundum::toolkit::widgets::ScopedMenu;
+using corundum::toolkit::widgets::ScopedPopupModal;
+using corundum::toolkit::widgets::ScopedWindowMenuBar;
 using corundum::toolkit::widgets::ThemeColors;
 using tools::spritesmith::CanvasContext;
 using tools::spritesmith::EditorState;
@@ -175,20 +184,14 @@ int main(int argc, char *argv[]) {
 
     handle_input(state, running);
 
-    ImGui::SetNextWindowPos({0.f, 0.f});
-    ImGui::SetNextWindowSize(io.DisplaySize);
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0.f, 0.f});
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.f);
-    // NOLINTBEGIN(bugprone-signed-bitwise): ImGui window flags are a signed bitmask.
-    ImGui::Begin("##root", nullptr,
-                 ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar |
-                     ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus |
-                     ImGuiWindowFlags_MenuBar);
-    // NOLINTEND(bugprone-signed-bitwise)
-    ImGui::PopStyleVar(2);
+    const ScopedFixedWindow root_window{
+        "##root",
+        {.position = {0.f, 0.f}, .size = io.DisplaySize},
+        {},
+        imgui_flags({ImGuiWindowFlags_NoScrollbar, ImGuiWindowFlags_MenuBar, ImGuiWindowFlags_NoBringToFrontOnFocus})};
 
-    if (ImGui::BeginMenuBar()) {
-      if (ImGui::BeginMenu("File")) {
+    if (const ScopedWindowMenuBar menu_bar{}) {
+      if (const ScopedMenu file_menu{"File"}) {
         if (ImGui::MenuItem("Open Sheet...")) {
           const auto start = state.json_path.empty() ? std::filesystem::current_path() : state.json_path.parent_path();
           corundum::toolkit::widgets::open_browser(state.open_browser, "Open Sprite Sheet", start,
@@ -198,9 +201,7 @@ int main(int argc, char *argv[]) {
           action_save(state);
         if (ImGui::MenuItem("Save As..."))
           open_save_as_browser(state);
-        ImGui::EndMenu();
       }
-      ImGui::EndMenuBar();
     }
 
     if (auto picked = corundum::toolkit::widgets::render_browser(state.open_browser)) {
@@ -223,7 +224,7 @@ int main(int argc, char *argv[]) {
       ImGui::OpenPopup("Unsaved Changes##open");
       state.show_open_confirm = false;
     }
-    if (ImGui::BeginPopupModal("Unsaved Changes##open", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+    if (const ScopedPopupModal open_confirm{"Unsaved Changes##open"}) {
       ImGui::TextUnformatted("This sheet has unsaved changes. Open the new sheet anyway and discard them?");
       if (ImGui::Button("Discard & Open", ImVec2{160.f, 0.f})) {
         do_open(*host, state, state.pending_open_path);
@@ -232,15 +233,14 @@ int main(int argc, char *argv[]) {
       ImGui::SameLine();
       if (ImGui::Button("Cancel", ImVec2{100.f, 0.f}))
         ImGui::CloseCurrentPopup();
-      ImGui::EndPopup();
     }
 
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0.f, 0.f});
-    ImGui::BeginChild(
-        "##canvas",
-        {static_cast<float>(tools::spritesmith::CANVAS_W), static_cast<float>(tools::spritesmith::CANVAS_H)}, false,
-        ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     {
+      const ScopedChild canvas{
+          "##canvas",
+          {static_cast<float>(tools::spritesmith::CANVAS_W), static_cast<float>(tools::spritesmith::CANVAS_H)},
+          ImGuiChildFlags_None,
+          imgui_flags({ImGuiWindowFlags_NoScrollbar, ImGuiWindowFlags_NoScrollWithMouse})};
       ImDrawList *dl = ImGui::GetWindowDrawList();
       const ImVec2 origin = ImGui::GetWindowPos();
 
@@ -260,31 +260,25 @@ int main(int argc, char *argv[]) {
 
       dl->PopClipRect();
     }
-    ImGui::EndChild();
-    ImGui::PopStyleVar();
 
     ImGui::SameLine(0.f, 0.f);
 
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0.f, 0.f});
-    ImGui::BeginChild(
-        "##panel", {static_cast<float>(tools::spritesmith::PANEL_W), static_cast<float>(tools::spritesmith::CANVAS_H)},
-        false, ImGuiWindowFlags_NoScrollbar);
     {
+      const ScopedChild panel{
+          "##panel",
+          {static_cast<float>(tools::spritesmith::PANEL_W), static_cast<float>(tools::spritesmith::CANVAS_H)},
+          ImGuiChildFlags_None,
+          ImGuiWindowFlags_NoScrollbar};
       ImDrawList *dl = ImGui::GetWindowDrawList();
       const ImVec2 sep = ImGui::GetCursorScreenPos();
-      // NOLINTNEXTLINE(bugprone-signed-bitwise): IM_COL32 packs channels with signed shifts.
-      const ImU32 separator_color = IM_COL32(80, 80, 100, 255);
-      dl->AddRectFilled(sep, {sep.x + 1.f, sep.y + static_cast<float>(tools::spritesmith::CANVAS_H)}, separator_color);
+      dl->AddRectFilled(sep, {sep.x + 1.f, sep.y + static_cast<float>(tools::spritesmith::CANVAS_H)},
+                        packed_color(80, 80, 100, 255));
 
       tools::spritesmith::render_side_panel(state, fonts, theme);
       tools::spritesmith::render_preview_panel(*host, state, sprite_texture, io.DeltaTime);
     }
-    ImGui::EndChild();
-    ImGui::PopStyleVar();
 
     tools::spritesmith::render_status_bar(state);
-
-    ImGui::End();
   });
 
   host->textures().destroy(sprite_texture.id);

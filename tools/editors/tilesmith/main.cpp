@@ -198,7 +198,12 @@ void draw_canvas_window(const FrameContext &frame) {
           .size = {static_cast<float>(tools::tilesmith::CANVAS_W), static_cast<float>(tools::tilesmith::CANVAS_H)},
       },
       {},
-      imgui_flags({ImGuiWindowFlags_NoScrollWithMouse, ImGuiWindowFlags_NoBackground, ImGuiWindowFlags_NoScrollbar})};
+      imgui_flags({
+          ImGuiWindowFlags_NoScrollWithMouse,
+          ImGuiWindowFlags_NoBackground,
+          ImGuiWindowFlags_NoScrollbar,
+          ImGuiWindowFlags_NoBringToFrontOnFocus,
+      })};
   ImDrawList *dl = ImGui::GetWindowDrawList();
   const ImVec2 origin = ImGui::GetWindowPos();
   ImVec2 content_origin = origin;
@@ -236,7 +241,12 @@ void draw_panel_window(const FrameContext &frame) {
           .size = {static_cast<float>(tools::tilesmith::PALETTE_W), static_cast<float>(tools::tilesmith::CANVAS_H)},
       },
       {},
-      imgui_flags({ImGuiWindowFlags_NoScrollbar, ImGuiWindowFlags_NoBackground, ImGuiWindowFlags_NoMouseInputs})};
+      imgui_flags({
+          ImGuiWindowFlags_NoScrollbar,
+          ImGuiWindowFlags_NoBackground,
+          ImGuiWindowFlags_NoMouseInputs,
+          ImGuiWindowFlags_NoBringToFrontOnFocus,
+      })};
   ImDrawList *dl = ImGui::GetWindowDrawList();
   const ImVec2 sep = ImGui::GetCursorScreenPos();
   dl->AddRectFilled(sep, {sep.x + 1.f, sep.y + tools::tilesmith::CANVAS_H}, packed_color(80, 80, 100, 255));
