@@ -5,9 +5,13 @@
 #include "editor_state.hpp"
 
 #include <corundum/gameplay/item/item.hpp>
+#include <corundum/toolkit/widgets/scoped.hpp>
+#include <corundum/toolkit/widgets/text.hpp>
+#include <corundum/toolkit/widgets/text_buffer.hpp>
 
 #include <algorithm>
-#include <cstring>
+#include <array>
+#include <cstddef>
 #include <format>
 #include <imgui.h>
 #include <string>
@@ -18,21 +22,34 @@ namespace tools::loom {
 
 namespace {
 
+using corundum::gameplay::item::ApparelData;
+using corundum::gameplay::item::Item;
+using corundum::gameplay::item::ItemCategory;
+using corundum::gameplay::item::PotionData;
+using corundum::gameplay::item::to_string;
+using corundum::gameplay::item::WeaponData;
+using corundum::toolkit::widgets::copy_to_buffer;
+using corundum::toolkit::widgets::ScopedChild;
+using corundum::toolkit::widgets::ScopedStyleColor;
+using corundum::toolkit::widgets::text_disabled;
+
+constexpr auto k_warning_col = ImVec4{1.f, 0.6f, 0.f, 1.f};
+
 /** A blank item matching the document's category, with its payload set. */
-corundum::gameplay::item::Item make_blank_item(corundum::gameplay::item::ItemCategory category) {
-  corundum::gameplay::item::Item item;
+Item make_blank_item(ItemCategory category) {
+  Item item;
   item.category = category;
   switch (category) {
-    case corundum::gameplay::item::ItemCategory::Weapon: item.weapon = corundum::gameplay::item::WeaponData{}; break;
-    case corundum::gameplay::item::ItemCategory::Apparel: item.apparel = corundum::gameplay::item::ApparelData{}; break;
-    case corundum::gameplay::item::ItemCategory::Potion: item.potion = corundum::gameplay::item::PotionData{}; break;
-    case corundum::gameplay::item::ItemCategory::Misc: break;
+    case ItemCategory::Weapon: item.weapon = WeaponData{}; break;
+    case ItemCategory::Apparel: item.apparel = ApparelData{}; break;
+    case ItemCategory::Potion: item.potion = PotionData{}; break;
+    case ItemCategory::Misc: break;
   }
   return item;
 }
 
 /** Collect inline validation warnings for the batch. */
-std::vector<std::string> item_validation_warnings(const std::vector<corundum::gameplay::item::Item> &items) {
+std::vector<std::string> item_validation_warnings(const std::vector<Item> &items) {
   std::vector<std::string> warnings;
   for (std::size_t i = 0; i < items.size(); ++i) {
     if (items[i].id.empty())
@@ -49,32 +66,31 @@ std::vector<std::string> item_validation_warnings(const std::vector<corundum::ga
   return warnings;
 }
 
-} // namespace
+bool has_selected_item(const EditorState &state) {
+  return state.selected_item_ >= 0 && std::cmp_less(state.selected_item_, state.item_doc_.size());
+}
 
-void render_item_editor(EditorState &state) {
-  const auto avail = ImGui::GetContentRegionAvail();
-
-  // Left panel: Item list
-  ImGui::BeginChild("##item_list", {state.node_list_width_, avail.y}, ImGuiChildFlags_None,
-                    ImGuiWindowFlags_NoScrollbar);
-
-  ImGui::TextUnformatted(std::format("Items ({})", corundum::gameplay::item::to_string(state.item_category_)).c_str());
-  ImGui::Separator();
-
-  const auto avail_h = ImGui::GetContentRegionAvail().y;
-  ImGui::BeginChild("##item_items", {0.f, avail_h - 40.f});
-
+/** One selectable row per item, labelled with its id. */
+void render_item_rows(EditorState &state) {
+  const ScopedChild item_rows{"##item_items", {0.f, ImGui::GetContentRegionAvail().y - 40.f}};
   for (int i = 0; std::cmp_less(i, state.item_doc_.size()); ++i) {
     const auto &item = state.item_doc_[i];
     const bool is_selected = (i == state.selected_item_);
 
     const std::string label = item.id.empty() ? "(unnamed)" : item.id;
-    if (ImGui::Selectable(label.c_str(), is_selected, ImGuiSelectableFlags_AllowDoubleClick)) {
+    if (ImGui::Selectable(label.c_str(), is_selected, ImGuiSelectableFlags_AllowDoubleClick))
       state.selected_item_ = i;
-    }
   }
+}
 
-  ImGui::EndChild(); // item_items
+/** The left panel: the item list, and buttons to add an item and delete the selected one. */
+void render_item_list_panel(EditorState &state, float height) {
+  const ScopedChild item_list_panel{
+      "##item_list", {state.node_list_width_, height}, ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar};
+
+  ImGui::TextUnformatted(std::format("Items ({})", to_string(state.item_category_)).c_str());
+  ImGui::Separator();
+  render_item_rows(state);
 
   if (ImGui::Button("+ Item", {state.node_list_width_ - 20.f, 0.f})) {
     state.item_doc_.push_back(make_blank_item(state.item_category_));
@@ -82,146 +98,151 @@ void render_item_editor(EditorState &state) {
     state.record_edit();
   }
 
-  const bool item_selected = state.selected_item_ >= 0 && std::cmp_less(state.selected_item_, state.item_doc_.size());
-  if (item_selected && ImGui::Button("Delete Item", {state.node_list_width_ - 20.f, 0.f})) {
+  if (has_selected_item(state) && ImGui::Button("Delete Item", {state.node_list_width_ - 20.f, 0.f})) {
     state.item_doc_.erase(state.item_doc_.begin() + state.selected_item_);
     state.selected_item_ = -1;
     state.record_edit();
   }
+}
 
-  ImGui::EndChild(); // item_list
+void render_weapon_payload(Item &item, EditorState &state) {
+  int damage = item.weapon ? item.weapon->damage : 0;
+  if (ImGui::InputInt("Damage", &damage)) {
+    item.weapon = WeaponData{std::max(0, damage)};
+    state.record_edit();
+  }
+}
 
-  // Splitter
+void render_apparel_payload(Item &item, EditorState &state) {
+  int defense = item.apparel ? item.apparel->defense : 0;
+  if (ImGui::InputInt("Defense", &defense)) {
+    item.apparel = ApparelData{
+        .defense = std::max(0, defense),
+        .slot = item.apparel ? item.apparel->slot : "",
+    };
+    state.record_edit();
+  }
+
+  std::array<char, 128> slot_buf{};
+  copy_to_buffer(slot_buf.data(), slot_buf.size(), item.apparel ? item.apparel->slot : "");
+  ImGui::InputText("Slot", slot_buf.data(), slot_buf.size());
+  if (ImGui::IsItemDeactivatedAfterEdit()) {
+    item.apparel = ApparelData{
+        .defense = item.apparel ? item.apparel->defense : 0,
+        .slot = std::string(slot_buf.data()),
+    };
+    state.record_edit();
+  }
+}
+
+void render_potion_payload(Item &item, EditorState &state) {
+  std::array<char, 128> effect_buf{};
+  copy_to_buffer(effect_buf.data(), effect_buf.size(), item.potion ? item.potion->effect : "");
+  ImGui::InputText("Effect", effect_buf.data(), effect_buf.size());
+  if (ImGui::IsItemDeactivatedAfterEdit()) {
+    item.potion = PotionData{
+        .effect = std::string(effect_buf.data()),
+        .magnitude = item.potion ? item.potion->magnitude : 0,
+    };
+    state.record_edit();
+  }
+
+  int magnitude = item.potion ? item.potion->magnitude : 0;
+  if (ImGui::InputInt("Magnitude", &magnitude)) {
+    item.potion = PotionData{
+        .effect = item.potion ? item.potion->effect : "",
+        .magnitude = magnitude,
+    };
+    state.record_edit();
+  }
+}
+
+/** The payload fields for the batch's category, which every item in the batch shares. */
+void render_item_payload(Item &item, EditorState &state) {
+  switch (state.item_category_) {
+    case ItemCategory::Weapon: render_weapon_payload(item, state); break;
+    case ItemCategory::Apparel: render_apparel_payload(item, state); break;
+    case ItemCategory::Potion: render_potion_payload(item, state); break;
+    case ItemCategory::Misc: text_disabled("No payload for misc items."); break;
+  }
+}
+
+/** An item's ID, name, description and icon fields, then its payload. */
+void render_item_fields(Item &item, EditorState &state, float editor_w) {
+  std::array<char, 256> id_buf{};
+  copy_to_buffer(id_buf.data(), id_buf.size(), item.id);
+  ImGui::InputText("ID", id_buf.data(), id_buf.size());
+  if (ImGui::IsItemDeactivatedAfterEdit()) {
+    item.id = id_buf.data();
+    state.record_edit();
+  }
+
+  std::array<char, 256> name_buf{};
+  copy_to_buffer(name_buf.data(), name_buf.size(), item.name);
+  ImGui::InputText("Name", name_buf.data(), name_buf.size());
+  if (ImGui::IsItemDeactivatedAfterEdit()) {
+    item.name = name_buf.data();
+    state.record_edit();
+  }
+
+  std::array<char, 1024> desc_buf{};
+  copy_to_buffer(desc_buf.data(), desc_buf.size(), item.description);
+  ImGui::InputTextMultiline("Description", desc_buf.data(), desc_buf.size(), {editor_w - 20.f, 60.f});
+  if (ImGui::IsItemDeactivatedAfterEdit()) {
+    item.description = desc_buf.data();
+    state.record_edit();
+  }
+
+  std::array<char, 256> icon_buf{};
+  copy_to_buffer(icon_buf.data(), icon_buf.size(), item.icon);
+  ImGui::InputText("Icon", icon_buf.data(), icon_buf.size());
+  if (ImGui::IsItemDeactivatedAfterEdit()) {
+    item.icon = icon_buf.data();
+    state.record_edit();
+  }
+
+  ImGui::SeparatorText("Payload");
+  render_item_payload(item, state);
+}
+
+void render_item_validation(const std::vector<Item> &items) {
+  const ScopedStyleColor warning_tint{ImGuiCol_Text, k_warning_col};
+  for (const auto &message : item_validation_warnings(items))
+    ImGui::TextUnformatted(std::format("  {}", message).c_str());
+}
+
+/** The right panel: the batch's category, the selected item's fields and the batch's validation warnings. */
+void render_item_editor_panel(EditorState &state, float height) {
+  const float editor_w = ImGui::GetContentRegionAvail().x;
+  const ScopedChild item_editor{"##item_editor", {editor_w, height}};
+
+  ImGui::TextUnformatted("Item Editor");
+  ImGui::Separator();
+  text_disabled(std::format("Category: {} (fixed by folder)", to_string(state.item_category_)));
+
+  if (has_selected_item(state))
+    render_item_fields(state.item_doc_[state.selected_item_], state, editor_w);
+  else
+    text_disabled("Select an item from the list to edit its properties.");
+
+  ImGui::Separator();
+  render_item_validation(state.item_doc_);
+}
+
+} // namespace
+
+void render_item_editor(EditorState &state) {
+  const float panel_height = ImGui::GetContentRegionAvail().y;
+  render_item_list_panel(state, panel_height);
+
+  // TODO(dead-splitter): shows a resize cursor but never resizes the item list.
   ImGui::SameLine();
   ImGui::InvisibleButton("##splitter_item", {4.f, ImGui::GetContentRegionAvail().y});
   if (ImGui::IsItemHovered())
     ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
 
-  // Center panel: Item editor
   ImGui::SameLine();
-  const float editor_w = ImGui::GetContentRegionAvail().x;
-  ImGui::BeginChild("##item_editor", {editor_w, avail.y});
-
-  ImGui::TextUnformatted("Item Editor");
-  ImGui::Separator();
-
-  // Category is fixed by the batch folder — read-only.
-  // The copy gives `TextDisabled` a NUL-terminated buffer; the view's `data()` isn't one.
-  ImGui::TextDisabled("Category: %s (fixed by folder)",
-                      std::string(corundum::gameplay::item::to_string(state.item_category_)).c_str());
-
-  if (state.selected_item_ >= 0 && std::cmp_less(state.selected_item_, state.item_doc_.size())) {
-    auto &item = state.item_doc_[state.selected_item_];
-
-    char id_buf[256];
-    std::memset(id_buf, 0, sizeof(id_buf));
-    std::memcpy(id_buf, item.id.c_str(), std::min(item.id.size(), sizeof(id_buf) - 1));
-    ImGui::InputText("ID", id_buf, sizeof(id_buf));
-    if (ImGui::IsItemDeactivatedAfterEdit()) {
-      item.id = std::string(id_buf);
-      state.record_edit();
-    }
-
-    char name_buf[256];
-    std::memset(name_buf, 0, sizeof(name_buf));
-    std::memcpy(name_buf, item.name.c_str(), std::min(item.name.size(), sizeof(name_buf) - 1));
-    ImGui::InputText("Name", name_buf, sizeof(name_buf));
-    if (ImGui::IsItemDeactivatedAfterEdit()) {
-      item.name = std::string(name_buf);
-      state.record_edit();
-    }
-
-    char desc_buf[1024];
-    std::memset(desc_buf, 0, sizeof(desc_buf));
-    std::memcpy(desc_buf, item.description.c_str(), std::min(item.description.size(), sizeof(desc_buf) - 1));
-    ImGui::InputTextMultiline("Description", desc_buf, sizeof(desc_buf), {editor_w - 20.f, 60.f});
-    if (ImGui::IsItemDeactivatedAfterEdit()) {
-      item.description = std::string(desc_buf);
-      state.record_edit();
-    }
-
-    char icon_buf[256];
-    std::memset(icon_buf, 0, sizeof(icon_buf));
-    std::memcpy(icon_buf, item.icon.c_str(), std::min(item.icon.size(), sizeof(icon_buf) - 1));
-    ImGui::InputText("Icon", icon_buf, sizeof(icon_buf));
-    if (ImGui::IsItemDeactivatedAfterEdit()) {
-      item.icon = std::string(icon_buf);
-      state.record_edit();
-    }
-
-    ImGui::SeparatorText("Payload");
-
-    switch (state.item_category_) {
-      case corundum::gameplay::item::ItemCategory::Weapon: {
-        int damage = item.weapon ? item.weapon->damage : 0;
-        if (ImGui::InputInt("Damage", &damage)) {
-          item.weapon = corundum::gameplay::item::WeaponData{std::max(0, damage)};
-          state.record_edit();
-        }
-        break;
-      }
-      case corundum::gameplay::item::ItemCategory::Apparel: {
-        int defense = item.apparel ? item.apparel->defense : 0;
-        if (ImGui::InputInt("Defense", &defense)) {
-          item.apparel = corundum::gameplay::item::ApparelData{
-              .defense = std::max(0, defense),
-              .slot = item.apparel ? item.apparel->slot : "",
-          };
-          state.record_edit();
-        }
-
-        char slot_buf[128];
-        std::memset(slot_buf, 0, sizeof(slot_buf));
-        if (item.apparel)
-          std::memcpy(slot_buf, item.apparel->slot.c_str(), std::min(item.apparel->slot.size(), sizeof(slot_buf) - 1));
-        ImGui::InputText("Slot", slot_buf, sizeof(slot_buf));
-        if (ImGui::IsItemDeactivatedAfterEdit()) {
-          item.apparel = corundum::gameplay::item::ApparelData{
-              .defense = item.apparel ? item.apparel->defense : 0,
-              .slot = std::string(slot_buf),
-          };
-          state.record_edit();
-        }
-        break;
-      }
-      case corundum::gameplay::item::ItemCategory::Potion: {
-        char effect_buf[128];
-        std::memset(effect_buf, 0, sizeof(effect_buf));
-        if (item.potion)
-          std::memcpy(effect_buf, item.potion->effect.c_str(),
-                      std::min(item.potion->effect.size(), sizeof(effect_buf) - 1));
-        ImGui::InputText("Effect", effect_buf, sizeof(effect_buf));
-        if (ImGui::IsItemDeactivatedAfterEdit()) {
-          item.potion = corundum::gameplay::item::PotionData{
-              .effect = std::string(effect_buf),
-              .magnitude = item.potion ? item.potion->magnitude : 0,
-          };
-          state.record_edit();
-        }
-
-        int magnitude = item.potion ? item.potion->magnitude : 0;
-        if (ImGui::InputInt("Magnitude", &magnitude)) {
-          item.potion = corundum::gameplay::item::PotionData{
-              .effect = item.potion ? item.potion->effect : "",
-              .magnitude = magnitude,
-          };
-          state.record_edit();
-        }
-        break;
-      }
-      case corundum::gameplay::item::ItemCategory::Misc: ImGui::TextDisabled("No payload for misc items."); break;
-    }
-  } else {
-    ImGui::TextDisabled("Select an item from the list to edit its properties.");
-  }
-
-  // Validation section at bottom of editor
-  ImGui::Separator();
-  constexpr auto k_warning_col = ImVec4{1.f, 0.6f, 0.f, 1.f};
-  for (const auto &msg : item_validation_warnings(state.item_doc_))
-    ImGui::TextColored(k_warning_col, "  %s", msg.c_str());
-
-  ImGui::EndChild(); // item_editor
+  render_item_editor_panel(state, panel_height);
 }
 
 } // namespace tools::loom
