@@ -37,8 +37,9 @@ void request_exit_confirm(EditorState &state);
  *  initial launch-with-no-args flow.
  *
  *  Safe to call any time; resets the dialog's fields each time. The actual
- *  `ImGui::OpenPopup` call is deferred to `render_menu_bar`'s unnested block (ImGui's ID-stack
- *  rules require the call site to share the same nesting as the eventual `BeginPopupModal`).
+ *  `ImGui::OpenPopup` runs in `update_new_map_dialog` (`menu.cpp`), which `render_menu_bar` calls
+ *  after the menu bar closes, because ImGui's ID-stack rules require the call site to share the same
+ *  nesting as the eventual `BeginPopupModal`.
  *
  *  @param state Editor state — resets state.new_map_dlg and sets state.new_map_requested.
  */

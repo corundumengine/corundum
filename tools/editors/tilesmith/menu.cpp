@@ -26,10 +26,7 @@ namespace {
 using corundum::toolkit::widgets::ScopedMainMenuBar;
 using corundum::toolkit::widgets::ScopedMenu;
 using corundum::toolkit::widgets::ScopedPopupModal;
-
-void do_save(EditorState &state) {
-  try_save(state);
-}
+using corundum::toolkit::widgets::ScopedStyleColor;
 
 void do_open(corundum::toolkit::host::ToolHost &host, EditorState &state, TilemapTextureStore &texture_store,
              std::vector<TilesetView> &tileset_views, const std::filesystem::path &path) {
@@ -61,7 +58,7 @@ void render_file_menu(EditorState &state, bool &running) {
     open_browser(state.open_browser, "Open Tilemap", browser_start_dir(state),
                  corundum::toolkit::widgets::OpenRequest{.extensions = {"json"}});
   if (ImGui::MenuItem("Save", "Cmd+S"))
-    do_save(state);
+    try_save(state);
   if (ImGui::MenuItem("Save As..."))
     open_browser(state.save_browser, "Save Tilemap As", browser_start_dir(state),
                  corundum::toolkit::widgets::SaveRequest{
@@ -81,9 +78,9 @@ void render_edit_menu(EditorState &state) {
   const ScopedMenu edit_menu{"Edit"};
   if (!edit_menu)
     return;
-  if (ImGui::MenuItem("Undo", "Cmd+Z", false, state.undo.can_undo()))
+  if (ImGui::MenuItem("Undo", "Cmd+Z", /*selected=*/false, state.undo.can_undo()))
     apply_undo(state);
-  if (ImGui::MenuItem("Redo", "Cmd+Shift+Z", false, state.undo.can_redo()))
+  if (ImGui::MenuItem("Redo", "Cmd+Shift+Z", /*selected=*/false, state.undo.can_redo()))
     apply_redo(state);
 }
 
@@ -114,7 +111,7 @@ void render_file_browsers(corundum::toolkit::host::ToolHost &host, EditorState &
   }
   if (auto picked = render_browser(state.save_browser)) {
     state.map_path = *picked;
-    do_save(state);
+    try_save(state);
   }
 }
 
@@ -149,7 +146,7 @@ void render_exit_confirm_popup(EditorState &state, bool &running) {
     return;
   ImGui::TextUnformatted("This map has unsaved changes.");
   if (ImGui::Button("Save & Exit", ImVec2{140.f, 0.f})) {
-    do_save(state);
+    try_save(state);
     running = false;
     ImGui::CloseCurrentPopup();
   }
@@ -172,9 +169,10 @@ void render_io_error_popup(EditorState &state) {
   const ScopedPopupModal io_error{"Error"};
   if (!io_error)
     return;
-  ImGui::PushStyleColor(ImGuiCol_Text, ImVec4{1.f, .4f, .4f, 1.f});
-  ImGui::TextUnformatted(state.last_io_error.c_str());
-  ImGui::PopStyleColor();
+  {
+    const ScopedStyleColor error_text{ImGuiCol_Text, ImVec4{1.f, .4f, .4f, 1.f}};
+    ImGui::TextUnformatted(state.last_io_error.c_str());
+  }
   if (ImGui::Button("OK", ImVec2{100.f, 0.f}))
     ImGui::CloseCurrentPopup();
 }

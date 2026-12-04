@@ -27,8 +27,6 @@ using corundum::toolkit::widgets::packed_color;
 using corundum::toolkit::widgets::ScopedPopupModal;
 using corundum::toolkit::widgets::ScopedStyleColor;
 
-constexpr float k_panel_width = 340.f;
-
 /** Capacity of the target-path field's ImGui buffer, including its null terminator. */
 constexpr int k_target_map_buffer_size = 256;
 
@@ -60,9 +58,9 @@ void record_portal_edit(EditorState &state) {
 }
 
 void edit_target_map(EditorState &state, corundum::world::Portal &portal) {
+  constexpr float k_panel_width = 340.f;
   std::array<char, k_target_map_buffer_size> buf{};
-  std::copy_n(portal.target_map.c_str(),
-              std::min(static_cast<int>(portal.target_map.size()), k_target_map_buffer_size - 1), buf.data());
+  portal.target_map.copy(buf.data(), buf.size() - 1);
   ImGui::SetNextItemWidth(k_panel_width - 16.f);
 
   if (ImGui::InputText("##target_map", buf.data(), k_target_map_buffer_size)) {
