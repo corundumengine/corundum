@@ -10,6 +10,7 @@
 #include "undo.hpp"
 #include <corundum/toolkit/host/tool_host.hpp>
 #include <corundum/toolkit/widgets/file_browser.hpp>
+#include <corundum/toolkit/widgets/scoped.hpp>
 #include <cstdio>
 #include <exception>
 #include <filesystem>
@@ -21,6 +22,11 @@
 namespace tools::tilesmith {
 
 namespace {
+
+using corundum::toolkit::widgets::ScopedMainMenuBar;
+using corundum::toolkit::widgets::ScopedMenu;
+using corundum::toolkit::widgets::ScopedPopupModal;
+
 void do_save(EditorState &state) {
   try_save(state);
 }
@@ -37,69 +43,67 @@ void do_open(corundum::toolkit::host::ToolHost &host, EditorState &state, Tilema
     std::println(stderr, "[Tilesmith] {}", state.last_io_error);
   }
 }
-} // namespace
 
-void request_exit_confirm(EditorState &state) {
-  state.show_exit_confirm = true;
+/** Where File > Open and File > Save As start browsing: the current map's folder, or the default one. */
+[[nodiscard]] std::filesystem::path browser_start_dir(const EditorState &state) {
+  if (state.map_path.empty())
+    return std::filesystem::path{"data/tilemaps"};
+  return state.map_path.parent_path();
 }
 
-void open_new_map_dialog(EditorState &state) {
-  state.new_map_dlg = NewMapDialogState{};
-  state.new_map_requested = true;
-}
-
-// NOLINTNEXTLINE(readability-function-size, readability-function-cognitive-complexity): flat menu bar.
-void render_menu_bar(corundum::toolkit::host::ToolHost &host, EditorState &state, TilemapTextureStore &texture_store,
-                     std::vector<TilesetView> &tileset_views, bool &running) {
-  if (ImGui::BeginMainMenuBar()) {
-    if (ImGui::BeginMenu("File")) {
-      if (ImGui::MenuItem("New Map..."))
-        open_new_map_dialog(state);
-      if (ImGui::MenuItem("Open...")) {
-        const auto start =
-            state.map_path.empty() ? std::filesystem::path("data/tilemaps") : state.map_path.parent_path();
-        open_browser(state.open_browser, "Open Tilemap", start,
-                     corundum::toolkit::widgets::OpenRequest{.extensions = {"json"}});
-      }
-      if (ImGui::MenuItem("Save", "Cmd+S"))
-        do_save(state);
-      if (ImGui::MenuItem("Save As...")) {
-        const auto start =
-            state.map_path.empty() ? std::filesystem::path("data/tilemaps") : state.map_path.parent_path();
-        open_browser(state.save_browser, "Save Tilemap As", start,
-                     corundum::toolkit::widgets::SaveRequest{
-                         .default_name = state.map_path.filename().string(),
-                         .extension = "json",
-                     });
-      }
-      ImGui::Separator();
-      if (ImGui::MenuItem("Exit", "Esc")) {
-        if (state.dirty)
-          state.show_exit_confirm = true;
-        else
-          running = false;
-      }
-      ImGui::EndMenu();
-    }
-    if (ImGui::BeginMenu("Edit")) {
-      if (ImGui::MenuItem("Undo", "Cmd+Z", false, state.undo.can_undo()))
-        apply_undo(state);
-      if (ImGui::MenuItem("Redo", "Cmd+Shift+Z", false, state.undo.can_redo()))
-        apply_redo(state);
-      ImGui::EndMenu();
-    }
-    if (ImGui::BeginMenu("View")) {
-      ImGui::MenuItem("Grid", "G", &state.show_grid);
-      ImGui::MenuItem("Collisions", "C", &state.show_collisions);
-      ImGui::MenuItem("Elevation", "E", &state.show_elevation);
-      ImGui::MenuItem("Ramps", "R", &state.show_ramps);
-      ImGui::MenuItem("Walkability", "W", &state.show_walkability);
-      ImGui::MenuItem("Portals", "P", &state.show_portals);
-      ImGui::EndMenu();
-    }
-    ImGui::EndMainMenuBar();
+void render_file_menu(EditorState &state, bool &running) {
+  const ScopedMenu file_menu{"File"};
+  if (!file_menu)
+    return;
+  if (ImGui::MenuItem("New Map..."))
+    open_new_map_dialog(state);
+  if (ImGui::MenuItem("Open..."))
+    open_browser(state.open_browser, "Open Tilemap", browser_start_dir(state),
+                 corundum::toolkit::widgets::OpenRequest{.extensions = {"json"}});
+  if (ImGui::MenuItem("Save", "Cmd+S"))
+    do_save(state);
+  if (ImGui::MenuItem("Save As..."))
+    open_browser(state.save_browser, "Save Tilemap As", browser_start_dir(state),
+                 corundum::toolkit::widgets::SaveRequest{
+                     .default_name = state.map_path.filename().string(),
+                     .extension = "json",
+                 });
+  ImGui::Separator();
+  if (ImGui::MenuItem("Exit", "Esc")) {
+    if (state.dirty)
+      request_exit_confirm(state);
+    else
+      running = false;
   }
+}
 
+void render_edit_menu(EditorState &state) {
+  const ScopedMenu edit_menu{"Edit"};
+  if (!edit_menu)
+    return;
+  if (ImGui::MenuItem("Undo", "Cmd+Z", false, state.undo.can_undo()))
+    apply_undo(state);
+  if (ImGui::MenuItem("Redo", "Cmd+Shift+Z", false, state.undo.can_redo()))
+    apply_redo(state);
+}
+
+void render_view_menu(EditorState &state) {
+  const ScopedMenu view_menu{"View"};
+  if (!view_menu)
+    return;
+  ImGui::MenuItem("Grid", "G", &state.show_grid);
+  ImGui::MenuItem("Collisions", "C", &state.show_collisions);
+  ImGui::MenuItem("Elevation", "E", &state.show_elevation);
+  ImGui::MenuItem("Ramps", "R", &state.show_ramps);
+  ImGui::MenuItem("Walkability", "W", &state.show_walkability);
+  ImGui::MenuItem("Portals", "P", &state.show_portals);
+}
+
+/** Draws the Open and Save As browsers and acts on a picked path. Open asks first when the map has
+ *  unsaved changes.
+ */
+void render_file_browsers(corundum::toolkit::host::ToolHost &host, EditorState &state,
+                          TilemapTextureStore &texture_store, std::vector<TilesetView> &tileset_views) {
   if (auto picked = render_browser(state.open_browser)) {
     if (state.dirty) {
       state.show_open_confirm = true;
@@ -112,89 +116,135 @@ void render_menu_bar(corundum::toolkit::host::ToolHost &host, EditorState &state
     state.map_path = *picked;
     do_save(state);
   }
+}
 
+/** Asks before an Open discards unsaved changes. */
+void render_open_confirm_popup(corundum::toolkit::host::ToolHost &host, EditorState &state,
+                               TilemapTextureStore &texture_store, std::vector<TilesetView> &tileset_views) {
   if (state.show_open_confirm) {
     ImGui::OpenPopup("Unsaved Changes##open");
     state.show_open_confirm = false;
   }
-  if (ImGui::BeginPopupModal("Unsaved Changes##open", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-    ImGui::TextUnformatted("This map has unsaved changes. Open the new map anyway and discard them?");
-    if (ImGui::Button("Discard & Open", ImVec2{160.f, 0.f})) {
-      do_open(host, state, texture_store, tileset_views, state.pending_open_path);
-      ImGui::CloseCurrentPopup();
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("Cancel", ImVec2{100.f, 0.f}))
-      ImGui::CloseCurrentPopup();
-    ImGui::EndPopup();
+  const ScopedPopupModal open_confirm{"Unsaved Changes##open"};
+  if (!open_confirm)
+    return;
+  ImGui::TextUnformatted("This map has unsaved changes. Open the new map anyway and discard them?");
+  if (ImGui::Button("Discard & Open", ImVec2{160.f, 0.f})) {
+    do_open(host, state, texture_store, tileset_views, state.pending_open_path);
+    ImGui::CloseCurrentPopup();
   }
+  ImGui::SameLine();
+  if (ImGui::Button("Cancel", ImVec2{100.f, 0.f}))
+    ImGui::CloseCurrentPopup();
+}
 
+/** Asks before an Exit discards unsaved changes, offering to save first. */
+void render_exit_confirm_popup(EditorState &state, bool &running) {
   if (state.show_exit_confirm) {
     ImGui::OpenPopup("Unsaved Changes##exit");
     state.show_exit_confirm = false;
   }
-  if (ImGui::BeginPopupModal("Unsaved Changes##exit", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-    ImGui::TextUnformatted("This map has unsaved changes.");
-    if (ImGui::Button("Save & Exit", ImVec2{140.f, 0.f})) {
-      do_save(state);
-      running = false;
-      ImGui::CloseCurrentPopup();
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("Discard & Exit", ImVec2{140.f, 0.f})) {
-      running = false;
-      ImGui::CloseCurrentPopup();
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("Cancel", ImVec2{100.f, 0.f}))
-      ImGui::CloseCurrentPopup();
-    ImGui::EndPopup();
+  const ScopedPopupModal exit_confirm{"Unsaved Changes##exit"};
+  if (!exit_confirm)
+    return;
+  ImGui::TextUnformatted("This map has unsaved changes.");
+  if (ImGui::Button("Save & Exit", ImVec2{140.f, 0.f})) {
+    do_save(state);
+    running = false;
+    ImGui::CloseCurrentPopup();
   }
+  ImGui::SameLine();
+  if (ImGui::Button("Discard & Exit", ImVec2{140.f, 0.f})) {
+    running = false;
+    ImGui::CloseCurrentPopup();
+  }
+  ImGui::SameLine();
+  if (ImGui::Button("Cancel", ImVec2{100.f, 0.f}))
+    ImGui::CloseCurrentPopup();
+}
 
+/** Reports the last failed open, save or new-map load. */
+void render_io_error_popup(EditorState &state) {
   if (state.show_io_error_popup) {
     ImGui::OpenPopup("Error");
     state.show_io_error_popup = false;
   }
-  if (ImGui::BeginPopupModal("Error", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4{1.f, .4f, .4f, 1.f});
-    ImGui::TextUnformatted(state.last_io_error.c_str());
-    ImGui::PopStyleColor();
-    if (ImGui::Button("OK", ImVec2{100.f, 0.f}))
-      ImGui::CloseCurrentPopup();
-    ImGui::EndPopup();
-  }
+  const ScopedPopupModal io_error{"Error"};
+  if (!io_error)
+    return;
+  ImGui::PushStyleColor(ImGuiCol_Text, ImVec4{1.f, .4f, .4f, 1.f});
+  ImGui::TextUnformatted(state.last_io_error.c_str());
+  ImGui::PopStyleColor();
+  if (ImGui::Button("OK", ImVec2{100.f, 0.f}))
+    ImGui::CloseCurrentPopup();
+}
 
+/** Writes the confirmed New Map dialog's tilemap and opens it. The dialog closes itself on Create,
+ *  so a write failure stores its message in `error_msg` where no frame renders it; a failed load
+ *  also raises the Error popup.
+ */
+void create_confirmed_map(corundum::toolkit::host::ToolHost &host, EditorState &state,
+                          TilemapTextureStore &texture_store, std::vector<TilesetView> &tileset_views) {
+  auto write_result = write_new_tilemap_json(state.new_map_dlg);
+  if (!write_result) {
+    state.new_map_dlg.error_msg = write_result.error();
+    state.new_map_dlg.confirmed = false;
+    return;
+  }
+  state.map_path = *write_result;
+  try {
+    finish_map_load(host, state, texture_store, tileset_views);
+    host.set_title("Tilesmith :: " + state.map_path.filename().string());
+    state.show_new_map_dialog = false;
+  } catch (const std::exception &e) {
+    state.last_io_error = std::format("Failed to create new map: {}", e.what());
+    state.show_io_error_popup = true;
+    state.new_map_dlg.error_msg = e.what();
+    state.new_map_dlg.confirmed = false;
+    std::println(stderr, "[Tilesmith] {}", state.last_io_error);
+  }
+}
+
+/** Opens the New Map dialog when one was requested, then draws it and acts on Create or Cancel. */
+void update_new_map_dialog(corundum::toolkit::host::ToolHost &host, EditorState &state,
+                           TilemapTextureStore &texture_store, std::vector<TilesetView> &tileset_views) {
   if (state.new_map_requested) {
     ImGui::OpenPopup("New Tilemap");
     state.show_new_map_dialog = true;
     state.new_map_requested = false;
   }
-  if (state.show_new_map_dialog) {
-    render_new_map_dialog(state.new_map_dlg);
-    if (state.new_map_dlg.cancelled) {
-      state.show_new_map_dialog = false;
-    }
-    if (state.new_map_dlg.confirmed) {
-      auto write_result = write_new_tilemap_json(state.new_map_dlg);
-      if (!write_result) {
-        state.new_map_dlg.error_msg = write_result.error();
-        state.new_map_dlg.confirmed = false;
-      } else {
-        state.map_path = *write_result;
-        try {
-          finish_map_load(host, state, texture_store, tileset_views);
-          host.set_title("Tilesmith :: " + state.map_path.filename().string());
-          state.show_new_map_dialog = false;
-        } catch (const std::exception &e) {
-          state.last_io_error = std::format("Failed to create new map: {}", e.what());
-          state.show_io_error_popup = true;
-          state.new_map_dlg.error_msg = e.what();
-          state.new_map_dlg.confirmed = false;
-          std::println(stderr, "[Tilesmith] {}", state.last_io_error);
-        }
-      }
-    }
+  if (!state.show_new_map_dialog)
+    return;
+  render_new_map_dialog(state.new_map_dlg);
+  if (state.new_map_dlg.cancelled)
+    state.show_new_map_dialog = false;
+  if (state.new_map_dlg.confirmed)
+    create_confirmed_map(host, state, texture_store, tileset_views);
+}
+
+} // namespace
+
+void request_exit_confirm(EditorState &state) {
+  state.show_exit_confirm = true;
+}
+
+void open_new_map_dialog(EditorState &state) {
+  state.new_map_dlg = NewMapDialogState{};
+  state.new_map_requested = true;
+}
+
+void render_menu_bar(corundum::toolkit::host::ToolHost &host, EditorState &state, TilemapTextureStore &texture_store,
+                     std::vector<TilesetView> &tileset_views, bool &running) {
+  if (const ScopedMainMenuBar menu_bar{}) {
+    render_file_menu(state, running);
+    render_edit_menu(state);
+    render_view_menu(state);
   }
+  render_file_browsers(host, state, texture_store, tileset_views);
+  render_open_confirm_popup(host, state, texture_store, tileset_views);
+  render_exit_confirm_popup(state, running);
+  render_io_error_popup(state);
+  update_new_map_dialog(host, state, texture_store, tileset_views);
 }
 
 } // namespace tools::tilesmith

@@ -4,6 +4,7 @@
 #include "new_map_dialog.hpp"
 #include <algorithm>
 #include <corundum/core/json_io.hpp>
+#include <corundum/toolkit/widgets/scoped.hpp>
 #include <expected>
 #include <filesystem>
 #include <imgui.h>
@@ -16,16 +17,21 @@ namespace tools::tilesmith {
 
 namespace {
 
-[[nodiscard]] static bool is_valid_id(std::string_view s) noexcept {
-  if (s.empty())
+using corundum::toolkit::widgets::ScopedPopupModal;
+using corundum::toolkit::widgets::ScopedStyleColor;
+
+constexpr ImVec4 k_error_text_color{1.f, 0.35f, 0.35f, 1.f};
+
+[[nodiscard]] bool is_valid_id(std::string_view id) noexcept {
+  if (id.empty())
     return false;
-  return std::ranges::all_of(s, [](char c) {
+  return std::ranges::all_of(id, [](char c) {
     return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-';
   });
 }
 
 /** Returns a non-empty error string if validation fails, empty string on success. */
-[[nodiscard]] static std::string validate(const NewMapDialogState &dlg) {
+[[nodiscard]] std::string validate(const NewMapDialogState &dlg) {
   if (!is_valid_id(dlg.id))
     return "Map ID must be non-empty and contain only letters, digits, _ or -.";
   if (dlg.width <= 0 || dlg.height <= 0)
@@ -44,16 +50,8 @@ namespace {
   return {};
 }
 
-} // namespace
-
-void render_new_map_dialog(NewMapDialogState &dlg) {
-  // Center the modal in the window.
-  const ImVec2 center = ImGui::GetMainViewport()->GetCenter();
-  ImGui::SetNextWindowPos(center, ImGuiCond_Always, {0.5f, 0.5f});
-
-  if (!ImGui::BeginPopupModal("New Tilemap", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
-    return;
-
+/** The ID, size, footprint, layer-name and tileset fields, which edit `dlg` as the user types. */
+void render_map_fields(NewMapDialogState &dlg) {
   ImGui::TextUnformatted("Map ID (used as filename, e.g. \"dungeon_01\"):");
   ImGui::SetNextItemWidth(320.f);
   ImGui::InputText("##id", dlg.id, sizeof(dlg.id));
@@ -81,17 +79,16 @@ void render_new_map_dialog(NewMapDialogState &dlg) {
 
   ImGui::Spacing();
   ImGui::TextUnformatted("Tileset source (relative to project root):");
-  ImGui::TextDisabled("  e.g. data/sprite_sheets/objects/terrain.json");
+  {
+    const ScopedStyleColor example_path{ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled)};
+    ImGui::TextUnformatted("  e.g. data/sprite_sheets/objects/terrain.json");
+  }
   ImGui::SetNextItemWidth(480.f);
   ImGui::InputText("##source", dlg.tileset_source, sizeof(dlg.tileset_source));
+}
 
-  ImGui::Spacing();
-
-  if (!dlg.error_msg.empty()) {
-    ImGui::TextColored({1.f, 0.35f, 0.35f, 1.f}, "%s", dlg.error_msg.c_str());
-    ImGui::Spacing();
-  }
-
+/** Create validates the fields and closes the dialog as confirmed when they pass; Cancel closes it as cancelled. */
+void render_create_buttons(NewMapDialogState &dlg) {
   if (ImGui::Button("Create", {120.f, 0.f})) {
     const std::string err = validate(dlg);
     if (!err.empty()) {
@@ -107,12 +104,33 @@ void render_new_map_dialog(NewMapDialogState &dlg) {
     dlg.cancelled = true;
     ImGui::CloseCurrentPopup();
   }
+}
 
-  ImGui::EndPopup();
+} // namespace
+
+void render_new_map_dialog(NewMapDialogState &dlg) {
+  // Center the modal in the window.
+  const ImVec2 center = ImGui::GetMainViewport()->GetCenter();
+  ImGui::SetNextWindowPos(center, ImGuiCond_Always, {0.5f, 0.5f});
+
+  const ScopedPopupModal new_map_modal{"New Tilemap"};
+  if (!new_map_modal)
+    return;
+
+  render_map_fields(dlg);
+  ImGui::Spacing();
+
+  if (!dlg.error_msg.empty()) {
+    const ScopedStyleColor error_text{ImGuiCol_Text, k_error_text_color};
+    ImGui::TextUnformatted(dlg.error_msg.c_str());
+    ImGui::Spacing();
+  }
+
+  render_create_buttons(dlg);
 }
 
 std::expected<std::filesystem::path, std::string> write_new_tilemap_json(const NewMapDialogState &dlg) {
-  const std::filesystem::path dest = std::filesystem::path{"data/tilemaps"} / (std::string{dlg.id} + ".json");
+  std::filesystem::path dest = std::filesystem::path{"data/tilemaps"} / (std::string{dlg.id} + ".json");
 
   nlohmann::json j;
   j["id"] = dlg.id;
@@ -123,12 +141,8 @@ std::expected<std::filesystem::path, std::string> write_new_tilemap_json(const N
   j["tilesets"] = nlohmann::json::array({{{"first_gid", 0}, {"source", dlg.tileset_source}}});
   j["layers"] = nlohmann::json::array({{{"name", dlg.layer_name}, {"objects", nlohmann::json::array()}}});
 
-  {
-    auto res = corundum::core::write_json(dest, j);
-    if (!res)
-      return std::unexpected(res.error());
-  }
-
+  if (const std::expected<void, std::string> written = corundum::core::write_json(dest, j); !written)
+    return std::unexpected(written.error());
   return dest;
 }
 

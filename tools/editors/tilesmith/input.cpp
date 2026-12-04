@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <corundum/toolkit/widgets/scoped.hpp>
 #include <corundum/toolkit/widgets/text_buffer.hpp>
 #include <corundum/world/portals/portal.hpp>
 #include <corundum/world/tilemap/tilemap.hpp>
@@ -33,6 +34,9 @@
 namespace tools::tilesmith {
 
 namespace {
+
+using corundum::toolkit::widgets::ScopedDisabled;
+using corundum::toolkit::widgets::ScopedPopupModal;
 
 /** Convenience overload: fills in the EditorState-derived parameters that are
  *  always the same (canvas at k_menu_h origin, CANVAS_W/H, camera/scale from state).
@@ -773,7 +777,8 @@ void show_add_layer_popup(EditorState &state) {
     layer_add_popup_requested = false;
   }
 
-  if (!ImGui::BeginPopupModal("Add Layer", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+  const ScopedPopupModal add_layer_picker{"Add Layer"};
+  if (!add_layer_picker)
     return;
   constexpr std::array<LayerPreset, 7> k_presets{
       LayerPreset::Ground, LayerPreset::FloorDetail, LayerPreset::Water, LayerPreset::Walls,
@@ -788,7 +793,6 @@ void show_add_layer_popup(EditorState &state) {
   ImGui::Separator();
   if (ImGui::Button("Cancel", ImVec2{120.f, 0.f}))
     ImGui::CloseCurrentPopup();
-  ImGui::EndPopup();
 }
 
 /** The rename picker, which also edits the layer's z-index and depth sorting. */
@@ -798,7 +802,8 @@ void show_rename_layer_popup(EditorState &state) {
     layer_rename_requested = false;
   }
 
-  if (!ImGui::BeginPopupModal("Rename Layer", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+  const ScopedPopupModal rename_layer_dialog{"Rename Layer"};
+  if (!rename_layer_dialog)
     return;
   ImGui::TextUnformatted("Layer name:");
   ImGui::InputText("##rename", layer_rename_buf.data(), layer_rename_buf.size());
@@ -807,9 +812,10 @@ void show_rename_layer_popup(EditorState &state) {
   ImGui::InputInt("##zindex", &layer_props_z_index);
   layer_props_z_index = std::max(layer_props_z_index, 0);
 
-  ImGui::BeginDisabled(layer_props_z_index == 0);
-  ImGui::Checkbox("Depth-sort with entities", &layer_props_depth_sorted);
-  ImGui::EndDisabled();
+  {
+    const ScopedDisabled ground_layer_has_no_depth{layer_props_z_index == 0};
+    ImGui::Checkbox("Depth-sort with entities", &layer_props_depth_sorted);
+  }
   if (layer_props_z_index == 0)
     layer_props_depth_sorted = false;
 
@@ -832,7 +838,6 @@ void show_rename_layer_popup(EditorState &state) {
     layer_rename_idx = -1;
     ImGui::CloseCurrentPopup();
   }
-  ImGui::EndPopup();
 }
 
 /** The save-time validation report, which still lets the author save anyway. */
@@ -842,7 +847,8 @@ void show_validation_popup(EditorState &state) {
     state.show_validation_popup = false;
   }
 
-  if (!ImGui::BeginPopupModal("Validation Errors", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+  const ScopedPopupModal validation_report{"Validation Errors"};
+  if (!validation_report)
     return;
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg): ImGui's printf-style API is varargs.
   ImGui::TextColored(ImVec4{1.f, .6f, 0.f, 1.f}, "%zu problem(s) found in this map:", state.validation_errors.size());
@@ -866,7 +872,6 @@ void show_validation_popup(EditorState &state) {
   ImGui::SameLine();
   if (ImGui::Button("Cancel", ImVec2{120.f, 0.f}))
     ImGui::CloseCurrentPopup();
-  ImGui::EndPopup();
 }
 
 /** The notice shown when F is pressed on a layer fill cannot touch. */
@@ -876,13 +881,13 @@ void show_fill_blocked_notice() {
     show_fill_blocked_popup = false;
   }
 
-  if (!ImGui::BeginPopupModal("Fill Not Available", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+  const ScopedPopupModal fill_notice{"Fill Not Available"};
+  if (!fill_notice)
     return;
   ImGui::TextUnformatted("Fill only works on the ground layer (z_index 0).");
   ImGui::Spacing();
   if (ImGui::Button("OK", ImVec2{120.f, 0.f}))
     ImGui::CloseCurrentPopup();
-  ImGui::EndPopup();
 }
 
 /** The layer add/rename, validation and fill popups. */
