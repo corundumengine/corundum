@@ -64,8 +64,7 @@ void draw_arrow(ImDrawList *dl, ImVec2 from, ImVec2 to, ImU32 col) {
 
 /** Top-left corner of a node's box, in screen pixels. */
 ImVec2 node_screen_pos(const EditorState &state, ImVec2 canvas_origin, const NodeLayout &node_layout) {
-  return {canvas_origin.x + state.canvas.offset_x + (node_layout.x * state.canvas.scale),
-          canvas_origin.y + state.canvas.offset_y + (node_layout.y * state.canvas.scale)};
+  return state.canvas.canvas_to_screen({node_layout.x, node_layout.y}, canvas_origin);
 }
 
 /** Where an edge leaves a node: the bottom centre of its box. */
