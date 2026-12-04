@@ -5,12 +5,11 @@
 #include "editor_state.hpp"
 
 #include <corundum/gameplay/item/item.hpp>
+#include <corundum/toolkit/widgets/form.hpp>
 #include <corundum/toolkit/widgets/scoped.hpp>
 #include <corundum/toolkit/widgets/text.hpp>
-#include <corundum/toolkit/widgets/text_buffer.hpp>
 
 #include <algorithm>
-#include <array>
 #include <cstddef>
 #include <format>
 #include <imgui.h>
@@ -28,7 +27,8 @@ using corundum::gameplay::item::ItemCategory;
 using corundum::gameplay::item::PotionData;
 using corundum::gameplay::item::to_string;
 using corundum::gameplay::item::WeaponData;
-using corundum::toolkit::widgets::copy_to_buffer;
+using corundum::toolkit::widgets::edit_multiline_text;
+using corundum::toolkit::widgets::edit_text;
 using corundum::toolkit::widgets::ScopedChild;
 using corundum::toolkit::widgets::ScopedStyleColor;
 using corundum::toolkit::widgets::text_disabled;
@@ -123,25 +123,19 @@ void render_apparel_payload(Item &item, EditorState &state) {
     state.record_edit();
   }
 
-  std::array<char, 128> slot_buf{};
-  copy_to_buffer(slot_buf.data(), slot_buf.size(), item.apparel ? item.apparel->slot : "");
-  ImGui::InputText("Slot", slot_buf.data(), slot_buf.size());
-  if (ImGui::IsItemDeactivatedAfterEdit()) {
+  if (auto slot = edit_text("Slot", item.apparel ? item.apparel->slot : "")) {
     item.apparel = ApparelData{
         .defense = item.apparel ? item.apparel->defense : 0,
-        .slot = std::string(slot_buf.data()),
+        .slot = std::move(*slot),
     };
     state.record_edit();
   }
 }
 
 void render_potion_payload(Item &item, EditorState &state) {
-  std::array<char, 128> effect_buf{};
-  copy_to_buffer(effect_buf.data(), effect_buf.size(), item.potion ? item.potion->effect : "");
-  ImGui::InputText("Effect", effect_buf.data(), effect_buf.size());
-  if (ImGui::IsItemDeactivatedAfterEdit()) {
+  if (auto effect = edit_text("Effect", item.potion ? item.potion->effect : "")) {
     item.potion = PotionData{
-        .effect = std::string(effect_buf.data()),
+        .effect = std::move(*effect),
         .magnitude = item.potion ? item.potion->magnitude : 0,
     };
     state.record_edit();
@@ -169,37 +163,15 @@ void render_item_payload(Item &item, EditorState &state) {
 
 /** An item's ID, name, description and icon fields, then its payload. */
 void render_item_fields(Item &item, EditorState &state, float editor_w) {
-  std::array<char, 256> id_buf{};
-  copy_to_buffer(id_buf.data(), id_buf.size(), item.id);
-  ImGui::InputText("ID", id_buf.data(), id_buf.size());
-  if (ImGui::IsItemDeactivatedAfterEdit()) {
-    item.id = id_buf.data();
+  edit_text_field("ID", item.id, state);
+  edit_text_field("Name", item.name, state);
+
+  if (auto description = edit_multiline_text("Description", item.description, {editor_w - 20.f, 60.f})) {
+    item.description = std::move(*description);
     state.record_edit();
   }
 
-  std::array<char, 256> name_buf{};
-  copy_to_buffer(name_buf.data(), name_buf.size(), item.name);
-  ImGui::InputText("Name", name_buf.data(), name_buf.size());
-  if (ImGui::IsItemDeactivatedAfterEdit()) {
-    item.name = name_buf.data();
-    state.record_edit();
-  }
-
-  std::array<char, 1024> desc_buf{};
-  copy_to_buffer(desc_buf.data(), desc_buf.size(), item.description);
-  ImGui::InputTextMultiline("Description", desc_buf.data(), desc_buf.size(), {editor_w - 20.f, 60.f});
-  if (ImGui::IsItemDeactivatedAfterEdit()) {
-    item.description = desc_buf.data();
-    state.record_edit();
-  }
-
-  std::array<char, 256> icon_buf{};
-  copy_to_buffer(icon_buf.data(), icon_buf.size(), item.icon);
-  ImGui::InputText("Icon", icon_buf.data(), icon_buf.size());
-  if (ImGui::IsItemDeactivatedAfterEdit()) {
-    item.icon = icon_buf.data();
-    state.record_edit();
-  }
+  edit_text_field("Icon", item.icon, state);
 
   ImGui::SeparatorText("Payload");
   render_item_payload(item, state);

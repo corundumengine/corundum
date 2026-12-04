@@ -5,15 +5,15 @@
 #include "editor_state.hpp"
 #include "render_keys_panel.hpp"
 
-#include <array>
 #include <corundum/gameplay/quest/quest.hpp>
+#include <corundum/toolkit/widgets/form.hpp>
 #include <corundum/toolkit/widgets/scoped.hpp>
 #include <corundum/toolkit/widgets/text.hpp>
-#include <corundum/toolkit/widgets/text_buffer.hpp>
 
 #include <format>
 #include <imgui.h>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -25,7 +25,8 @@ using corundum::gameplay::quest::Objective;
 using corundum::gameplay::quest::Quest;
 using corundum::gameplay::quest::Stage;
 using corundum::gameplay::quest::ValidationResult;
-using corundum::toolkit::widgets::copy_to_buffer;
+using corundum::toolkit::widgets::edit_multiline_text;
+using corundum::toolkit::widgets::edit_text;
 using corundum::toolkit::widgets::ScopedChild;
 using corundum::toolkit::widgets::ScopedId;
 using corundum::toolkit::widgets::ScopedStyleColor;
@@ -103,40 +104,18 @@ void render_stage_list_panel(EditorState &state, float height) {
 
 /** The quest's ID, name and description fields. */
 void render_quest_fields(EditorState &state, float editor_w) {
-  std::array<char, 256> id_buf{};
-  copy_to_buffer(id_buf.data(), id_buf.size(), state.quest_doc_.quest_id);
-  ImGui::InputText("Quest ID", id_buf.data(), id_buf.size());
-  if (ImGui::IsItemDeactivatedAfterEdit()) {
-    state.quest_doc_.quest_id = id_buf.data();
-    state.record_edit();
-  }
+  edit_text_field("Quest ID", state.quest_doc_.quest_id, state);
+  edit_text_field("Name", state.quest_doc_.name, state);
 
-  std::array<char, 256> name_buf{};
-  copy_to_buffer(name_buf.data(), name_buf.size(), state.quest_doc_.name);
-  ImGui::InputText("Name", name_buf.data(), name_buf.size());
-  if (ImGui::IsItemDeactivatedAfterEdit()) {
-    state.quest_doc_.name = name_buf.data();
-    state.record_edit();
-  }
-
-  std::array<char, 1024> desc_buf{};
-  copy_to_buffer(desc_buf.data(), desc_buf.size(), state.quest_doc_.description);
-  ImGui::InputTextMultiline("Description", desc_buf.data(), desc_buf.size(), {editor_w - 20.f, 60.f});
-  if (ImGui::IsItemDeactivatedAfterEdit()) {
-    state.quest_doc_.description = desc_buf.data();
+  if (auto description = edit_multiline_text("Description", state.quest_doc_.description, {editor_w - 20.f, 60.f})) {
+    state.quest_doc_.description = std::move(*description);
     state.record_edit();
   }
 }
 
 /** A stage's name, sequence, and resolved and failed flags. Checking Failed also marks the stage resolved. */
 void render_stage_fields(Stage &stage, EditorState &state) {
-  std::array<char, 256> stage_name_buf{};
-  copy_to_buffer(stage_name_buf.data(), stage_name_buf.size(), stage.name);
-  ImGui::InputText("Stage Name", stage_name_buf.data(), stage_name_buf.size());
-  if (ImGui::IsItemDeactivatedAfterEdit()) {
-    stage.name = stage_name_buf.data();
-    state.record_edit();
-  }
+  edit_text_field("Stage Name", stage.name, state);
 
   int sequence = stage.sequence;
   if (ImGui::InputInt("Sequence", &sequence)) {
@@ -161,24 +140,12 @@ void render_stage_fields(Stage &stage, EditorState &state) {
 
 /** One objective's text and done-condition fields, and the condition's compile error while one is pending. */
 void render_objective_fields(Objective &objective, EditorState &state, int objective_index) {
-  std::array<char, 512> objective_text_buf{};
-  copy_to_buffer(objective_text_buf.data(), objective_text_buf.size(), objective.text);
-  ImGui::InputText("Text", objective_text_buf.data(), objective_text_buf.size());
-  if (ImGui::IsItemDeactivatedAfterEdit()) {
-    objective.text = objective_text_buf.data();
-    state.record_edit();
-  }
+  edit_text_field("Text", objective.text, state);
 
   auto &condition_edit = state.inspector_bufs.objective_cond_edit;
-  std::array<char, 256> condition_buf{};
-  if (condition_edit.active && condition_edit.owner == objective_index)
-    copy_to_buffer(condition_buf.data(), condition_buf.size(), condition_edit.text);
-  else if (objective.done_condition)
-    copy_to_buffer(condition_buf.data(), condition_buf.size(), objective.done_condition->source());
-
-  ImGui::InputText("Done Condition", condition_buf.data(), condition_buf.size());
-  if (ImGui::IsItemDeactivatedAfterEdit())
-    commit_condition(state, objective.done_condition, condition_buf.data(), condition_edit, objective_index);
+  const std::string_view shown = shown_condition(objective.done_condition, condition_edit, objective_index);
+  if (const auto condition = edit_text("Done Condition", shown))
+    commit_condition(state, objective.done_condition, *condition, condition_edit, objective_index);
 
   // Read after the commit above, which can set or clear the pending edit this frame.
   const bool edit_pending_here = condition_edit.active && condition_edit.owner == objective_index;

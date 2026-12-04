@@ -7,13 +7,12 @@
 #include "node_type_traits.hpp"
 #include <corundum/gameplay/dialogue/dialogue.hpp>
 #include <corundum/toolkit/widgets/scoped.hpp>
-#include <corundum/toolkit/widgets/text_buffer.hpp>
 
 #include <array>
 #include <cstddef>
 #include <imgui.h>
+#include <misc/cpp/imgui_stdlib.h>
 #include <string>
-#include <string_view>
 #include <utility>
 
 namespace tools::loom {
@@ -27,40 +26,18 @@ using corundum::toolkit::widgets::ScopedId;
 using corundum::toolkit::widgets::ScopedPopupModal;
 using corundum::toolkit::widgets::ScopedStyleColor;
 
+/** A named field of `graph`, with its caption on the left. */
+void render_graph_field(const char *caption, const char *id, std::string &value, EditorState &state) {
+  ImGui::TextUnformatted(caption);
+  ImGui::SameLine();
+  edit_text_field(id, value, state);
+}
+
 /** The graph's id, speaker and actor fields at the top of the panel. */
 void render_graph_fields(EditorState &state) {
-  if (state.graph.graph_id != std::string_view(state.graph_id_buf_))
-    corundum::toolkit::widgets::copy_to_buffer(state.graph_id_buf_, sizeof(state.graph_id_buf_), state.graph.graph_id);
-  if (state.graph.speaker != std::string_view(state.graph_speaker_buf_))
-    corundum::toolkit::widgets::copy_to_buffer(state.graph_speaker_buf_, sizeof(state.graph_speaker_buf_),
-                                               state.graph.speaker);
-  if (state.graph.actor_id != std::string_view(state.graph_actor_id_buf_))
-    corundum::toolkit::widgets::copy_to_buffer(state.graph_actor_id_buf_, sizeof(state.graph_actor_id_buf_),
-                                               state.graph.actor_id);
-
-  ImGui::TextUnformatted("Graph ID:");
-  ImGui::SameLine();
-  ImGui::InputText("##graph_id", state.graph_id_buf_, sizeof(state.graph_id_buf_));
-  if (ImGui::IsItemDeactivatedAfterEdit()) {
-    state.graph.graph_id = std::string(state.graph_id_buf_);
-    state.record_edit();
-  }
-
-  ImGui::TextUnformatted("Speaker:");
-  ImGui::SameLine();
-  ImGui::InputText("##graph_speaker", state.graph_speaker_buf_, sizeof(state.graph_speaker_buf_));
-  if (ImGui::IsItemDeactivatedAfterEdit()) {
-    state.graph.speaker = std::string(state.graph_speaker_buf_);
-    state.record_edit();
-  }
-
-  ImGui::TextUnformatted("Actor ID:");
-  ImGui::SameLine();
-  ImGui::InputText("##graph_actor_id", state.graph_actor_id_buf_, sizeof(state.graph_actor_id_buf_));
-  if (ImGui::IsItemDeactivatedAfterEdit()) {
-    state.graph.actor_id = std::string(state.graph_actor_id_buf_);
-    state.record_edit();
-  }
+  render_graph_field("Graph ID:", "##graph_id", state.graph.graph_id, state);
+  render_graph_field("Speaker:", "##graph_speaker", state.graph.speaker, state);
+  render_graph_field("Actor ID:", "##graph_actor_id", state.graph.actor_id, state);
 }
 
 /** A node's tooltip: the start of its line or first choice, then its type. */
@@ -128,25 +105,25 @@ void render_add_node_modal(EditorState &state) {
     return;
 
   ImGui::TextUnformatted("Node ID:");
-  ImGui::InputText("##new_id", state.add_node_id_buf, sizeof(state.add_node_id_buf));
+  ImGui::InputText("##new_id", &state.add_node_id_text);
 
   constexpr std::array<const char *, 4> k_types{"Talk", "Choice", "Event", "End"};
   ImGui::Combo("Type", &state.add_node_type, k_types.data(), static_cast<int>(k_types.size()));
 
-  if (ImGui::Button("Create") && state.add_node_id_buf[0] != '\0') {
+  if (ImGui::Button("Create") && !state.add_node_id_text.empty()) {
     Node new_node;
-    new_node.id = state.add_node_id_buf;
+    new_node.id = state.add_node_id_text;
     new_node.type = static_cast<NodeType>(state.add_node_type);
     state.graph.id_to_index[new_node.id] = state.graph.nodes.size();
     state.graph.nodes.push_back(std::move(new_node));
     state.record_edit();
     recompute_layout(state.graph, state.layout, state.graph_width_);
-    state.add_node_id_buf[0] = '\0';
+    state.add_node_id_text.clear();
     ImGui::CloseCurrentPopup();
   }
   ImGui::SameLine();
   if (ImGui::Button("Cancel")) {
-    state.add_node_id_buf[0] = '\0';
+    state.add_node_id_text.clear();
     ImGui::CloseCurrentPopup();
   }
 }

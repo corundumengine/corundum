@@ -12,6 +12,8 @@ add_library(corundum_toolkit STATIC
     ${imgui_SOURCE_DIR}/imgui_tables.cpp
     ${imgui_SOURCE_DIR}/imgui_widgets.cpp
     ${imgui_SOURCE_DIR}/backends/imgui_impl_glfw.cpp
+    # InputText overloads that take std::string, used by the form widgets and editors.
+    ${imgui_SOURCE_DIR}/misc/cpp/imgui_stdlib.cpp
     src/host/simgui_impl.cpp
     src/host/tool_host.cpp
     src/host/tool_config.cpp
@@ -20,6 +22,7 @@ add_library(corundum_toolkit STATIC
     src/widgets/fonts.cpp
     src/widgets/file_browser.cpp
     src/widgets/file_browser_state.cpp
+    src/widgets/form.cpp
     src/widgets/scoped.cpp
     src/widgets/text.cpp
 )

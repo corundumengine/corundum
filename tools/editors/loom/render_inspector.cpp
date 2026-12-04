@@ -10,14 +10,15 @@
 
 #include <corundum/gameplay/dialogue/compiled_expr.hpp>
 #include <corundum/gameplay/quest/quest.hpp>
+#include <corundum/toolkit/widgets/form.hpp>
 #include <corundum/toolkit/widgets/scoped.hpp>
-#include <corundum/toolkit/widgets/text_buffer.hpp>
 
 #include <array>
 #include <cassert>
-#include <cstring>
+#include <cstddef>
 #include <format>
 #include <imgui.h>
+#include <misc/cpp/imgui_stdlib.h>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -30,27 +31,13 @@ namespace {
 
 using corundum::gameplay::dialogue::ChoiceEdge;
 using corundum::gameplay::dialogue::Node;
-using corundum::toolkit::widgets::copy_to_buffer;
+using corundum::toolkit::widgets::edit_multiline_text;
+using corundum::toolkit::widgets::edit_text;
 using corundum::toolkit::widgets::ScopedChild;
 using corundum::toolkit::widgets::ScopedId;
 using corundum::toolkit::widgets::ScopedStyleColor;
 
-std::string from_buf(const char *buf) {
-  return {buf};
-}
-
 constexpr auto k_warning_col = ImVec4{1.f, 0.6f, 0.f, 1.f};
-
-/** Seed a condition InputText buffer, honouring a pending failed edit. */
-void seed_cond_buf(const std::optional<corundum::gameplay::dialogue::CompiledExpr> &slot, char *buf, int buf_size,
-                   const CondEditState &edit, int owner) {
-  if (edit.active && edit.owner == owner)
-    copy_to_buffer(buf, static_cast<std::size_t>(buf_size), edit.text);
-  else if (slot)
-    copy_to_buffer(buf, static_cast<std::size_t>(buf_size), slot->source());
-  else
-    copy_to_buffer(buf, static_cast<std::size_t>(buf_size), "");
-}
 
 /** Render the compile-error line under a condition field when one is pending. */
 void render_cond_error(const CondEditState &edit, int owner) {
@@ -148,13 +135,14 @@ void render_quest_action_quick_add(EditorState &state, std::vector<std::string> 
   }
 }
 
-void render_quest_condition_quick_add(EditorState &state, char *cond_buf, int cond_buf_size) {
+/** The quest-condition quick-add row. Returns the condition it builds in the frame its + button is clicked. */
+std::optional<std::string> render_quest_condition_quick_add(EditorState &state) {
   if (!state.quests_loaded_)
-    return;
+    return std::nullopt;
 
   const std::vector<const char *> quest_ids = quest_id_list(state.quest_registry);
   if (quest_ids.empty())
-    return;
+    return std::nullopt;
 
   auto &q = state.inspector_bufs;
   ImGui::SeparatorText("Quick Add Condition");
@@ -179,11 +167,8 @@ void render_quest_condition_quick_add(EditorState &state, char *cond_buf, int co
 
   ImGui::SameLine();
   if (!ImGui::SmallButton("+##qac_add"))
-    return;
-  if (const auto condition = quick_condition_text(q, quest_id, quest)) {
-    copy_to_buffer(cond_buf, static_cast<std::size_t>(cond_buf_size), *condition);
-    state.dirty = true;
-  }
+    return std::nullopt;
+  return quick_condition_text(q, quest_id, quest);
 }
 
 void render_divert_quick_add(EditorState &state, std::vector<std::string> &actions) {
@@ -202,13 +187,13 @@ void render_divert_quick_add(EditorState &state, std::vector<std::string> &actio
   list_combo("##qad_graph", q.quick_graph_idx, graph_ids);
 
   ImGui::SameLine();
-  ImGui::InputText("Node", q.quick_divert_node_buf, sizeof(q.quick_divert_node_buf));
+  ImGui::InputText("Node", &q.quick_divert_node_text);
 
   ImGui::SameLine();
-  if (ImGui::SmallButton("goto##qad_goto") && q.quick_divert_node_buf[0] != '\0') {
-    actions.emplace_back(std::format("goto_graph('{}', '{}')", graph_ids[q.quick_graph_idx], q.quick_divert_node_buf));
+  if (ImGui::SmallButton("goto##qad_goto") && !q.quick_divert_node_text.empty()) {
+    actions.emplace_back(std::format("goto_graph('{}', '{}')", graph_ids[q.quick_graph_idx], q.quick_divert_node_text));
     state.record_edit();
-    q.quick_divert_node_buf[0] = '\0';
+    q.quick_divert_node_text.clear();
   }
 
   ImGui::SameLine();
@@ -225,13 +210,14 @@ void render_actions_editor(std::vector<std::string> &actions, EditorState &state
     ImGui::Bullet();
     ImGui::TextUnformatted(action.c_str());
   }
-  copy_to_buffer(state.inspector_bufs.action_buf, sizeof(state.inspector_bufs.action_buf), "");
-  ImGui::InputText("##act", state.inspector_bufs.action_buf, sizeof(state.inspector_bufs.action_buf));
+  auto &action_text = state.inspector_bufs.action_text;
+  action_text.clear();
+  ImGui::InputText("##act", &action_text);
   ImGui::SameLine();
-  if (ImGui::SmallButton("+##actadd") && state.inspector_bufs.action_buf[0] != '\0') {
-    actions.emplace_back(state.inspector_bufs.action_buf);
+  if (ImGui::SmallButton("+##actadd") && !action_text.empty()) {
+    actions.push_back(action_text);
     state.record_edit();
-    std::memset(state.inspector_bufs.action_buf, 0, sizeof(state.inspector_bufs.action_buf));
+    action_text.clear();
   }
 
   render_quest_action_quick_add(state, actions);
@@ -241,19 +227,16 @@ void render_actions_editor(std::vector<std::string> &actions, EditorState &state
 
 /** The Next Node field of a Talk or Event node; a change re-runs the graph layout. */
 void render_next_node_field(Node &node, EditorState &state) {
-  ImGui::InputText("Next Node", state.inspector_bufs.next_id_buf, sizeof(state.inspector_bufs.next_id_buf));
-  if (ImGui::IsItemDeactivatedAfterEdit()) {
-    node.next_id = from_buf(state.inspector_bufs.next_id_buf);
+  if (auto next_id = edit_text("Next Node", node.next_id)) {
+    node.next_id = std::move(*next_id);
     state.record_edit();
     recompute_layout(state.graph, state.layout, state.graph_width_);
   }
 }
 
 void render_talk_editor(Node &node, EditorState &state) {
-  ImGui::InputTextMultiline("Text", state.inspector_bufs.text_buf, sizeof(state.inspector_bufs.text_buf),
-                            {400.f, 80.f});
-  if (ImGui::IsItemDeactivatedAfterEdit()) {
-    node.text = from_buf(state.inspector_bufs.text_buf);
+  if (auto text = edit_multiline_text("Text", node.text, {400.f, 80.f})) {
+    node.text = std::move(*text);
     state.record_edit();
   }
   render_next_node_field(node, state);
@@ -270,54 +253,40 @@ void render_talk_editor(Node &node, EditorState &state) {
     }
     ++it;
   }
-  ImGui::InputText("##meta_key", state.inspector_bufs.meta_key_buf, sizeof(state.inspector_bufs.meta_key_buf));
+  auto &meta_key = state.inspector_bufs.meta_key_text;
+  auto &meta_value = state.inspector_bufs.meta_value_text;
+  ImGui::InputText("##meta_key", &meta_key);
   ImGui::SameLine();
-  ImGui::InputText("##meta_val", state.inspector_bufs.meta_val_buf, sizeof(state.inspector_bufs.meta_val_buf));
+  ImGui::InputText("##meta_val", &meta_value);
   ImGui::SameLine();
-  if (ImGui::SmallButton("+##meta") && state.inspector_bufs.meta_key_buf[0] != '\0') {
-    node.metadata[state.inspector_bufs.meta_key_buf] = state.inspector_bufs.meta_val_buf;
+  if (ImGui::SmallButton("+##meta") && !meta_key.empty()) {
+    node.metadata[meta_key] = meta_value;
     state.record_edit();
-    std::memset(state.inspector_bufs.meta_key_buf, 0, sizeof(state.inspector_bufs.meta_key_buf));
-    std::memset(state.inspector_bufs.meta_val_buf, 0, sizeof(state.inspector_bufs.meta_val_buf));
+    meta_key.clear();
+    meta_value.clear();
   }
 }
 
 /** One choice's label, the text the player sees, and its target node. */
 void render_choice_label_and_target(ChoiceEdge &ch, EditorState &state) {
-  std::array<char, 256> local_label{};
-  copy_to_buffer(local_label.data(), local_label.size(), ch.label);
-  ImGui::InputText("Label", local_label.data(), local_label.size());
-  if (ImGui::IsItemDeactivatedAfterEdit()) {
-    ch.label = from_buf(local_label.data());
-    state.record_edit();
-  }
-
-  std::array<char, 128> local_target{};
-  copy_to_buffer(local_target.data(), local_target.size(), ch.target_id);
-  ImGui::InputText("Target", local_target.data(), local_target.size());
-  if (ImGui::IsItemDeactivatedAfterEdit()) {
-    ch.target_id = from_buf(local_target.data());
-    state.record_edit();
-  }
+  edit_text_field("Label", ch.label, state);
+  edit_text_field("Target", ch.target_id, state);
 }
 
 /** One choice's condition field, its compile error, and the quest-condition quick-add. */
 void render_choice_condition(ChoiceEdge &ch, EditorState &state, int choice_index) {
-  std::array<char, 256> local_cond{};
   auto &cond_edit = state.inspector_bufs.choice_cond_edit;
-  seed_cond_buf(ch.condition, local_cond.data(), static_cast<int>(local_cond.size()), cond_edit, choice_index);
-  ImGui::InputText("Condition", local_cond.data(), local_cond.size());
-  if (ImGui::IsItemDeactivatedAfterEdit()) {
-    commit_condition(state, ch.condition, from_buf(local_cond.data()), cond_edit, choice_index);
-  }
+  const auto shown = shown_condition(ch.condition, cond_edit, choice_index);
+  if (const auto condition = edit_text("Condition", shown))
+    commit_condition(state, ch.condition, *condition, cond_edit, choice_index);
   render_cond_error(cond_edit, choice_index);
-  if (state.quests_loaded_) {
-    const std::string cond_before = from_buf(local_cond.data());
-    render_quest_condition_quick_add(state, local_cond.data(), static_cast<int>(local_cond.size()));
-    const std::string cond_after = from_buf(local_cond.data());
-    if (cond_after != cond_before)
-      commit_condition(state, ch.condition, cond_after, cond_edit, choice_index);
-  }
+
+  const auto quick_condition = render_quest_condition_quick_add(state);
+  if (!quick_condition)
+    return;
+  // The commit above may have replaced the text `shown` points into, so compare afresh.
+  if (*quick_condition != shown_condition(ch.condition, cond_edit, choice_index))
+    commit_condition(state, ch.condition, *quick_condition, cond_edit, choice_index);
 }
 
 /** One choice's sequence mode and minimum visit count, which decide when it is offered again. */
@@ -372,35 +341,24 @@ void render_event_editor(Node &node, EditorState &state) {
 
 /** The node's ID field. A rename to a new, non-empty id re-keys the graph's index and re-runs the layout. */
 void render_node_id_field(Node &node, EditorState &state) {
-  copy_to_buffer(state.inspector_bufs.id_buf, sizeof(state.inspector_bufs.id_buf), node.id);
   ImGui::TextUnformatted("ID:");
   ImGui::SameLine();
-  ImGui::InputText("##node_id", state.inspector_bufs.id_buf, sizeof(state.inspector_bufs.id_buf));
-  if (ImGui::IsItemDeactivatedAfterEdit()) {
-    const auto new_id = from_buf(state.inspector_bufs.id_buf);
-    if (!new_id.empty() && new_id != node.id) {
-      state.graph.id_to_index.erase(node.id);
-      node.id = new_id;
-      state.graph.id_to_index[node.id] = static_cast<std::size_t>(state.selected_node);
-      state.record_edit();
-      recompute_layout(state.graph, state.layout, state.graph_width_);
-    }
-  }
+  auto new_id = edit_text("##node_id", node.id);
+  if (!new_id || new_id->empty())
+    return;
+  state.graph.id_to_index.erase(node.id);
+  node.id = std::move(*new_id);
+  state.graph.id_to_index[node.id] = static_cast<std::size_t>(state.selected_node);
+  state.record_edit();
+  recompute_layout(state.graph, state.layout, state.graph_width_);
 }
 
 /** The fields for the node's type, below the ID and type lines. */
 void render_node_type_fields(Node &node, EditorState &state) {
   switch (node.type) {
-    case NodeType::Talk:
-      copy_to_buffer(state.inspector_bufs.text_buf, sizeof(state.inspector_bufs.text_buf), node.text);
-      copy_to_buffer(state.inspector_bufs.next_id_buf, sizeof(state.inspector_bufs.next_id_buf), node.next_id);
-      render_talk_editor(node, state);
-      break;
+    case NodeType::Talk: render_talk_editor(node, state); break;
     case NodeType::Choice: render_choice_editor(node, state); break;
-    case NodeType::Event:
-      copy_to_buffer(state.inspector_bufs.next_id_buf, sizeof(state.inspector_bufs.next_id_buf), node.next_id);
-      render_event_editor(node, state);
-      break;
+    case NodeType::Event: render_event_editor(node, state); break;
     case NodeType::End: ImGui::TextUnformatted("No editable properties."); break;
   }
 }

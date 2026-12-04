@@ -11,12 +11,14 @@
 #include <corundum/toolkit/editor/canvas_controller.hpp>
 #include <corundum/toolkit/editor/undo.hpp>
 #include <corundum/toolkit/widgets/file_browser.hpp>
+#include <corundum/toolkit/widgets/form.hpp>
 
 #include <cstddef>
-#include <cstring>
 #include <filesystem>
 #include <optional>
 #include <string>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 // Loom, the narrative editor: dialogue graphs, quests and items, one document at a time
@@ -57,16 +59,15 @@ struct CondEditState {
   std::string text;
 };
 
+/** The inspector's scratch input: text typed into add-fields before their button is pressed, and the quick-add
+ *  picks. None of it is part of the document.
+ */
 struct InspectorState {
-  char id_buf[128]{};
-  char text_buf[1024]{};
-  char next_id_buf[128]{};
-  char cond_buf[256]{};
-  char action_buf[256]{};
-  char label_buf[256]{};
-  char target_buf[128]{};
-  char meta_key_buf[128]{};
-  char meta_val_buf[256]{};
+  std::string action_text;
+
+  std::string meta_key_text;
+
+  std::string meta_value_text;
 
   int quick_quest_idx = 0;
   int quick_action_type = 0;
@@ -74,26 +75,13 @@ struct InspectorState {
   int quick_cond_type = 0;
   int quick_cond_stage_idx = 0;
   int quick_graph_idx = 0;
-  char quick_divert_node_buf[128]{};
+  std::string quick_divert_node_text;
 
   /** Choice-edge condition field in the inspector. */
   CondEditState choice_cond_edit;
 
   /** Objective done_condition field in the quest editor. */
   CondEditState objective_cond_edit;
-
-  void clear() {
-    std::memset(id_buf, 0, sizeof(id_buf));
-    std::memset(text_buf, 0, sizeof(text_buf));
-    std::memset(next_id_buf, 0, sizeof(next_id_buf));
-    std::memset(cond_buf, 0, sizeof(cond_buf));
-    std::memset(action_buf, 0, sizeof(action_buf));
-    std::memset(label_buf, 0, sizeof(label_buf));
-    std::memset(target_buf, 0, sizeof(target_buf));
-    std::memset(meta_key_buf, 0, sizeof(meta_key_buf));
-    std::memset(meta_val_buf, 0, sizeof(meta_val_buf));
-    std::memset(quick_divert_node_buf, 0, sizeof(quick_divert_node_buf));
-  }
 };
 
 struct DocSnapshot {
@@ -136,12 +124,9 @@ struct EditorState {
 
   bool add_node_open = false;
   int add_node_type = 0;
-  char add_node_id_buf[64] = {};
+  std::string add_node_id_text;
 
   std::vector<NodeLayout> layout;
-  char graph_speaker_buf_[256]{};
-  char graph_actor_id_buf_[128]{};
-  char graph_id_buf_[128]{};
   corundum::toolkit::editor::CanvasController canvas{k_min_scale, k_max_scale};
   corundum::gameplay::quest::Registry quest_registry;
   bool quests_loaded_ = false;
@@ -181,6 +166,26 @@ struct EditorState {
   /** Starts a new undo history at the document as it is now. Call after loading or creating a document. */
   void reset_undo_history() { undo_stack.reset(make_snapshot()); }
 };
+
+/** The text a condition field shows: the rejected edit still pending for `owner`, else the committed condition's
+ *  source, else nothing. The view points into `edit` or `slot`.
+ */
+inline std::string_view shown_condition(const std::optional<corundum::gameplay::dialogue::CompiledExpr> &slot,
+                                        const CondEditState &edit, int owner) {
+  if (edit.active && edit.owner == owner)
+    return edit.text;
+  if (slot)
+    return slot->source();
+  return {};
+}
+
+/** A one-line field for a document string: a commit replaces `value` and records one undo checkpoint. */
+inline void edit_text_field(const char *label, std::string &value, EditorState &state) {
+  if (auto edited = corundum::toolkit::widgets::edit_text(label, value)) {
+    value = std::move(*edited);
+    state.record_edit();
+  }
+}
 
 /** Commit a condition text edit into an optional CompiledExpr slot.
  *
