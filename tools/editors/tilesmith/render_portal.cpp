@@ -6,8 +6,8 @@
 #include "editor_state.hpp"
 #include "undo.hpp"
 #include <algorithm>
-#include <array>
 #include <corundum/core/math/isometric.hpp>
+#include <corundum/toolkit/widgets/form.hpp>
 #include <corundum/toolkit/widgets/imgui_packing.hpp>
 #include <corundum/toolkit/widgets/scoped.hpp>
 #include <corundum/world/portals/portal.hpp>
@@ -23,12 +23,10 @@ namespace tools::tilesmith {
 
 namespace {
 
+using corundum::toolkit::widgets::edit_text;
 using corundum::toolkit::widgets::packed_color;
 using corundum::toolkit::widgets::ScopedPopupModal;
 using corundum::toolkit::widgets::ScopedStyleColor;
-
-/** Capacity of the target-path field's ImGui buffer, including its null terminator. */
-constexpr int k_target_map_buffer_size = 256;
 
 /** Convert tile-grid coords (col, row) to canvas screen position.
  *  Delegates the iso projection to corundum::core::math::tile_to_world so this
@@ -59,17 +57,11 @@ void record_portal_edit(EditorState &state) {
 
 void edit_target_map(EditorState &state, corundum::world::Portal &portal) {
   constexpr float k_panel_width = 340.f;
-  std::array<char, k_target_map_buffer_size> buf{};
-  portal.target_map.copy(buf.data(), buf.size() - 1);
   ImGui::SetNextItemWidth(k_panel_width - 16.f);
-
-  if (ImGui::InputText("##target_map", buf.data(), k_target_map_buffer_size)) {
-    portal.target_map = buf.data();
-    state.dirty = true;
+  if (auto target_map = edit_text("##target_map", portal.target_map)) {
+    portal.target_map = std::move(*target_map);
+    record_portal_edit(state);
   }
-  // The text edits live, so record one checkpoint when the edit finishes rather than one per keystroke.
-  if (ImGui::IsItemDeactivatedAfterEdit())
-    push_undo_checkpoint(state);
   ImGui::SameLine();
   ImGui::TextUnformatted("target");
 }

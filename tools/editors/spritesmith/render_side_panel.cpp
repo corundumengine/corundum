@@ -10,6 +10,7 @@
 #include <corundum/sprites/atlas_clips.hpp>
 #include <corundum/sprites/sprite.hpp>
 #include <corundum/toolkit/widgets/fonts.hpp>
+#include <corundum/toolkit/widgets/form.hpp>
 #include <corundum/toolkit/widgets/list.hpp>
 #include <corundum/toolkit/widgets/scoped.hpp>
 #include <corundum/toolkit/widgets/text.hpp>
@@ -27,6 +28,7 @@ namespace tools::spritesmith {
 namespace {
 
 using namespace corundum::sprites;
+using corundum::toolkit::widgets::edit_text;
 using corundum::toolkit::widgets::index_from_row;
 using corundum::toolkit::widgets::row_from_index;
 using corundum::toolkit::widgets::ScopedChild;
@@ -41,13 +43,10 @@ constexpr ImVec4 k_panel_background{30.f / 255.f, 30.f / 255.f, 40.f / 255.f, 1.
 
 // Shared helpers
 
-void input_text_field(const char *label, std::string &value, EditorState &state, float width = 0.f) {
-  std::array<char, 512> buf{};
-  std::copy_n(value.c_str(), std::min(value.size(), buf.size() - 1), buf.data());
-  if (width > 0.f)
-    ImGui::SetNextItemWidth(width);
-  if (ImGui::InputText(label, buf.data(), buf.size())) {
-    value = buf.data();
+/** A one-line field for a sheet string: a committed edit replaces `value` and marks the sheet dirty. */
+void edit_text_field(const char *label, std::string &value, EditorState &state) {
+  if (auto edited = edit_text(label, value)) {
+    value = std::move(*edited);
     state.dirty = true;
   }
 }
@@ -140,16 +139,12 @@ void render_sheet_config(EditorState &state) {
     state.dirty = true;
   }
 
-  input_text_field("Sheet ID##sid", state.sheet_id, state);
-  input_text_field("Image Path##img", state.image_path, state);
+  edit_text_field("Sheet ID##sid", state.sheet_id, state);
+  edit_text_field("Image Path##img", state.image_path, state);
 
-  {
-    std::array<char, 512> pbuf{};
-    const std::string pstr = state.json_path.string();
-    std::copy_n(pstr.c_str(), std::min(pstr.size(), pbuf.size() - 1), pbuf.data());
-    if (ImGui::InputText("Save Path##sp", pbuf.data(), pbuf.size()))
-      state.json_path = pbuf.data();
-  }
+  // The save path is where the sheet goes, not part of it, so changing it doesn't mark the sheet dirty.
+  if (auto save_path = edit_text("Save Path##sp", state.json_path.string()))
+    state.json_path = std::move(*save_path);
 
   render_grid_config(state);
 }
@@ -300,13 +295,10 @@ void render_footprint_fields(SpriteDefinition &sp, EditorState &state) {
 
 void render_sprite_properties(SpriteDefinition &sp, EditorState &state) {
   ImGui::SeparatorText("Properties");
-  {
-    std::array<char, 512> name_buf{};
-    std::copy_n(sp.name.c_str(), std::min(sp.name.size(), name_buf.size() - 1), name_buf.data());
-    if (ImGui::InputText("Name##sn", name_buf.data(), name_buf.size()) && name_buf[0] != '\0') {
-      sp.name = name_buf.data();
-      state.dirty = true;
-    }
+  // An empty name is rejected: the field shows the old name again.
+  if (auto name = edit_text("Name##sn", sp.name); name && !name->empty()) {
+    sp.name = std::move(*name);
+    state.dirty = true;
   }
 
   // Grid cells the artwork covers — a slicing property of the sheet, not collision. A
@@ -404,7 +396,7 @@ void render_sprite_sheet_section(EditorState &state) {
     return;
 
   auto &clip = state.anim_clips[static_cast<std::size_t>(state.selected_clip)];
-  input_text_field("Clip Name##cn", clip.name, state);
+  edit_text_field("Clip Name##cn", clip.name, state);
 
   record_button(state.clip_recording, "● Record##cr2", "■ Stop##cr2");
   ImGui::SameLine();
@@ -498,13 +490,10 @@ void render_atlas_section(EditorState &state) {
 
   auto &clip = state.atlas_clips[static_cast<std::size_t>(state.selected_atlas_clip)];
 
-  {
-    std::array<char, 512> name_buf{};
-    std::copy_n(clip.name.c_str(), std::min(clip.name.size(), name_buf.size() - 1), name_buf.data());
-    if (ImGui::InputText("Clip Name##acn", name_buf.data(), name_buf.size()) && name_buf[0] != '\0') {
-      clip.name = name_buf.data();
-      record_atlas_edit(state);
-    }
+  // An empty name is rejected: the field shows the old name again.
+  if (auto name = edit_text("Clip Name##acn", clip.name); name && !name->empty()) {
+    clip.name = std::move(*name);
+    record_atlas_edit(state);
   }
 
   ImGui::SetNextItemWidth(80.f);

@@ -63,6 +63,9 @@ void handle_save(EditorState &state) {
   const ImGuiIO &io = ImGui::GetIO();
   if (!io.KeyCtrl || !ImGui::IsKeyPressed(ImGuiKey_S))
     return;
+  // A text field hands its edit over only when the edit finishes, so a save mid-edit would write the old text.
+  if (io.WantTextInput)
+    return;
   action_save(state);
 }
 
