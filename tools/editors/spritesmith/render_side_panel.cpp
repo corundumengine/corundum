@@ -51,6 +51,21 @@ void edit_text_field(const char *label, std::string &value, EditorState &state) 
   }
 }
 
+/** Default width of the panel's number fields. */
+constexpr float k_int_field_width_px = 80.f;
+
+/** A number field showing `value`. An edit commits on Enter, Tab, focus loss or a step-button click, and only then
+ *  is it raised to `min_value` and the sheet marked dirty.
+ */
+void edit_int_field(const char *label, int &value, int min_value, EditorState &state,
+                    float width_px = k_int_field_width_px) {
+  ImGui::SetNextItemWidth(width_px);
+  if (ImGui::InputInt(label, &value)) {
+    value = std::max(min_value, value);
+    state.dirty = true;
+  }
+}
+
 /** A green start button while `recording` is false and a red stop button while it is true; a click flips it. */
 void record_button(bool &recording, const char *start_label, const char *stop_label) {
   constexpr ImVec4 k_stop_color{0.65f, 0.1f, 0.1f, 1.f};
@@ -93,32 +108,20 @@ void render_atlas_sheet_config(const EditorState &state) {
   text_disabled(std::format("Save target: {}", sidecar.filename().string()));
 }
 
-/** The grid's frame size, offset and spacing, each clamped to its minimum. */
+/** The grid's frame size, offset and spacing. */
 void render_grid_config(EditorState &state) {
   ImGui::SeparatorText("Grid");
-  ImGui::SetNextItemWidth(80.f);
-  if (ImGui::InputInt("Frame W##fw", &state.frame_width))
-    state.frame_width = std::max(1, state.frame_width);
+  edit_int_field("Frame W##fw", state.frame_width, /*min_value=*/1, state);
   ImGui::SameLine();
-  ImGui::SetNextItemWidth(80.f);
-  if (ImGui::InputInt("Frame H##fh", &state.frame_height))
-    state.frame_height = std::max(1, state.frame_height);
+  edit_int_field("Frame H##fh", state.frame_height, /*min_value=*/1, state);
 
-  ImGui::SetNextItemWidth(80.f);
-  ImGui::InputInt("Offset X##ox", &state.offset_x);
-  state.offset_x = std::max(0, state.offset_x);
+  edit_int_field("Offset X##ox", state.offset_x, /*min_value=*/0, state);
   ImGui::SameLine();
-  ImGui::SetNextItemWidth(80.f);
-  ImGui::InputInt("Offset Y##oy", &state.offset_y);
-  state.offset_y = std::max(0, state.offset_y);
+  edit_int_field("Offset Y##oy", state.offset_y, /*min_value=*/0, state);
 
-  ImGui::SetNextItemWidth(80.f);
-  ImGui::InputInt("Spacing X##sx", &state.spacing_x);
-  state.spacing_x = std::max(0, state.spacing_x);
+  edit_int_field("Spacing X##sx", state.spacing_x, /*min_value=*/0, state);
   ImGui::SameLine();
-  ImGui::SetNextItemWidth(80.f);
-  ImGui::InputInt("Spacing Y##sy", &state.spacing_y);
-  state.spacing_y = std::max(0, state.spacing_y);
+  edit_int_field("Spacing Y##sy", state.spacing_y, /*min_value=*/0, state);
 
   if (state.image_pixel_w > 0)
     text_disabled(std::format("Image: {} x {} px", state.image_pixel_w, state.image_pixel_h));
@@ -304,13 +307,9 @@ void render_sprite_properties(SpriteDefinition &sp, EditorState &state) {
   // Grid cells the artwork covers — a slicing property of the sheet, not collision. A
   // creature drawn across two cells gets 2 here; the preview then shows those cells.
   ImGui::TextUnformatted("Frame cells:");
-  ImGui::SetNextItemWidth(70.f);
-  if (ImGui::InputInt("X##cs", &sp.col_span))
-    sp.col_span = std::max(1, sp.col_span);
+  edit_int_field("X##cs", sp.col_span, /*min_value=*/1, state, /*width_px=*/70.f);
   ImGui::SameLine();
-  ImGui::SetNextItemWidth(70.f);
-  if (ImGui::InputInt("Y##rs", &sp.row_span))
-    sp.row_span = std::max(1, sp.row_span);
+  edit_int_field("Y##rs", sp.row_span, /*min_value=*/1, state, /*width_px=*/70.f);
 
   if (ImGui::SliderFloat("Walk Offset##wo", &sp.walk_around_offset, 0.f, 1.f, "%.2f"))
     state.dirty = true;
@@ -377,18 +376,12 @@ void render_clip_list(EditorState &state) {
 
 void render_sprite_sheet_section(EditorState &state) {
   ImGui::SeparatorText("Grid Dimensions");
-  ImGui::SetNextItemWidth(80.f);
-  if (ImGui::InputInt("Columns##tc", &state.columns))
-    state.columns = std::max(0, state.columns);
+  edit_int_field("Columns##tc", state.columns, /*min_value=*/0, state);
   ImGui::SameLine();
-  ImGui::SetNextItemWidth(80.f);
-  if (ImGui::InputInt("Rows##tr", &state.rows))
-    state.rows = std::max(0, state.rows);
+  edit_int_field("Rows##tr", state.rows, /*min_value=*/0, state);
 
   ImGui::SeparatorText("Animation Clips");
-  ImGui::SetNextItemWidth(80.f);
-  ImGui::InputInt("FPS##fps", &state.anim_fps);
-  state.anim_fps = std::max(1, state.anim_fps);
+  edit_int_field("FPS##fps", state.anim_fps, /*min_value=*/1, state);
 
   render_clip_list(state);
 
