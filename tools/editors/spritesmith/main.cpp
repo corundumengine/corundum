@@ -24,6 +24,7 @@
 #include <exception>
 #include <filesystem>
 #include <imgui.h>
+#include <optional>
 #include <print>
 #include <string>
 #include <utility>
@@ -46,25 +47,24 @@ using tools::spritesmith::EditorState;
 
 namespace {
 
-void try_load_texture(corundum::toolkit::host::ToolHost &host, EditorState &state,
-                      corundum::platform::TextureInfo &texture, std::string &loaded_path) {
+/** Replaces `texture` with the image at `state.image_path`, and records that path in `attempted_path` whether or not
+ *  it loads, so the frame loop tries a path that fails once rather than every frame.
+ *  @post `texture` is empty (width 0) when the path is empty or the load fails, so nothing draws a destroyed texture.
+ */
+void reload_texture(corundum::toolkit::host::ToolHost &host, EditorState &state,
+                    corundum::platform::TextureInfo &texture, std::optional<std::string> &attempted_path) {
+  host.textures().destroy(texture.id);
+  texture = {};
+  attempted_path = state.image_path;
   if (state.image_path.empty())
     return;
-  if (!loaded_path.empty())
-    host.textures().destroy(texture.id);
-  auto result = host.textures().load(state.image_path);
-  if (!result) {
-    std::println(stderr, "[Spritesmith] Cannot load image: {}", result.error());
-    loaded_path.clear();
+
+  auto loaded_texture = host.textures().load(state.image_path);
+  if (!loaded_texture) {
+    std::println(stderr, "[Spritesmith] Cannot load image '{}': {}", state.image_path, loaded_texture.error());
     return;
   }
-  texture = *result;
-  if (texture.width == 0) {
-    std::println(stderr, "[Spritesmith] Cannot load image: {}", state.image_path);
-    loaded_path.clear();
-    return;
-  }
-  loaded_path = state.image_path;
+  texture = *loaded_texture;
   state.image_pixel_w = static_cast<int>(texture.width);
   state.image_pixel_h = static_cast<int>(texture.height);
 
@@ -76,9 +76,14 @@ void try_load_texture(corundum::toolkit::host::ToolHost &host, EditorState &stat
   }
 }
 
-void do_open(corundum::toolkit::host::ToolHost &host, EditorState &state, const std::filesystem::path &path) {
+/** Opens the sheet at `path`. On success `attempted_path` is reset, so the frame loop loads the new sheet's image even
+ *  when its path is one that failed before.
+ */
+void do_open(corundum::toolkit::host::ToolHost &host, EditorState &state, const std::filesystem::path &path,
+             std::optional<std::string> &attempted_path) {
   try {
     tools::spritesmith::load_sheet(state, path);
+    attempted_path.reset();
     state.dirty = false;
     host.set_title("Spritesmith :: " + path.filename().string());
   } catch (const std::exception &e) {
@@ -150,11 +155,12 @@ int main(int argc, char *argv[]) {
   corundum::platform::TextureInfo checkerboard = *checkerboard_result;
 
   corundum::platform::TextureInfo sprite_texture{};
-  std::string loaded_path;
+  // The image path last tried for the open sheet; std::nullopt until the sheet's first try.
+  std::optional<std::string> attempted_path;
   bool has_texture = false;
 
   if (!state.image_path.empty()) {
-    try_load_texture(*host, state, sprite_texture, loaded_path);
+    reload_texture(*host, state, sprite_texture, attempted_path);
     has_texture = sprite_texture.width > 0;
 
     if (has_texture) {
@@ -177,8 +183,8 @@ int main(int argc, char *argv[]) {
     const ImGuiIO &io = ImGui::GetIO();
 
     // Reload texture when the image path changes.
-    if (state.image_path != loaded_path) {
-      try_load_texture(*host, state, sprite_texture, loaded_path);
+    if (state.image_path != attempted_path) {
+      reload_texture(*host, state, sprite_texture, attempted_path);
       has_texture = sprite_texture.width > 0;
     }
 
@@ -209,7 +215,7 @@ int main(int argc, char *argv[]) {
         state.show_open_confirm = true;
         state.pending_open_path = *picked;
       } else {
-        do_open(*host, state, *picked);
+        do_open(*host, state, *picked, attempted_path);
       }
     }
     if (auto picked = corundum::toolkit::widgets::render_browser(state.save_browser)) {
@@ -227,7 +233,7 @@ int main(int argc, char *argv[]) {
     if (const ScopedPopupModal open_confirm{"Unsaved Changes##open"}) {
       ImGui::TextUnformatted("This sheet has unsaved changes. Open the new sheet anyway and discard them?");
       if (ImGui::Button("Discard & Open", ImVec2{160.f, 0.f})) {
-        do_open(*host, state, state.pending_open_path);
+        do_open(*host, state, state.pending_open_path, attempted_path);
         ImGui::CloseCurrentPopup();
       }
       ImGui::SameLine();
