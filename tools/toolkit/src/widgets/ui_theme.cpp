@@ -16,6 +16,30 @@ namespace corundum::toolkit::widgets {
 
 namespace {
 
+// The built-in chrome. The bundled editor_dark.json repeats these colours as hex, rounded to whole bytes.
+constexpr ChromeColors k_default_chrome{
+    .button =
+        {
+            .danger = ImVec4{0.65f, 0.1f, 0.1f, 1.f},
+            .glyph = ImVec4{50.f / 255.f, 50.f / 255.f, 70.f / 255.f, 1.f},
+            .go = ImVec4{0.1f, 0.45f, 0.1f, 1.f},
+            .populated = ImVec4{0.2f, 0.35f, 0.2f, 1.f},
+            .selected = ImVec4{0.25f, 0.55f, 0.85f, 1.f},
+        },
+    .panel =
+        {
+            .background = ImVec4{30.f / 255.f, 30.f / 255.f, 40.f / 255.f, 1.f},
+            .inset = ImVec4{22.f / 255.f, 22.f / 255.f, 32.f / 255.f, 1.f},
+        },
+    .row =
+        {
+            .active = ImVec4{60.f / 255.f, 80.f / 255.f, 120.f / 255.f, 1.f},
+            .inactive = ImVec4{40.f / 255.f, 40.f / 255.f, 55.f / 255.f, 1.f},
+        },
+    .separator = ImVec4{80.f / 255.f, 80.f / 255.f, 100.f / 255.f, 1.f},
+    .toast = ImVec4{180.f / 255.f, 40.f / 255.f, 40.f / 255.f, 220.f / 255.f},
+};
+
 ImVec4 hex_to_imvec4(const std::string &hex) {
   const std::string h = hex[0] == '#' ? hex.substr(1) : hex;
   const uint32_t value = std::stoul(h, nullptr, 16);
@@ -36,35 +60,79 @@ ImVec4 hex_to_imvec4(const std::string &hex) {
   return ImVec4{r, g, b, a};
 }
 
-/** Writes the theme file's style colours into ImGui and returns its text colours. */
+/** The colour at `key` in the JSON object `object`. */
+ImVec4 color_at(const nlohmann::json &object, const char *key) {
+  return hex_to_imvec4(object.at(key).get<std::string>());
+}
+
+/** Writes the theme file's `colors` object into ImGui's style. */
+void apply_style_colors(const nlohmann::json &colors) {
+  ImVec4 *c = ImGui::GetStyle().Colors;
+  c[ImGuiCol_Text] = color_at(colors, "text");
+  c[ImGuiCol_WindowBg] = color_at(colors, "window_bg");
+  c[ImGuiCol_PopupBg] = color_at(colors, "popup_bg");
+  c[ImGuiCol_Border] = color_at(colors, "border");
+  c[ImGuiCol_Button] = color_at(colors, "primary");
+  c[ImGuiCol_ButtonHovered] = color_at(colors, "primary_hover");
+  c[ImGuiCol_ButtonActive] = color_at(colors, "primary_active");
+  c[ImGuiCol_FrameBg] = color_at(colors, "frame_bg");
+  c[ImGuiCol_FrameBgHovered] = color_at(colors, "frame_bg_hovered");
+  c[ImGuiCol_FrameBgActive] = color_at(colors, "frame_bg_active");
+  c[ImGuiCol_Header] = color_at(colors, "header");
+  c[ImGuiCol_HeaderHovered] = color_at(colors, "header_hovered");
+  c[ImGuiCol_HeaderActive] = color_at(colors, "header_active");
+}
+
+/** The text roles from the theme file's `text` object; `normal` is the style's own text colour, `colors.text`. */
+TextColors read_text_colors(const nlohmann::json &theme_file) {
+  const nlohmann::json &colors = theme_file.at("colors");
+  const nlohmann::json &text = theme_file.at("text");
+  return TextColors{
+      .accent = color_at(text, "accent"),
+      .active = color_at(text, "active"),
+      .disabled = color_at(text, "disabled"),
+      .error = color_at(text, "error"),
+      .muted = color_at(text, "muted"),
+      .normal = color_at(colors, "text"),
+      .success = color_at(text, "success"),
+      .warning = color_at(text, "warning"),
+  };
+}
+
+ChromeColors read_chrome_colors(const nlohmann::json &chrome) {
+  const nlohmann::json &button = chrome.at("button");
+  const nlohmann::json &panel = chrome.at("panel");
+  const nlohmann::json &row = chrome.at("row");
+  return ChromeColors{
+      .button =
+          {
+              .danger = color_at(button, "danger"),
+              .glyph = color_at(button, "glyph"),
+              .go = color_at(button, "go"),
+              .populated = color_at(button, "populated"),
+              .selected = color_at(button, "selected"),
+          },
+      .panel =
+          {
+              .background = color_at(panel, "background"),
+              .inset = color_at(panel, "inset"),
+          },
+      .row =
+          {
+              .active = color_at(row, "active"),
+              .inactive = color_at(row, "inactive"),
+          },
+      .separator = color_at(chrome, "separator"),
+      .toast = color_at(chrome, "toast"),
+  };
+}
+
+/** Writes the theme file's style colours into ImGui and returns its theme colours. */
 ThemeColors apply_theme_json(const nlohmann::json &j) {
-  ImGuiStyle &style = ImGui::GetStyle();
-  ImVec4 *c = style.Colors;
-  const auto get = [&](const char *key) { return hex_to_imvec4(j["colors"].at(key)); };
-  c[ImGuiCol_Text] = get("text");
-  c[ImGuiCol_WindowBg] = get("window_bg");
-  c[ImGuiCol_PopupBg] = get("popup_bg");
-  c[ImGuiCol_Border] = get("border");
-  c[ImGuiCol_Button] = get("primary");
-  c[ImGuiCol_ButtonHovered] = get("primary_hover");
-  c[ImGuiCol_ButtonActive] = get("primary_active");
-  c[ImGuiCol_FrameBg] = get("frame_bg");
-  c[ImGuiCol_FrameBgHovered] = get("frame_bg_hovered");
-  c[ImGuiCol_FrameBgActive] = get("frame_bg_active");
-  c[ImGuiCol_Header] = get("header");
-  c[ImGuiCol_HeaderHovered] = get("header_hovered");
-  c[ImGuiCol_HeaderActive] = get("header_active");
-  const auto &t = j["text"];
-  const auto role_color = [&](const char *key) { return hex_to_imvec4(t.at(key)); };
+  apply_style_colors(j.at("colors"));
   return ThemeColors{
-      .text_accent = role_color("accent"),
-      .text_active = role_color("active"),
-      .text_disabled = role_color("disabled"),
-      .text_error = role_color("error"),
-      .text_muted = role_color("muted"),
-      .text_normal = role_color("normal"),
-      .text_success = role_color("success"),
-      .text_warning = role_color("warning"),
+      .chrome = read_chrome_colors(j.at("chrome")),
+      .text = read_text_colors(j),
   };
 }
 
@@ -84,20 +152,23 @@ ThemeColors apply_default_theme() {
   c[ImGuiCol_ButtonHovered] = ImVec4{0.36f, 0.69f, 1.0f, 1.0f};
   c[ImGuiCol_ButtonActive] = ImVec4{0.20f, 0.50f, 0.90f, 1.0f};
   return ThemeColors{
-      .text_accent = primary,
-      .text_active = primary,
-      .text_disabled = ImVec4{0.4f, 0.4f, 0.4f, 1.0f},
-      .text_error = ImVec4{0.90f, 0.30f, 0.30f, 1.0f},
-      .text_muted = ImVec4{0.5f, 0.52f, 0.55f, 1.0f},
-      .text_normal = text,
-      .text_success = ImVec4{0.30f, 0.80f, 0.45f, 1.0f},
-      .text_warning = ImVec4{0.95f, 0.65f, 0.20f, 1.0f},
+      .chrome = k_default_chrome,
+      .text =
+          {
+              .accent = primary,
+              .active = primary,
+              .disabled = ImVec4{0.4f, 0.4f, 0.4f, 1.0f},
+              .error = ImVec4{0.90f, 0.30f, 0.30f, 1.0f},
+              .muted = ImVec4{0.5f, 0.52f, 0.55f, 1.0f},
+              .normal = text,
+              .success = ImVec4{0.30f, 0.80f, 0.45f, 1.0f},
+              .warning = ImVec4{0.95f, 0.65f, 0.20f, 1.0f},
+          },
   };
 }
 
-// TODO(load-theme-throws): a missing key throws json::out_of_range from .at() (a missing "colors"
-// or "text" object is worse: const operator[] on a missing key is undefined), and a malformed hex
-// value throws from std::stoul. Each should become std::unexpected naming the key.
+// TODO(load-theme-throws): a missing key or object throws json::out_of_range from .at(), and a
+// malformed hex value throws from std::stoul. Each should become std::unexpected naming the key.
 std::expected<ThemeColors, std::string> load_theme(const std::string &path) {
   auto j = core::read_json(core::DirectoryContentSource{}, path);
   if (!j)
@@ -108,16 +179,16 @@ std::expected<ThemeColors, std::string> load_theme(const std::string &path) {
 
 ImVec4 text_color(const ThemeColors &theme, TextRole role) {
   switch (role) {
-    case TextRole::Accent: return theme.text_accent;
-    case TextRole::Active: return theme.text_active;
-    case TextRole::Disabled: return theme.text_disabled;
-    case TextRole::Error: return theme.text_error;
-    case TextRole::Muted: return theme.text_muted;
-    case TextRole::Normal: return theme.text_normal;
-    case TextRole::Success: return theme.text_success;
-    case TextRole::Warning: return theme.text_warning;
+    case TextRole::Accent: return theme.text.accent;
+    case TextRole::Active: return theme.text.active;
+    case TextRole::Disabled: return theme.text.disabled;
+    case TextRole::Error: return theme.text.error;
+    case TextRole::Muted: return theme.text.muted;
+    case TextRole::Normal: return theme.text.normal;
+    case TextRole::Success: return theme.text.success;
+    case TextRole::Warning: return theme.text.warning;
   }
-  return theme.text_normal;
+  return theme.text.normal;
 }
 
 void text_role(const ThemeColors &theme, TextRole role, std::string_view text) {
