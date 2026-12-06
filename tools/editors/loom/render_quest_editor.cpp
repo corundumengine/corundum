@@ -8,12 +8,17 @@
 
 #include <corundum/gameplay/quest/quest.hpp>
 #include <corundum/toolkit/widgets/form.hpp>
+#include <corundum/toolkit/widgets/list.hpp>
 #include <corundum/toolkit/widgets/scoped.hpp>
 #include <corundum/toolkit/widgets/splitter.hpp>
 #include <corundum/toolkit/widgets/text.hpp>
 
+#include <algorithm>
+#include <cstddef>
 #include <format>
 #include <imgui.h>
+#include <iterator>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -32,6 +37,7 @@ using corundum::toolkit::widgets::edit_text;
 using corundum::toolkit::widgets::ScopedChild;
 using corundum::toolkit::widgets::ScopedId;
 using corundum::toolkit::widgets::ScopedStyleColor;
+using corundum::toolkit::widgets::select_from_list;
 using corundum::toolkit::widgets::SplitterTarget;
 using corundum::toolkit::widgets::text_disabled;
 using corundum::toolkit::widgets::vertical_splitter;
@@ -181,16 +187,26 @@ void render_objectives(Stage &stage, EditorState &state) {
   }
 }
 
+/** The row of the first stage called `name`, or std::nullopt when no stage has that name. */
+[[nodiscard]] std::optional<std::size_t> find_stage_row(const std::vector<Stage> &stages, std::string_view name) {
+  const auto found = std::ranges::find(stages, name, &Stage::name);
+  if (found == stages.end())
+    return std::nullopt;
+  // `found` lies in [begin, end), so the distance is non-negative.
+  return static_cast<std::size_t>(std::ranges::distance(stages.begin(), found));
+}
+
 /** A combo that points one "advances to" entry at a stage of the quest. */
 void render_advance_target_combo(std::string &target, EditorState &state) {
   if (!ImGui::BeginCombo("##at_stage", target.c_str()))
     return;
-  for (const auto &stage : state.quest_doc_.stages) {
-    const bool is_current = (stage.name == target);
-    if (ImGui::Selectable(stage.name.c_str(), is_current) && !is_current) {
-      target = stage.name;
-      state.record_edit();
-    }
+  const auto &stages = state.quest_doc_.stages;
+  const auto stage_label = [&stages](std::size_t row) -> std::string_view { return stages[row].name; };
+  const std::optional<std::size_t> current_row = find_stage_row(stages, target);
+  if (const auto clicked_row = select_from_list(stages.size(), stage_label, current_row);
+      clicked_row && stages[*clicked_row].name != target) {
+    target = stages[*clicked_row].name;
+    state.record_edit();
   }
   ImGui::EndCombo();
 }
