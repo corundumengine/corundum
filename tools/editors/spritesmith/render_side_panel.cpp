@@ -10,6 +10,7 @@
 #include <corundum/sprites/atlas_clips.hpp>
 #include <corundum/sprites/sprite.hpp>
 #include <corundum/toolkit/widgets/fonts.hpp>
+#include <corundum/toolkit/widgets/list.hpp>
 #include <corundum/toolkit/widgets/scoped.hpp>
 #include <corundum/toolkit/widgets/text.hpp>
 #include <corundum/toolkit/widgets/ui_theme.hpp>
@@ -17,6 +18,7 @@
 #include <format>
 #include <imgui.h>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -25,11 +27,13 @@ namespace tools::spritesmith {
 namespace {
 
 using namespace corundum::sprites;
+using corundum::toolkit::widgets::index_from_row;
+using corundum::toolkit::widgets::row_from_index;
 using corundum::toolkit::widgets::ScopedChild;
 using corundum::toolkit::widgets::ScopedDisabled;
 using corundum::toolkit::widgets::ScopedFixedWindow;
-using corundum::toolkit::widgets::ScopedId;
 using corundum::toolkit::widgets::ScopedStyleColor;
+using corundum::toolkit::widgets::select_from_list;
 using corundum::toolkit::widgets::show_tooltip;
 using corundum::toolkit::widgets::text_disabled;
 
@@ -246,16 +250,16 @@ void render_sprite_list(EditorState &state) {
   {
     const float list_h = 110.f;
     const ScopedChild sprite_rows{"##sprlist", {0.f, list_h}, ImGuiChildFlags_Borders};
-    for (int i = 0; std::cmp_less(i, state.sprites.size()); ++i) {
-      const ScopedId row_id{i};
-      const bool sel = state.selected_sprite == i;
-      const char *display = state.sprites[i].name.empty() ? "(unnamed)" : state.sprites[i].name.c_str();
-      if (ImGui::Selectable(display, sel)) {
-        state.selected_sprite = i;
-        state.anim_recording = false;
-      }
-      if (sel)
-        ImGui::SetItemDefaultFocus();
+    const auto sprite_label = [&sprites = state.sprites](std::size_t row) -> std::string_view {
+      const std::string &name = sprites[row].name;
+      if (name.empty())
+        return "(unnamed)";
+      return name;
+    };
+    if (const auto clicked_row =
+            select_from_list(state.sprites.size(), sprite_label, row_from_index(state.selected_sprite))) {
+      state.selected_sprite = index_from_row(*clicked_row);
+      state.anim_recording = false;
     }
   }
 
@@ -353,14 +357,13 @@ void render_clip_list(EditorState &state) {
   {
     const float list_h = 90.f;
     const ScopedChild clip_rows{"##cliplist", {0.f, list_h}, ImGuiChildFlags_Borders};
-    for (int i = 0; std::cmp_less(i, state.anim_clips.size()); ++i) {
-      const bool sel = state.selected_clip == i;
-      if (ImGui::Selectable(state.anim_clips[i].name.c_str(), sel)) {
-        state.selected_clip = i;
-        state.clip_recording = false;
-      }
-      if (sel)
-        ImGui::SetItemDefaultFocus();
+    const auto clip_label = [&clips = state.anim_clips](std::size_t row) -> std::string_view {
+      return clips[row].name;
+    };
+    if (const auto clicked_row =
+            select_from_list(state.anim_clips.size(), clip_label, row_from_index(state.selected_clip))) {
+      state.selected_clip = index_from_row(*clicked_row);
+      state.clip_recording = false;
     }
   }
 
@@ -444,14 +447,12 @@ void atlas_frame_list(EditorState &state) {
 void render_atlas_sprite_list(EditorState &state) {
   const float list_h = 110.f;
   const ScopedChild sprite_rows{"##atlas_sprlist", {0.f, list_h}, ImGuiChildFlags_Borders};
-  for (int i = 0; std::cmp_less(i, state.atlas_sprites.size()); ++i) {
-    const ScopedId row_id{i};
-    const bool sel = state.selected_atlas_sprite == i;
-    if (ImGui::Selectable(state.atlas_sprites[static_cast<std::size_t>(i)].name.c_str(), sel))
-      state.selected_atlas_sprite = i;
-    if (sel)
-      ImGui::SetItemDefaultFocus();
-  }
+  const auto sprite_label = [&sprites = state.atlas_sprites](std::size_t row) -> std::string_view {
+    return sprites[row].name;
+  };
+  if (const auto clicked_row =
+          select_from_list(state.atlas_sprites.size(), sprite_label, row_from_index(state.selected_atlas_sprite)))
+    state.selected_atlas_sprite = index_from_row(*clicked_row);
 }
 
 /** The atlas clip list with its Add and Remove buttons. */
@@ -459,14 +460,13 @@ void render_atlas_clip_list(EditorState &state) {
   {
     const float list_h = 90.f;
     const ScopedChild clip_rows{"##atlas_cliplist", {0.f, list_h}, ImGuiChildFlags_Borders};
-    for (int i = 0; std::cmp_less(i, state.atlas_clips.size()); ++i) {
-      const bool sel = state.selected_atlas_clip == i;
-      if (ImGui::Selectable(state.atlas_clips[static_cast<std::size_t>(i)].name.c_str(), sel)) {
-        state.selected_atlas_clip = i;
-        state.atlas_clip_recording = false;
-      }
-      if (sel)
-        ImGui::SetItemDefaultFocus();
+    const auto clip_label = [&clips = state.atlas_clips](std::size_t row) -> std::string_view {
+      return clips[row].name;
+    };
+    if (const auto clicked_row =
+            select_from_list(state.atlas_clips.size(), clip_label, row_from_index(state.selected_atlas_clip))) {
+      state.selected_atlas_clip = index_from_row(*clicked_row);
+      state.atlas_clip_recording = false;
     }
   }
 

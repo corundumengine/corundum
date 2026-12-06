@@ -3,10 +3,13 @@
 
 #include "render_item_editor.hpp"
 #include "editor_state.hpp"
+#include "panel_limits.hpp"
 
 #include <corundum/gameplay/item/item.hpp>
 #include <corundum/toolkit/widgets/form.hpp>
+#include <corundum/toolkit/widgets/list.hpp>
 #include <corundum/toolkit/widgets/scoped.hpp>
+#include <corundum/toolkit/widgets/splitter.hpp>
 #include <corundum/toolkit/widgets/text.hpp>
 
 #include <algorithm>
@@ -14,6 +17,7 @@
 #include <format>
 #include <imgui.h>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -29,9 +33,14 @@ using corundum::gameplay::item::to_string;
 using corundum::gameplay::item::WeaponData;
 using corundum::toolkit::widgets::edit_multiline_text;
 using corundum::toolkit::widgets::edit_text;
+using corundum::toolkit::widgets::index_from_row;
+using corundum::toolkit::widgets::row_from_index;
 using corundum::toolkit::widgets::ScopedChild;
 using corundum::toolkit::widgets::ScopedStyleColor;
+using corundum::toolkit::widgets::select_from_list;
+using corundum::toolkit::widgets::SplitterTarget;
 using corundum::toolkit::widgets::text_disabled;
+using corundum::toolkit::widgets::vertical_splitter;
 
 constexpr auto k_warning_col = ImVec4{1.f, 0.6f, 0.f, 1.f};
 
@@ -73,14 +82,15 @@ bool has_selected_item(const EditorState &state) {
 /** One selectable row per item, labelled with its id. */
 void render_item_rows(EditorState &state) {
   const ScopedChild item_rows{"##item_items", {0.f, ImGui::GetContentRegionAvail().y - 40.f}};
-  for (int i = 0; std::cmp_less(i, state.item_doc_.size()); ++i) {
-    const auto &item = state.item_doc_[i];
-    const bool is_selected = (i == state.selected_item_);
-
-    const std::string label = item.id.empty() ? "(unnamed)" : item.id;
-    if (ImGui::Selectable(label.c_str(), is_selected, ImGuiSelectableFlags_AllowDoubleClick))
-      state.selected_item_ = i;
-  }
+  const auto item_label = [&items = state.item_doc_](std::size_t row) -> std::string_view {
+    const std::string &id = items[row].id;
+    if (id.empty())
+      return "(unnamed)";
+    return id;
+  };
+  if (const auto clicked_row =
+          select_from_list(state.item_doc_.size(), item_label, row_from_index(state.selected_item_)))
+    state.selected_item_ = index_from_row(*clicked_row);
 }
 
 /** The left panel: the item list, and buttons to add an item and delete the selected one. */
@@ -207,11 +217,9 @@ void render_item_editor(EditorState &state) {
   const float panel_height = ImGui::GetContentRegionAvail().y;
   render_item_list_panel(state, panel_height);
 
-  // TODO(dead-splitter): shows a resize cursor but never resizes the item list.
   ImGui::SameLine();
-  ImGui::InvisibleButton("##splitter_item", {4.f, ImGui::GetContentRegionAvail().y});
-  if (ImGui::IsItemHovered())
-    ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
+  state.node_list_width_ =
+      vertical_splitter("##splitter_item", state.node_list_width_, SplitterTarget::LeftPanel, k_node_list_width_limits);
 
   ImGui::SameLine();
   render_item_editor_panel(state, panel_height);

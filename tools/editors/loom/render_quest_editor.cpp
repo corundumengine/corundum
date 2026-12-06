@@ -3,11 +3,13 @@
 
 #include "render_quest_editor.hpp"
 #include "editor_state.hpp"
+#include "panel_limits.hpp"
 #include "render_keys_panel.hpp"
 
 #include <corundum/gameplay/quest/quest.hpp>
 #include <corundum/toolkit/widgets/form.hpp>
 #include <corundum/toolkit/widgets/scoped.hpp>
+#include <corundum/toolkit/widgets/splitter.hpp>
 #include <corundum/toolkit/widgets/text.hpp>
 
 #include <format>
@@ -30,7 +32,9 @@ using corundum::toolkit::widgets::edit_text;
 using corundum::toolkit::widgets::ScopedChild;
 using corundum::toolkit::widgets::ScopedId;
 using corundum::toolkit::widgets::ScopedStyleColor;
+using corundum::toolkit::widgets::SplitterTarget;
 using corundum::toolkit::widgets::text_disabled;
+using corundum::toolkit::widgets::vertical_splitter;
 
 constexpr auto k_warning_col = ImVec4{1.f, 0.6f, 0.f, 1.f};
 
@@ -44,6 +48,7 @@ bool has_selected_stage(const EditorState &state) {
 void render_stage_rows(EditorState &state) {
   const ScopedChild stage_rows{"##stage_items", {0.f, ImGui::GetContentRegionAvail().y - 40.f}};
   for (int i = 0; std::cmp_less(i, state.quest_doc_.stages.size()); ++i) {
+    const ScopedId row_id{i};
     const auto &stage = state.quest_doc_.stages[i];
     const bool is_selected = (i == state.selected_stage_);
 
@@ -267,11 +272,9 @@ void render_quest_editor(EditorState &state) {
   const float panel_height = ImGui::GetContentRegionAvail().y;
   render_stage_list_panel(state, panel_height);
 
-  // TODO(dead-splitter): shows a resize cursor but never resizes the stage list.
   ImGui::SameLine();
-  ImGui::InvisibleButton("##splitter_quest", {4.f, ImGui::GetContentRegionAvail().y});
-  if (ImGui::IsItemHovered())
-    ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
+  state.node_list_width_ = vertical_splitter("##splitter_quest", state.node_list_width_, SplitterTarget::LeftPanel,
+                                             k_node_list_width_limits);
 
   ImGui::SameLine();
   render_quest_editor_panel(state, panel_height);

@@ -5,6 +5,7 @@
 #include "editor_state.hpp"
 #include "file_io.hpp"
 #include "layout.hpp"
+#include "panel_limits.hpp"
 #include "render_graph.hpp"
 #include "render_inspector.hpp"
 #include "render_item_editor.hpp"
@@ -14,7 +15,6 @@
 #include "validate_quest_refs.hpp"
 #include <corundum/gameplay/item/item.hpp>
 
-#include <algorithm>
 #include <corundum/core/content_source.hpp>
 #include <corundum/gameplay/dialogue/dialogue.hpp>
 #include <corundum/toolkit/editor/shortcuts.hpp>
@@ -24,6 +24,7 @@
 #include <corundum/toolkit/widgets/fonts.hpp>
 #include <corundum/toolkit/widgets/imgui_packing.hpp>
 #include <corundum/toolkit/widgets/scoped.hpp>
+#include <corundum/toolkit/widgets/splitter.hpp>
 #include <corundum/toolkit/widgets/ui_theme.hpp>
 #include <cstdio>
 #include <cstring>
@@ -45,7 +46,10 @@ using corundum::toolkit::widgets::ScopedFixedWindow;
 using corundum::toolkit::widgets::ScopedMenu;
 using corundum::toolkit::widgets::ScopedPopupModal;
 using corundum::toolkit::widgets::ScopedWindowMenuBar;
+using corundum::toolkit::widgets::SplitterLimits;
+using corundum::toolkit::widgets::SplitterTarget;
 using corundum::toolkit::widgets::ThemeColors;
+using corundum::toolkit::widgets::vertical_splitter;
 using tools::loom::action_open;
 using tools::loom::action_save;
 using tools::loom::action_save_as;
@@ -54,9 +58,12 @@ using tools::loom::DocumentKind;
 using tools::loom::EditorState;
 using tools::loom::k_default_window_h;
 using tools::loom::k_default_window_w;
+using tools::loom::k_node_list_width_limits;
 using tools::loom::ToastState;
 
 namespace {
+
+constexpr SplitterLimits k_inspector_width_limits{.max_px = 800.f, .min_px = 200.f};
 
 void new_dialogue(EditorState &state) {
   state.doc_type_ = DocumentKind::Dialogue;
@@ -247,30 +254,23 @@ void render_validation_modal(EditorState &state, ToolHost &host) {
   }
 }
 
-/** A draggable vertical bar that resizes `width_px` from horizontal mouse drag, clamped to the two bounds. */
-void render_width_splitter(const char *id, float &width_px, float min_width_px, float max_width_px) {
-  ImGui::SameLine();
-  ImGui::InvisibleButton(id, {4.f, ImGui::GetContentRegionAvail().y});
-  if (ImGui::IsItemActive())
-    width_px = std::clamp(width_px + ImGui::GetIO().MouseDelta.x, min_width_px, max_width_px);
-  if (ImGui::IsItemHovered())
-    ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
-}
-
 /** Node list, graph and inspector side by side, with a splitter after the node list and before the inspector. */
 void render_dialogue_layout(EditorState &state) {
   const ImVec2 root_avail = ImGui::GetContentRegionAvail();
   state.graph_width_ = root_avail.x - state.node_list_width_ - (state.inspector_open ? state.inspector_width_ : 0.f);
 
   render_node_list(state);
-  render_width_splitter("##splitter_nl", state.node_list_width_, 160.f, 500.f);
+  ImGui::SameLine();
+  state.node_list_width_ =
+      vertical_splitter("##splitter_nl", state.node_list_width_, SplitterTarget::LeftPanel, k_node_list_width_limits);
   render_graph(state);
 
   if (!state.inspector_open)
     return;
 
-  // TODO(backwards-splitter): dragging right widens the inspector, so the bar moves against the mouse.
-  render_width_splitter("##splitter_right", state.inspector_width_, 200.f, 800.f);
+  ImGui::SameLine();
+  state.inspector_width_ = vertical_splitter("##splitter_right", state.inspector_width_, SplitterTarget::RightPanel,
+                                             k_inspector_width_limits);
   ImGui::SameLine();
   render_inspector(state, state.inspector_width_);
 }

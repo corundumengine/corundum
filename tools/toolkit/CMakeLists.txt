@@ -23,7 +23,9 @@ add_library(corundum_toolkit STATIC
     src/widgets/file_browser.cpp
     src/widgets/file_browser_state.cpp
     src/widgets/form.cpp
+    src/widgets/list.cpp
     src/widgets/scoped.cpp
+    src/widgets/splitter.cpp
     src/widgets/text.cpp
 )
 
