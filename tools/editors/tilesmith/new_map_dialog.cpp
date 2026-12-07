@@ -8,6 +8,7 @@
 #include <expected>
 #include <filesystem>
 #include <imgui.h>
+#include <misc/cpp/imgui_stdlib.h>
 #include <nlohmann/json.hpp>
 #include <nlohmann/json_fwd.hpp>
 #include <string>
@@ -30,6 +31,11 @@ constexpr ImVec4 k_error_text_color{1.f, 0.35f, 0.35f, 1.f};
   });
 }
 
+/** The tilemap file written for `id`, under data/tilemaps. */
+[[nodiscard]] std::filesystem::path tilemap_destination(const std::string &id) {
+  return std::filesystem::path{"data/tilemaps"} / (id + ".json");
+}
+
 /** Returns a non-empty error string if validation fails, empty string on success. */
 [[nodiscard]] std::string validate(const NewMapDialogState &dlg) {
   if (!is_valid_id(dlg.id))
@@ -38,13 +44,13 @@ constexpr ImVec4 k_error_text_color{1.f, 0.35f, 0.35f, 1.f};
     return "Width and Height must both be greater than zero.";
   if (dlg.iso_diamond_w <= 0 || dlg.iso_diamond_h <= 0)
     return "Tile footprint width and height must both be greater than zero.";
-  if (dlg.layer_name[0] == '\0')
+  if (dlg.layer_name.empty())
     return "Layer name must not be empty.";
-  if (dlg.tileset_source[0] == '\0')
+  if (dlg.tileset_source.empty())
     return "Tileset source path must not be empty.";
   if (!std::filesystem::exists(dlg.tileset_source))
     return std::string{"Tileset not found: "} + dlg.tileset_source;
-  const auto dest = std::filesystem::path{"data/tilemaps"} / (std::string{dlg.id} + ".json");
+  const std::filesystem::path dest = tilemap_destination(dlg.id);
   if (std::filesystem::exists(dest))
     return std::string{"A tilemap already exists at: "} + dest.string();
   return {};
@@ -54,7 +60,7 @@ constexpr ImVec4 k_error_text_color{1.f, 0.35f, 0.35f, 1.f};
 void render_map_fields(NewMapDialogState &dlg) {
   ImGui::TextUnformatted("Map ID (used as filename, e.g. \"dungeon_01\"):");
   ImGui::SetNextItemWidth(320.f);
-  ImGui::InputText("##id", dlg.id, sizeof(dlg.id));
+  ImGui::InputText("##id", &dlg.id);
 
   ImGui::Spacing();
   ImGui::TextUnformatted("Dimensions (tiles):");
@@ -75,7 +81,7 @@ void render_map_fields(NewMapDialogState &dlg) {
   ImGui::Spacing();
   ImGui::TextUnformatted("Initial layer name:");
   ImGui::SetNextItemWidth(320.f);
-  ImGui::InputText("##layer", dlg.layer_name, sizeof(dlg.layer_name));
+  ImGui::InputText("##layer", &dlg.layer_name);
 
   ImGui::Spacing();
   ImGui::TextUnformatted("Tileset source (relative to project root):");
@@ -84,7 +90,7 @@ void render_map_fields(NewMapDialogState &dlg) {
     ImGui::TextUnformatted("  e.g. data/sprite_sheets/objects/terrain.json");
   }
   ImGui::SetNextItemWidth(480.f);
-  ImGui::InputText("##source", dlg.tileset_source, sizeof(dlg.tileset_source));
+  ImGui::InputText("##source", &dlg.tileset_source);
 }
 
 /** Create validates the fields and closes the dialog as confirmed when they pass; Cancel closes it as cancelled. */
@@ -130,7 +136,7 @@ void render_new_map_dialog(NewMapDialogState &dlg) {
 }
 
 std::expected<std::filesystem::path, std::string> write_new_tilemap_json(const NewMapDialogState &dlg) {
-  std::filesystem::path dest = std::filesystem::path{"data/tilemaps"} / (std::string{dlg.id} + ".json");
+  std::filesystem::path dest = tilemap_destination(dlg.id);
 
   nlohmann::json j;
   j["id"] = dlg.id;

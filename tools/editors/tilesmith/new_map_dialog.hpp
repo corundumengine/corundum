@@ -14,7 +14,7 @@ namespace tools::tilesmith {
  *  each frame and read when the user clicks "Create".
  */
 struct NewMapDialogState {
-  char id[128] = {};
+  std::string id{};
   int width = 60;
   int height = 45;
 
@@ -23,8 +23,8 @@ struct NewMapDialogState {
 
   /** Tile footprint height in pixels. */
   int iso_diamond_h = 64;
-  char layer_name[64] = "ground";
-  char tileset_source[512] = {};
+  std::string layer_name{"ground"};
+  std::string tileset_source{};
   std::string error_msg;
   bool confirmed = false;
   bool cancelled = false;
