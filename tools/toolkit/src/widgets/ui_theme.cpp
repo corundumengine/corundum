@@ -129,13 +129,20 @@ ChromeColors read_chrome_colors(const nlohmann::json &chrome) {
   };
 }
 
+/** Makes ImGui's own disabled text (`text_disabled`, menu shortcut labels) match the theme's `Disabled` role. */
+void apply_disabled_text_color(ImVec4 disabled) {
+  ImGui::GetStyle().Colors[ImGuiCol_TextDisabled] = disabled;
+}
+
 /** Writes the theme file's style colours into ImGui and returns its theme colours. */
 ThemeColors apply_theme_json(const nlohmann::json &j) {
   apply_style_colors(j.at("colors"));
-  return ThemeColors{
+  const ThemeColors theme{
       .chrome = read_chrome_colors(j.at("chrome")),
       .text = read_text_colors(j),
   };
+  apply_disabled_text_color(theme.text.disabled);
+  return theme;
 }
 
 } // namespace
@@ -153,7 +160,7 @@ ThemeColors apply_default_theme() {
   c[ImGuiCol_Button] = primary;
   c[ImGuiCol_ButtonHovered] = ImVec4{0.36f, 0.69f, 1.0f, 1.0f};
   c[ImGuiCol_ButtonActive] = ImVec4{0.20f, 0.50f, 0.90f, 1.0f};
-  return ThemeColors{
+  const ThemeColors theme{
       .chrome = k_default_chrome,
       .text =
           {
@@ -167,6 +174,8 @@ ThemeColors apply_default_theme() {
               .warning = ImVec4{0.95f, 0.65f, 0.20f, 1.0f},
           },
   };
+  apply_disabled_text_color(theme.text.disabled);
+  return theme;
 }
 
 // TODO(theme-hex-message): a malformed hex value is reported with std::stoul's own message, which
