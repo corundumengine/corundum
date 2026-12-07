@@ -4,6 +4,7 @@
 #pragma once
 #include "editor_state.hpp"
 #include <corundum/toolkit/editor/canvas_controller.hpp>
+#include <corundum/toolkit/widgets/ui_theme.hpp>
 
 namespace tools::tilesmith {
 
@@ -18,8 +19,10 @@ using corundum::toolkit::editor::MouseState;
  *
  *  @param state    Editor state to modify.
  *  @param mouse    Mouse button state to update.
+ *  @param theme    Colour of the validation report's heading.
  *  @param running  Set to false to exit the application.
  */
-void handle_input(EditorState &state, MouseState &mouse, bool &running);
+void handle_input(EditorState &state, MouseState &mouse, const corundum::toolkit::widgets::ThemeColors &theme,
+                  bool &running);
 
 } // namespace tools::tilesmith

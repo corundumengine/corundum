@@ -11,6 +11,7 @@
 #include <corundum/toolkit/host/tool_host.hpp>
 #include <corundum/toolkit/widgets/file_browser.hpp>
 #include <corundum/toolkit/widgets/scoped.hpp>
+#include <corundum/toolkit/widgets/ui_theme.hpp>
 #include <cstdio>
 #include <exception>
 #include <filesystem>
@@ -26,7 +27,9 @@ namespace {
 using corundum::toolkit::widgets::ScopedMainMenuBar;
 using corundum::toolkit::widgets::ScopedMenu;
 using corundum::toolkit::widgets::ScopedPopupModal;
-using corundum::toolkit::widgets::ScopedStyleColor;
+using corundum::toolkit::widgets::text_role;
+using corundum::toolkit::widgets::TextRole;
+using corundum::toolkit::widgets::ThemeColors;
 
 void do_open(corundum::toolkit::host::ToolHost &host, EditorState &state, TilemapTextureStore &texture_store,
              std::vector<TilesetView> &tileset_views, const std::filesystem::path &path) {
@@ -161,7 +164,7 @@ void render_exit_confirm_popup(EditorState &state, bool &running) {
 }
 
 /** Reports the last failed open, save or new-map load. */
-void render_io_error_popup(EditorState &state) {
+void render_io_error_popup(EditorState &state, const ThemeColors &theme) {
   if (state.show_io_error_popup) {
     ImGui::OpenPopup("Error");
     state.show_io_error_popup = false;
@@ -169,10 +172,7 @@ void render_io_error_popup(EditorState &state) {
   const ScopedPopupModal io_error{"Error"};
   if (!io_error)
     return;
-  {
-    const ScopedStyleColor error_text{ImGuiCol_Text, ImVec4{1.f, .4f, .4f, 1.f}};
-    ImGui::TextUnformatted(state.last_io_error.c_str());
-  }
+  text_role(theme, TextRole::Error, state.last_io_error);
   if (ImGui::Button("OK", ImVec2{100.f, 0.f}))
     ImGui::CloseCurrentPopup();
 }
@@ -205,7 +205,8 @@ void create_confirmed_map(corundum::toolkit::host::ToolHost &host, EditorState &
 
 /** Opens the New Map dialog when one was requested, then draws it and acts on Create or Cancel. */
 void update_new_map_dialog(corundum::toolkit::host::ToolHost &host, EditorState &state,
-                           TilemapTextureStore &texture_store, std::vector<TilesetView> &tileset_views) {
+                           TilemapTextureStore &texture_store, std::vector<TilesetView> &tileset_views,
+                           const ThemeColors &theme) {
   if (state.new_map_requested) {
     ImGui::OpenPopup("New Tilemap");
     state.show_new_map_dialog = true;
@@ -213,7 +214,7 @@ void update_new_map_dialog(corundum::toolkit::host::ToolHost &host, EditorState 
   }
   if (!state.show_new_map_dialog)
     return;
-  render_new_map_dialog(state.new_map_dlg);
+  render_new_map_dialog(state.new_map_dlg, theme);
   if (state.new_map_dlg.cancelled)
     state.show_new_map_dialog = false;
   if (state.new_map_dlg.confirmed)
@@ -232,7 +233,7 @@ void open_new_map_dialog(EditorState &state) {
 }
 
 void render_menu_bar(corundum::toolkit::host::ToolHost &host, EditorState &state, TilemapTextureStore &texture_store,
-                     std::vector<TilesetView> &tileset_views, bool &running) {
+                     std::vector<TilesetView> &tileset_views, const ThemeColors &theme, bool &running) {
   if (const ScopedMainMenuBar menu_bar{}) {
     render_file_menu(state, running);
     render_edit_menu(state);
@@ -241,8 +242,8 @@ void render_menu_bar(corundum::toolkit::host::ToolHost &host, EditorState &state
   render_file_browsers(host, state, texture_store, tileset_views);
   render_open_confirm_popup(host, state, texture_store, tileset_views);
   render_exit_confirm_popup(state, running);
-  render_io_error_popup(state);
-  update_new_map_dialog(host, state, texture_store, tileset_views);
+  render_io_error_popup(state, theme);
+  update_new_map_dialog(host, state, texture_store, tileset_views, theme);
 }
 
 } // namespace tools::tilesmith

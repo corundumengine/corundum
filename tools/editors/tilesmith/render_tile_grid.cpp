@@ -15,6 +15,7 @@
 #include <corundum/toolkit/widgets/imgui_packing.hpp>
 #include <corundum/toolkit/widgets/scoped.hpp>
 #include <corundum/toolkit/widgets/text.hpp>
+#include <corundum/toolkit/widgets/ui_theme.hpp>
 #include <corundum/world/tilemap/loader.hpp>
 #include <corundum/world/tilemap/tilemap.hpp>
 #include <cstddef>
@@ -41,16 +42,13 @@ using corundum::toolkit::widgets::ScopedPopupModal;
 using corundum::toolkit::widgets::ScreenRect;
 using corundum::toolkit::widgets::show_tooltip;
 using corundum::toolkit::widgets::text_disabled;
+using corundum::toolkit::widgets::ThemeColors;
 using corundum::toolkit::widgets::TitleBar;
 using corundum::world::tilemap::k_empty_tile;
 using corundum::world::tilemap::TileId;
 using corundum::world::tilemap::TilemapTileset;
 
 constexpr int k_pivot_panel_h = 80;
-
-constexpr ImVec4 k_palette_background{30.f / 255.f, 30.f / 255.f, 40.f / 255.f, 1.f};
-
-constexpr ImVec4 k_pivot_panel_background{22.f / 255.f, 22.f / 255.f, 32.f / 255.f, 1.f};
 
 /** A full-width band of the right-hand palette column: `height` pixels tall, starting at `top_y`. */
 ScreenRect palette_band_rect(int top_y, int height) {
@@ -226,12 +224,13 @@ int measure_tab_h() {
  *  opens the add dialog.
  *  @return The indices of the tabs the user closed this frame.
  */
-std::vector<int> render_tileset_tabs(EditorState &state, const std::vector<TilesetView> &tileset_views,
-                                     const PaletteBands &bands, SheetDialogs &dialogs) {
+std::vector<int> render_tileset_tabs(EditorState &state, const ThemeColors &theme,
+                                     const std::vector<TilesetView> &tileset_views, const PaletteBands &bands,
+                                     SheetDialogs &dialogs) {
   const ScopedFixedWindow tabs_window{
       "Sprite Sheets",
       palette_band_rect(k_menu_h + bands.layer_strip_h, bands.tab_h),
-      {.background = k_palette_background, .title_bar = TitleBar::Shown},
+      {.background = theme.chrome.panel.background, .title_bar = TitleBar::Shown},
       imgui_flags({ImGuiWindowFlags_NoScrollbar, ImGuiWindowFlags_NoBringToFrontOnFocus})};
 
   std::vector<int> closed;
@@ -387,15 +386,15 @@ void draw_checkerboard(int grid_h) {
   }
 }
 
-void render_tile_images(const EditorState &state, const TilesetView &view, const std::vector<PaletteCell> &cells,
-                        const PaletteBands &bands) {
+void render_tile_images(const EditorState &state, const ThemeColors &theme, const TilesetView &view,
+                        const std::vector<PaletteCell> &cells, const PaletteBands &bands) {
   const auto &ts = *view.tileset;
   const auto tex_w = static_cast<float>(view.tex_w);
   const auto tex_h = static_cast<float>(view.tex_h);
 
   const ScopedFixedWindow tile_grid_window{"##tilegrid",
                                            palette_band_rect(bands.grid_top_y(), bands.grid_h()),
-                                           {.background = k_palette_background},
+                                           {.background = theme.chrome.panel.background},
                                            imgui_flags({
                                                ImGuiWindowFlags_NoScrollbar,
                                                ImGuiWindowFlags_NoMouseInputs,
@@ -440,19 +439,20 @@ void draw_selection_highlight(const EditorState &state, const PaletteCell &cell,
  *  tileset-wide default to edit. With no tile selected the sliders show the default pivot and
  *  change nothing.
  */
-void render_pivot_panel(EditorState &state, TilemapTileset &active_ts, std::optional<std::size_t> selected) {
+void render_pivot_panel(EditorState &state, const ThemeColors &theme, TilemapTileset &active_ts,
+                        std::optional<std::size_t> selected) {
   float pivot_x = selected ? active_ts.info.tile_pivot_x[*selected] : 0.5f;
   float pivot_y = selected ? active_ts.info.tile_pivot_y[*selected] : 0.f;
 
   const ScopedFixedWindow pivot_panel{
       "##pivotpanel",
       palette_band_rect(k_menu_h + CANVAS_H - k_pivot_panel_h, k_pivot_panel_h),
-      {.background = k_pivot_panel_background, .padding_px = {6.f, 0.f}},
+      {.background = theme.chrome.panel.inset, .padding_px = {6.f, 0.f}},
       imgui_flags({ImGuiWindowFlags_NoScrollbar, ImGuiWindowFlags_NoBringToFrontOnFocus})};
 
   const ImVec2 panel_top_left = ImGui::GetWindowPos();
   ImGui::GetWindowDrawList()->AddLine(panel_top_left, {panel_top_left.x + PALETTE_W, panel_top_left.y},
-                                      packed_color(80, 80, 100, 255), 1.f);
+                                      ImGui::ColorConvertFloat4ToU32(theme.chrome.separator), 1.f);
   ImGui::SetCursorPosY(8.f);
   text_disabled("Origin");
   ImGui::SameLine(60.f);
@@ -477,7 +477,7 @@ void render_pivot_panel(EditorState &state, TilemapTileset &active_ts, std::opti
 } // namespace
 
 void render_tile_grid(corundum::toolkit::host::ToolHost &host, EditorState &state, TilemapTextureStore &texture_store,
-                      std::vector<TilesetView> &tileset_views) {
+                      std::vector<TilesetView> &tileset_views, const ThemeColors &theme) {
   // TODO(editor-state): the dialogs outlive the frame, so they belong in EditorState rather than in
   // a function-static.
   static SheetDialogs dialogs;
@@ -486,7 +486,7 @@ void render_tile_grid(corundum::toolkit::host::ToolHost &host, EditorState &stat
   const PaletteBands bands{.layer_strip_h = LAYER_TITLE_H + (n_layers * LAYER_ROW_H), .tab_h = measure_tab_h()};
   state.palette_tabbar_h = bands.tab_h;
 
-  const std::vector<int> closed_tabs = render_tileset_tabs(state, tileset_views, bands, dialogs);
+  const std::vector<int> closed_tabs = render_tileset_tabs(state, theme, tileset_views, bands, dialogs);
   // TODO(suspect): closing two tabs in one frame removes neither, though an earlier comment said
   // the first one would be handled.
   if (closed_tabs.size() == 1)
@@ -508,13 +508,13 @@ void render_tile_grid(corundum::toolkit::host::ToolHost &host, EditorState &stat
   // tile — a packed tileset can mix wildly different native sizes, so there's no single "target"
   // tile size that would display everything else at a readable scale.
   const std::vector<PaletteCell> cells = compute_palette_layout(*view.tileset, PALETTE_W, state.palette_tile_scale);
-  render_tile_images(state, view, cells, bands);
+  render_tile_images(state, theme, view, cells, bands);
 
   const std::optional<std::size_t> selected = selected_local_id(state, *view.tileset);
   if (selected)
     draw_selection_highlight(state, cells[*selected], bands);
 
-  render_pivot_panel(state, state.map.tilesets[palette_idx], selected);
+  render_pivot_panel(state, theme, state.map.tilesets[palette_idx], selected);
 }
 
 } // namespace tools::tilesmith

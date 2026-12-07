@@ -10,6 +10,7 @@
 #include <corundum/toolkit/widgets/form.hpp>
 #include <corundum/toolkit/widgets/imgui_packing.hpp>
 #include <corundum/toolkit/widgets/scoped.hpp>
+#include <corundum/toolkit/widgets/text.hpp>
 #include <corundum/world/portals/portal.hpp>
 #include <cstddef>
 #include <cstdlib>
@@ -26,7 +27,7 @@ namespace {
 using corundum::toolkit::widgets::edit_text;
 using corundum::toolkit::widgets::packed_color;
 using corundum::toolkit::widgets::ScopedPopupModal;
-using corundum::toolkit::widgets::ScopedStyleColor;
+using corundum::toolkit::widgets::text_disabled;
 
 /** Convert tile-grid coords (col, row) to canvas screen position.
  *  Delegates the iso projection to corundum::core::math::tile_to_world so this
@@ -103,8 +104,7 @@ void render_portal_summary(const EditorState &state, const corundum::world::Port
   const std::string summary = std::format(
       "rect: col {}  row {}  w {}  h {}  [portal {}/{}]", static_cast<int>(portal.col), static_cast<int>(portal.row),
       static_cast<int>(portal.w), static_cast<int>(portal.h), state.selected_portal + 1, state.portals.size());
-  const ScopedStyleColor dim_text{ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled)};
-  ImGui::TextUnformatted(summary.c_str());
+  text_disabled(summary);
 }
 
 /** Remove portal deletes the selected portal; both buttons close the popup. */

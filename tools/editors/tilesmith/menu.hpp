@@ -6,6 +6,7 @@
 #include "tilemap_rendering.hpp"
 #include "tileset_view.hpp"
 #include <corundum/toolkit/host/tool_host.hpp>
+#include <corundum/toolkit/widgets/ui_theme.hpp>
 #include <vector>
 
 namespace tools::tilesmith {
@@ -19,10 +20,12 @@ namespace tools::tilesmith {
  *  @param state Editor state — owns all per-session state (file browsers, dialog state, etc).
  *  @param texture_store GPU texture storage, rebuilt by File > Open / File > New Map.
  *  @param tileset_views Tileset view data, rebuilt by File > Open / File > New Map.
+ *  @param theme Colour of the Error popup's message and the New Map dialog's error line.
  *  @param running Set to false to trigger application exit (File > Exit, Save & Exit, etc).
  */
 void render_menu_bar(corundum::toolkit::host::ToolHost &host, EditorState &state, TilemapTextureStore &texture_store,
-                     std::vector<TilesetView> &tileset_views, bool &running);
+                     std::vector<TilesetView> &tileset_views, const corundum::toolkit::widgets::ThemeColors &theme,
+                     bool &running);
 
 /** Request the unsaved-changes exit confirmation popup.
  *

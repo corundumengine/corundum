@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #pragma once
+#include <corundum/toolkit/widgets/ui_theme.hpp>
 #include <expected>
 #include <filesystem>
 #include <string>
@@ -34,11 +35,12 @@ struct NewMapDialogState {
  *
  *  Must be called every frame while the dialog is active. The caller is responsible for calling
  *  ImGui::OpenPopup("New Tilemap") once, the frame the dialog becomes active — see menu.cpp's
- *  open_new_map_dialog(). Sets dlg.confirmed or dlg.cancelled when the user acts.
+ *  update_new_map_dialog(). Sets dlg.confirmed or dlg.cancelled when the user acts.
  *
- *  @param [in,out] dlg Dialog state updated each frame.
+ *  @param dlg Dialog state, updated each frame.
+ *  @param theme Colour of the validation error line.
  */
-void render_new_map_dialog(NewMapDialogState &dlg);
+void render_new_map_dialog(NewMapDialogState &dlg, const corundum::toolkit::widgets::ThemeColors &theme);
 
 /** Write a minimal tilemap JSON to data/tilemaps/<dlg.id>.json.
  *

@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <corundum/core/json_io.hpp>
 #include <corundum/toolkit/widgets/scoped.hpp>
+#include <corundum/toolkit/widgets/text.hpp>
+#include <corundum/toolkit/widgets/ui_theme.hpp>
 #include <expected>
 #include <filesystem>
 #include <imgui.h>
@@ -19,9 +21,10 @@ namespace tools::tilesmith {
 namespace {
 
 using corundum::toolkit::widgets::ScopedPopupModal;
-using corundum::toolkit::widgets::ScopedStyleColor;
-
-constexpr ImVec4 k_error_text_color{1.f, 0.35f, 0.35f, 1.f};
+using corundum::toolkit::widgets::text_disabled;
+using corundum::toolkit::widgets::text_role;
+using corundum::toolkit::widgets::TextRole;
+using corundum::toolkit::widgets::ThemeColors;
 
 [[nodiscard]] bool is_valid_id(std::string_view id) noexcept {
   if (id.empty())
@@ -85,10 +88,7 @@ void render_map_fields(NewMapDialogState &dlg) {
 
   ImGui::Spacing();
   ImGui::TextUnformatted("Tileset source (relative to project root):");
-  {
-    const ScopedStyleColor example_path{ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled)};
-    ImGui::TextUnformatted("  e.g. data/sprite_sheets/objects/terrain.json");
-  }
+  text_disabled("  e.g. data/sprite_sheets/objects/terrain.json");
   ImGui::SetNextItemWidth(480.f);
   ImGui::InputText("##source", &dlg.tileset_source);
 }
@@ -114,7 +114,7 @@ void render_create_buttons(NewMapDialogState &dlg) {
 
 } // namespace
 
-void render_new_map_dialog(NewMapDialogState &dlg) {
+void render_new_map_dialog(NewMapDialogState &dlg, const ThemeColors &theme) {
   // Center the modal in the window.
   const ImVec2 center = ImGui::GetMainViewport()->GetCenter();
   ImGui::SetNextWindowPos(center, ImGuiCond_Always, {0.5f, 0.5f});
@@ -127,8 +127,7 @@ void render_new_map_dialog(NewMapDialogState &dlg) {
   ImGui::Spacing();
 
   if (!dlg.error_msg.empty()) {
-    const ScopedStyleColor error_text{ImGuiCol_Text, k_error_text_color};
-    ImGui::TextUnformatted(dlg.error_msg.c_str());
+    text_role(theme, TextRole::Error, dlg.error_msg);
     ImGui::Spacing();
   }
 

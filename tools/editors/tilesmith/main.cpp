@@ -41,7 +41,6 @@ using corundum::toolkit::widgets::apply_default_theme;
 using corundum::toolkit::widgets::imgui_flags;
 using corundum::toolkit::widgets::load_theme;
 using corundum::toolkit::widgets::load_tool_fonts;
-using corundum::toolkit::widgets::packed_color;
 using corundum::toolkit::widgets::ScopedFixedWindow;
 using corundum::toolkit::widgets::ThemeColors;
 using tools::tilesmith::CanvasContext;
@@ -249,7 +248,8 @@ void draw_panel_window(const FrameContext &frame) {
       })};
   ImDrawList *dl = ImGui::GetWindowDrawList();
   const ImVec2 sep = ImGui::GetCursorScreenPos();
-  dl->AddRectFilled(sep, {sep.x + 1.f, sep.y + tools::tilesmith::CANVAS_H}, packed_color(80, 80, 100, 255));
+  dl->AddRectFilled(sep, {sep.x + 1.f, sep.y + tools::tilesmith::CANVAS_H},
+                    ImGui::ColorConvertFloat4ToU32(frame.theme->chrome.separator));
 
   tools::tilesmith::render_layer_strip(*frame.state, *frame.theme);
 }
@@ -268,14 +268,15 @@ void run_frame(FrameContext &frame) {
 
   frame.elapsed_time += ImGui::GetIO().DeltaTime;
 
-  tools::tilesmith::render_menu_bar(*frame.host, *frame.state, *frame.texture_store, *frame.tileset_views,
+  tools::tilesmith::render_menu_bar(*frame.host, *frame.state, *frame.texture_store, *frame.tileset_views, *frame.theme,
                                     frame.running);
   draw_canvas_window(frame);
   draw_panel_window(frame);
-  tools::tilesmith::render_tile_grid(*frame.host, *frame.state, *frame.texture_store, *frame.tileset_views);
+  tools::tilesmith::render_tile_grid(*frame.host, *frame.state, *frame.texture_store, *frame.tileset_views,
+                                     *frame.theme);
   tools::tilesmith::render_status_bar(*frame.state, *frame.theme);
   tools::tilesmith::render_portal_panel(*frame.state);
-  tools::tilesmith::handle_input(*frame.state, *frame.mouse, frame.running);
+  tools::tilesmith::handle_input(*frame.state, *frame.mouse, *frame.theme, frame.running);
 }
 
 } // namespace

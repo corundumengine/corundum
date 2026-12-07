@@ -18,6 +18,7 @@
 #include <cmath>
 #include <corundum/toolkit/widgets/scoped.hpp>
 #include <corundum/toolkit/widgets/text_buffer.hpp>
+#include <corundum/toolkit/widgets/ui_theme.hpp>
 #include <corundum/world/portals/portal.hpp>
 #include <corundum/world/tilemap/tilemap.hpp>
 #include <cstddef>
@@ -37,6 +38,9 @@ namespace {
 
 using corundum::toolkit::widgets::ScopedDisabled;
 using corundum::toolkit::widgets::ScopedPopupModal;
+using corundum::toolkit::widgets::text_role;
+using corundum::toolkit::widgets::TextRole;
+using corundum::toolkit::widgets::ThemeColors;
 
 /** Convenience overload: fills in the EditorState-derived parameters that are
  *  always the same (canvas at k_menu_h origin, CANVAS_W/H, camera/scale from state).
@@ -841,7 +845,7 @@ void show_rename_layer_popup(EditorState &state) {
 }
 
 /** The save-time validation report, which still lets the author save anyway. */
-void show_validation_popup(EditorState &state) {
+void show_validation_popup(EditorState &state, const ThemeColors &theme) {
   if (state.show_validation_popup) {
     ImGui::OpenPopup("Validation Errors");
     state.show_validation_popup = false;
@@ -850,8 +854,7 @@ void show_validation_popup(EditorState &state) {
   const ScopedPopupModal validation_report{"Validation Errors"};
   if (!validation_report)
     return;
-  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg): ImGui's printf-style API is varargs.
-  ImGui::TextColored(ImVec4{1.f, .6f, 0.f, 1.f}, "%zu problem(s) found in this map:", state.validation_errors.size());
+  text_role(theme, TextRole::Warning, std::format("{} problem(s) found in this map:", state.validation_errors.size()));
   ImGui::Spacing();
   for (const auto &msg : state.validation_errors) {
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg): ImGui's printf-style API is varargs.
@@ -891,16 +894,16 @@ void show_fill_blocked_notice() {
 }
 
 /** The layer add/rename, validation and fill popups. */
-void handle_input_popups(EditorState &state) {
+void handle_input_popups(EditorState &state, const ThemeColors &theme) {
   show_add_layer_popup(state);
   show_rename_layer_popup(state);
-  show_validation_popup(state);
+  show_validation_popup(state, theme);
   show_fill_blocked_notice();
 }
 
 } // namespace
 
-void handle_input(EditorState &state, MouseState &mouse, bool &running) {
+void handle_input(EditorState &state, MouseState &mouse, const ThemeColors &theme, bool &running) {
   const ImGuiIO &io = ImGui::GetIO();
   const Pointer pointer = read_pointer();
 
@@ -917,7 +920,7 @@ void handle_input(EditorState &state, MouseState &mouse, bool &running) {
   update_hovered_cell(state, pointer);
   update_active_drag(state, mouse, pointer);
   handle_palette_wheel(state, io, pointer.over_panel);
-  handle_input_popups(state);
+  handle_input_popups(state, theme);
 }
 
 } // namespace tools::tilesmith
