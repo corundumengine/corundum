@@ -98,9 +98,9 @@ struct ThemeColors {
 [[nodiscard]] ThemeColors apply_default_theme();
 
 /** Reads the theme JSON at `path`, applies its colours over ImGui's dark style and returns its theme colours.
- *  @return The theme colours, or an error naming the file when it can't be read or parsed.
- *  @note A missing colour key or a malformed hex value throws instead of returning an error; a TODO in
- *  ui_theme.cpp tracks the fix.
+ *  @return The theme colours, or an error naming the file when it can't be read or parsed, a key is missing or a
+ *  colour is malformed.
+ *  @note After an error, ImGui's style is unchanged.
  */
 [[nodiscard]] std::expected<ThemeColors, std::string> load_theme(const std::string &path);
 

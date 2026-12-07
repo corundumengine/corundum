@@ -5,7 +5,9 @@
 #include <corundum/core/json_io.hpp>
 #include <corundum/toolkit/widgets/ui_theme.hpp>
 #include <cstdint>
+#include <exception>
 #include <expected>
+#include <format>
 #include <imgui.h>
 #include <nlohmann/json.hpp>
 #include <nlohmann/json_fwd.hpp>
@@ -167,14 +169,23 @@ ThemeColors apply_default_theme() {
   };
 }
 
-// TODO(load-theme-throws): a missing key or object throws json::out_of_range from .at(), and a
-// malformed hex value throws from std::stoul. Each should become std::unexpected naming the key.
+// TODO(theme-hex-message): a malformed hex value is reported with std::stoul's own message, which
+// doesn't name the key.
 std::expected<ThemeColors, std::string> load_theme(const std::string &path) {
   auto j = core::read_json(core::DirectoryContentSource{}, path);
   if (!j)
     return std::unexpected(std::string("Cannot open theme: ") + j.error());
+  // apply_theme_json is the only step that throws; restore the style on failure so a bad file can't
+  // leave it half-applied.
+  const ImGuiStyle previous_style = ImGui::GetStyle();
   ImGui::StyleColorsDark();
-  return apply_theme_json(*j);
+  try {
+    return apply_theme_json(*j);
+  } catch (const std::exception &e) {
+    // nlohmann::json::exception for a missing key or a non-string colour; std::logic_error from std::stoul.
+    ImGui::GetStyle() = previous_style;
+    return std::unexpected(std::format("Cannot read theme {}: {}", path, e.what()));
+  }
 }
 
 ImVec4 text_color(const ThemeColors &theme, TextRole role) {
