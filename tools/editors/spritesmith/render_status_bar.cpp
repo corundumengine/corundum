@@ -30,7 +30,7 @@ namespace {
 /** The status line's tail: recording outranks unsaved changes, and a saved sheet shows nothing. */
 [[nodiscard]] std::string_view session_marker(const EditorState &state) {
   if (is_recording(state))
-    return "  [● RECORDING]";
+    return "  [RECORDING]";
   if (state.dirty)
     return "  *";
   return "";

@@ -233,7 +233,7 @@ void render_anim_section(SpriteDefinition &sp, EditorState &state, const ThemeCo
   ImGui::Spacing();
 
   std::vector<FrameCoord> &frames = sp.anim_frames[static_cast<std::size_t>(state.selected_anim)];
-  record_button(state.anim_recording, "● Record##ar", "■ Stop##ar", theme);
+  record_button(state.anim_recording, "Record##ar", "Stop##ar", theme);
   ImGui::SameLine();
   if (ImGui::Button("Clear##ac")) {
     frames.clear();
@@ -393,7 +393,7 @@ void render_sprite_sheet_section(EditorState &state, const ThemeColors &theme) {
   auto &clip = state.anim_clips[static_cast<std::size_t>(state.selected_clip)];
   edit_text_field("Clip Name##cn", clip.name, state);
 
-  record_button(state.clip_recording, "● Record##cr2", "■ Stop##cr2", theme);
+  record_button(state.clip_recording, "Record##cr2", "Stop##cr2", theme);
   ImGui::SameLine();
   if (ImGui::Button("Clear##cc")) {
     clip.frames.clear();
@@ -495,7 +495,7 @@ void render_atlas_section(EditorState &state, const ThemeColors &theme) {
     record_atlas_edit(state);
   }
 
-  record_button(state.atlas_clip_recording, "● Record##acr2", "■ Stop##acr2", theme);
+  record_button(state.atlas_clip_recording, "Record##acr2", "Stop##acr2", theme);
   ImGui::SameLine();
   if (ImGui::Button("Clear##acc")) {
     clip.frames.clear();
