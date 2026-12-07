@@ -111,8 +111,6 @@ void new_item(EditorState &state) {
   state.reset_undo_history();
 }
 
-constexpr ImVec4 k_toast_background{180.f / 255.f, 40.f / 255.f, 40.f / 255.f, 220.f / 255.f};
-
 constexpr float k_toast_height = 36.f;
 
 void render_new_menu(EditorState &state, ToolHost &host) {
@@ -255,7 +253,7 @@ void render_validation_modal(EditorState &state, ToolHost &host) {
 }
 
 /** Node list, graph and inspector side by side, with a splitter after the node list and before the inspector. */
-void render_dialogue_layout(EditorState &state) {
+void render_dialogue_layout(EditorState &state, const ThemeColors &theme) {
   const ImVec2 root_avail = ImGui::GetContentRegionAvail();
   state.graph_width_ = root_avail.x - state.node_list_width_ - (state.inspector_open ? state.inspector_width_ : 0.f);
 
@@ -272,19 +270,19 @@ void render_dialogue_layout(EditorState &state) {
   state.inspector_width_ = vertical_splitter("##splitter_right", state.inspector_width_, SplitterTarget::RightPanel,
                                              k_inspector_width_limits);
   ImGui::SameLine();
-  render_inspector(state, state.inspector_width_);
+  render_inspector(state, theme, state.inspector_width_);
 }
 
-void render_document(EditorState &state) {
+void render_document(EditorState &state, const ThemeColors &theme) {
   switch (state.doc_type_) {
-    case DocumentKind::Dialogue: render_dialogue_layout(state); break;
-    case DocumentKind::Quest: render_quest_editor(state); break;
-    case DocumentKind::Item: render_item_editor(state); break;
+    case DocumentKind::Dialogue: render_dialogue_layout(state, theme); break;
+    case DocumentKind::Quest: render_quest_editor(state, theme); break;
+    case DocumentKind::Item: render_item_editor(state, theme); break;
   }
 }
 
 /** The full-screen backdrop that holds the menu bar, the file browsers, the modals and the open document. */
-void render_root_window(EditorState &state, ToolHost &host, bool &running) {
+void render_root_window(EditorState &state, ToolHost &host, const ThemeColors &theme, bool &running) {
   const ImGuiViewport *viewport = ImGui::GetMainViewport();
   const ScopedFixedWindow root_window{
       "##root",
@@ -296,11 +294,11 @@ void render_root_window(EditorState &state, ToolHost &host, bool &running) {
   apply_file_browser_picks(state, host);
   render_unsaved_changes_modal(state, running);
   render_validation_modal(state, host);
-  render_document(state);
+  render_document(state, theme);
 }
 
 /** The message bar along the bottom of the screen while a toast is showing. Counts the toast's frames down. */
-void render_toast(ToastState &toast) {
+void render_toast(ToastState &toast, const ThemeColors &theme) {
   if (toast.frames_remaining <= 0)
     return;
   toast.frames_remaining--;
@@ -309,7 +307,7 @@ void render_toast(ToastState &toast) {
   const ImVec2 top_left{viewport->WorkPos.x, viewport->WorkPos.y + viewport->WorkSize.y - k_toast_height};
   const ScopedFixedWindow toast_bar{"##toast",
                                     {.position = top_left, .size = {viewport->WorkSize.x, k_toast_height}},
-                                    {.background = k_toast_background, .padding_px = ImGui::GetStyle().WindowPadding},
+                                    {.background = theme.chrome.toast, .padding_px = ImGui::GetStyle().WindowPadding},
                                     imgui_flags({ImGuiWindowFlags_NoScrollbar, ImGuiWindowFlags_NoInputs})};
   ImGui::TextUnformatted(toast.message.c_str());
 }
@@ -396,8 +394,8 @@ int main(int argc, char *argv[]) {
       return;
     }
 
-    render_root_window(state, *host, running);
-    render_toast(state.toast);
+    render_root_window(state, *host, theme, running);
+    render_toast(state.toast, theme);
     process_shortcuts(shortcuts);
   });
 

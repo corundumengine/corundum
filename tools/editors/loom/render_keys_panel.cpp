@@ -8,7 +8,10 @@
 
 #include <corundum/gameplay/dialogue/action.hpp>
 #include <corundum/gameplay/dialogue/compiled_expr.hpp>
+#include <corundum/toolkit/widgets/text.hpp>
+#include <corundum/toolkit/widgets/ui_theme.hpp>
 
+#include <format>
 #include <imgui.h>
 #include <set>
 #include <string>
@@ -17,6 +20,11 @@
 namespace tools::loom {
 
 namespace {
+
+using corundum::toolkit::widgets::text_disabled;
+using corundum::toolkit::widgets::text_role;
+using corundum::toolkit::widgets::TextRole;
+using corundum::toolkit::widgets::ThemeColors;
 
 void collect_action_lhs(const std::string &action_str, std::set<std::string> &keys) {
   auto parsed = corundum::gameplay::dialogue::parse_action(action_str);
@@ -55,7 +63,7 @@ void collect_quest_keys(const corundum::gameplay::quest::Quest &quest, std::set<
 
 } // namespace
 
-void render_keys_panel(const EditorState &state) {
+void render_keys_panel(const EditorState &state, const ThemeColors &theme) {
   std::set<std::string> keys;
   if (state.doc_type_ == DocumentKind::Dialogue)
     collect_graph_keys(state.graph, keys);
@@ -66,16 +74,15 @@ void render_keys_panel(const EditorState &state) {
     return;
 
   if (keys.empty()) {
-    ImGui::TextDisabled("No keys referenced.");
+    text_disabled("No keys referenced.");
     return;
   }
 
-  constexpr auto k_local_col = ImVec4{0.4f, 0.9f, 0.5f, 1.f};
   for (const auto &key : keys) {
     if (key.starts_with("local."))
-      ImGui::TextColored(k_local_col, "  %s (zone-scoped)", key.c_str());
+      text_role(theme, TextRole::Accent, std::format("  {} (zone-scoped)", key));
     else
-      ImGui::Text("  %s", key.c_str());
+      text_role(theme, TextRole::Normal, std::format("  {}", key));
   }
 }
 

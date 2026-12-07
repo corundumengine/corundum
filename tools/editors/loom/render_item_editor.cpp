@@ -11,6 +11,7 @@
 #include <corundum/toolkit/widgets/scoped.hpp>
 #include <corundum/toolkit/widgets/splitter.hpp>
 #include <corundum/toolkit/widgets/text.hpp>
+#include <corundum/toolkit/widgets/ui_theme.hpp>
 
 #include <algorithm>
 #include <cstddef>
@@ -36,13 +37,13 @@ using corundum::toolkit::widgets::edit_text;
 using corundum::toolkit::widgets::index_from_row;
 using corundum::toolkit::widgets::row_from_index;
 using corundum::toolkit::widgets::ScopedChild;
-using corundum::toolkit::widgets::ScopedStyleColor;
 using corundum::toolkit::widgets::select_from_list;
 using corundum::toolkit::widgets::SplitterTarget;
 using corundum::toolkit::widgets::text_disabled;
+using corundum::toolkit::widgets::text_role;
+using corundum::toolkit::widgets::TextRole;
+using corundum::toolkit::widgets::ThemeColors;
 using corundum::toolkit::widgets::vertical_splitter;
-
-constexpr auto k_warning_col = ImVec4{1.f, 0.6f, 0.f, 1.f};
 
 /** A blank item matching the document's category, with its payload set. */
 Item make_blank_item(ItemCategory category) {
@@ -187,14 +188,13 @@ void render_item_fields(Item &item, EditorState &state, float editor_w) {
   render_item_payload(item, state);
 }
 
-void render_item_validation(const std::vector<Item> &items) {
-  const ScopedStyleColor warning_tint{ImGuiCol_Text, k_warning_col};
+void render_item_validation(const std::vector<Item> &items, const ThemeColors &theme) {
   for (const auto &message : item_validation_warnings(items))
-    ImGui::TextUnformatted(std::format("  {}", message).c_str());
+    text_role(theme, TextRole::Warning, std::format("  {}", message));
 }
 
 /** The right panel: the batch's category, the selected item's fields and the batch's validation warnings. */
-void render_item_editor_panel(EditorState &state, float height) {
+void render_item_editor_panel(EditorState &state, const ThemeColors &theme, float height) {
   const float editor_w = ImGui::GetContentRegionAvail().x;
   const ScopedChild item_editor{"##item_editor", {editor_w, height}};
 
@@ -208,12 +208,12 @@ void render_item_editor_panel(EditorState &state, float height) {
     text_disabled("Select an item from the list to edit its properties.");
 
   ImGui::Separator();
-  render_item_validation(state.item_doc_);
+  render_item_validation(state.item_doc_, theme);
 }
 
 } // namespace
 
-void render_item_editor(EditorState &state) {
+void render_item_editor(EditorState &state, const ThemeColors &theme) {
   const float panel_height = ImGui::GetContentRegionAvail().y;
   render_item_list_panel(state, panel_height);
 
@@ -222,7 +222,7 @@ void render_item_editor(EditorState &state) {
       vertical_splitter("##splitter_item", state.node_list_width_, SplitterTarget::LeftPanel, k_node_list_width_limits);
 
   ImGui::SameLine();
-  render_item_editor_panel(state, panel_height);
+  render_item_editor_panel(state, theme, panel_height);
 }
 
 } // namespace tools::loom

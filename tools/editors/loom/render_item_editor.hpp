@@ -4,9 +4,10 @@
 #pragma once
 
 #include "editor_state.hpp"
+#include <corundum/toolkit/widgets/ui_theme.hpp>
 
 namespace tools::loom {
 
-void render_item_editor(EditorState &state);
+void render_item_editor(EditorState &state, const corundum::toolkit::widgets::ThemeColors &theme);
 
 } // namespace tools::loom

@@ -12,6 +12,7 @@
 #include <corundum/gameplay/quest/quest.hpp>
 #include <corundum/toolkit/widgets/form.hpp>
 #include <corundum/toolkit/widgets/scoped.hpp>
+#include <corundum/toolkit/widgets/ui_theme.hpp>
 
 #include <array>
 #include <cassert>
@@ -35,17 +36,16 @@ using corundum::toolkit::widgets::edit_multiline_text;
 using corundum::toolkit::widgets::edit_text;
 using corundum::toolkit::widgets::ScopedChild;
 using corundum::toolkit::widgets::ScopedId;
-using corundum::toolkit::widgets::ScopedStyleColor;
-
-constexpr auto k_warning_col = ImVec4{1.f, 0.6f, 0.f, 1.f};
+using corundum::toolkit::widgets::text_role;
+using corundum::toolkit::widgets::TextRole;
+using corundum::toolkit::widgets::ThemeColors;
 
 /** Render the compile-error line under a condition field when one is pending. */
-void render_cond_error(const CondEditState &edit, int owner) {
+void render_cond_error(const CondEditState &edit, int owner, const ThemeColors &theme) {
   const bool edit_pending_here = edit.active && edit.owner == owner;
   if (!edit_pending_here || edit.error.empty())
     return;
-  const ScopedStyleColor warning_tint{ImGuiCol_Text, k_warning_col};
-  ImGui::TextUnformatted(edit.error.c_str());
+  text_role(theme, TextRole::Warning, edit.error);
 }
 
 /** Quest ids in the registry, as the C strings ImGui's combos take. They point into the registry. */
@@ -274,12 +274,12 @@ void render_choice_label_and_target(ChoiceEdge &ch, EditorState &state) {
 }
 
 /** One choice's condition field, its compile error, and the quest-condition quick-add. */
-void render_choice_condition(ChoiceEdge &ch, EditorState &state, int choice_index) {
+void render_choice_condition(ChoiceEdge &ch, EditorState &state, const ThemeColors &theme, int choice_index) {
   auto &cond_edit = state.inspector_bufs.choice_cond_edit;
   const auto shown = shown_condition(ch.condition, cond_edit, choice_index);
   if (const auto condition = edit_text("Condition", shown))
     commit_condition(state, ch.condition, *condition, cond_edit, choice_index);
-  render_cond_error(cond_edit, choice_index);
+  render_cond_error(cond_edit, choice_index, theme);
 
   const auto quick_condition = render_quest_condition_quick_add(state);
   if (!quick_condition)
@@ -309,7 +309,7 @@ void render_choice_visit_rules(ChoiceEdge &ch, EditorState &state) {
   }
 }
 
-void render_choice_editor(Node &node, EditorState &state) {
+void render_choice_editor(Node &node, EditorState &state, const ThemeColors &theme) {
   for (int i = 0; std::cmp_less(i, node.choices.size()); ++i) {
     const ScopedId choice_id{i};
     auto &ch = node.choices[i];
@@ -317,7 +317,7 @@ void render_choice_editor(Node &node, EditorState &state) {
     ImGui::TextUnformatted(std::format("Choice {}", i).c_str());
 
     render_choice_label_and_target(ch, state);
-    render_choice_condition(ch, state, i);
+    render_choice_condition(ch, state, theme, i);
     render_choice_visit_rules(ch, state);
     render_actions_editor(ch.actions, state);
 
@@ -354,10 +354,10 @@ void render_node_id_field(Node &node, EditorState &state) {
 }
 
 /** The fields for the node's type, below the ID and type lines. */
-void render_node_type_fields(Node &node, EditorState &state) {
+void render_node_type_fields(Node &node, EditorState &state, const ThemeColors &theme) {
   switch (node.type) {
     case NodeType::Talk: render_talk_editor(node, state); break;
-    case NodeType::Choice: render_choice_editor(node, state); break;
+    case NodeType::Choice: render_choice_editor(node, state, theme); break;
     case NodeType::Event: render_event_editor(node, state); break;
     case NodeType::End: ImGui::TextUnformatted("No editable properties."); break;
   }
@@ -365,7 +365,7 @@ void render_node_type_fields(Node &node, EditorState &state) {
 
 } // namespace
 
-void render_inspector(EditorState &state, float width, float height) {
+void render_inspector(EditorState &state, const ThemeColors &theme, float width, float height) {
   if (state.selected_node < 0 || std::cmp_greater_equal(state.selected_node, state.graph.nodes.size())) {
     state.inspector_open = false;
     return;
@@ -388,10 +388,10 @@ void render_inspector(EditorState &state, float width, float height) {
 
   ImGui::Separator();
 
-  render_node_type_fields(node, state);
+  render_node_type_fields(node, state, theme);
 
   ImGui::Separator();
-  render_keys_panel(state);
+  render_keys_panel(state, theme);
 }
 
 } // namespace tools::loom

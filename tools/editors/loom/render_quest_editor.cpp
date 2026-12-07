@@ -12,6 +12,7 @@
 #include <corundum/toolkit/widgets/scoped.hpp>
 #include <corundum/toolkit/widgets/splitter.hpp>
 #include <corundum/toolkit/widgets/text.hpp>
+#include <corundum/toolkit/widgets/ui_theme.hpp>
 
 #include <algorithm>
 #include <cstddef>
@@ -36,22 +37,20 @@ using corundum::toolkit::widgets::edit_multiline_text;
 using corundum::toolkit::widgets::edit_text;
 using corundum::toolkit::widgets::ScopedChild;
 using corundum::toolkit::widgets::ScopedId;
-using corundum::toolkit::widgets::ScopedStyleColor;
 using corundum::toolkit::widgets::select_from_list;
 using corundum::toolkit::widgets::SplitterTarget;
 using corundum::toolkit::widgets::text_disabled;
+using corundum::toolkit::widgets::text_role;
+using corundum::toolkit::widgets::TextRole;
+using corundum::toolkit::widgets::ThemeColors;
 using corundum::toolkit::widgets::vertical_splitter;
-
-constexpr auto k_warning_col = ImVec4{1.f, 0.6f, 0.f, 1.f};
-
-constexpr auto k_resolved_col = ImVec4{0.5f, 1.f, 0.5f, 1.f};
 
 bool has_selected_stage(const EditorState &state) {
   return state.selected_stage_ >= 0 && std::cmp_less(state.selected_stage_, state.quest_doc_.stages.size());
 }
 
-/** One selectable row per stage, tagged DONE or FAILED once resolved. */
-void render_stage_rows(EditorState &state) {
+/** One selectable row per stage, tagged DONE (success colour) or FAILED (error colour) once resolved. */
+void render_stage_rows(EditorState &state, const ThemeColors &theme) {
   const ScopedChild stage_rows{"##stage_items", {0.f, ImGui::GetContentRegionAvail().y - 40.f}};
   for (int i = 0; std::cmp_less(i, state.quest_doc_.stages.size()); ++i) {
     const ScopedId row_id{i};
@@ -64,8 +63,10 @@ void render_stage_rows(EditorState &state) {
 
     if (stage.resolved) {
       ImGui::SameLine();
-      const ScopedStyleColor resolved_tint{ImGuiCol_Text, k_resolved_col};
-      ImGui::TextUnformatted(stage.failed ? "[FAILED]" : "[DONE]");
+      if (stage.failed)
+        text_role(theme, TextRole::Error, "[FAILED]");
+      else
+        text_role(theme, TextRole::Success, "[DONE]");
     }
   }
 }
@@ -104,12 +105,12 @@ void render_stage_buttons(EditorState &state) {
 }
 
 /** The left panel: the stage list and its buttons. */
-void render_stage_list_panel(EditorState &state, float height) {
+void render_stage_list_panel(EditorState &state, const ThemeColors &theme, float height) {
   const ScopedChild stage_list_panel{
       "##quest_stage_list", {state.node_list_width_, height}, ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar};
   ImGui::TextUnformatted("Quest Stages");
   ImGui::Separator();
-  render_stage_rows(state);
+  render_stage_rows(state, theme);
   render_stage_buttons(state);
 }
 
@@ -150,7 +151,7 @@ void render_stage_fields(Stage &stage, EditorState &state) {
 }
 
 /** One objective's text and done-condition fields, and the condition's compile error while one is pending. */
-void render_objective_fields(Objective &objective, EditorState &state, int objective_index) {
+void render_objective_fields(Objective &objective, EditorState &state, const ThemeColors &theme, int objective_index) {
   edit_text_field("Text", objective.text, state);
 
   auto &condition_edit = state.inspector_bufs.objective_cond_edit;
@@ -160,18 +161,16 @@ void render_objective_fields(Objective &objective, EditorState &state, int objec
 
   // Read after the commit above, which can set or clear the pending edit this frame.
   const bool edit_pending_here = condition_edit.active && condition_edit.owner == objective_index;
-  if (edit_pending_here && !condition_edit.error.empty()) {
-    const ScopedStyleColor warning_tint{ImGuiCol_Text, k_warning_col};
-    ImGui::TextUnformatted(condition_edit.error.c_str());
-  }
+  if (edit_pending_here && !condition_edit.error.empty())
+    text_role(theme, TextRole::Warning, condition_edit.error);
 }
 
 /** A stage's objectives, each with a delete button, and a button to add one. */
-void render_objectives(Stage &stage, EditorState &state) {
+void render_objectives(Stage &stage, EditorState &state, const ThemeColors &theme) {
   int objective_to_delete = -1;
   for (int objective_index = 0; std::cmp_less(objective_index, stage.objectives.size()); ++objective_index) {
     const ScopedId objective_id{objective_index};
-    render_objective_fields(stage.objectives[objective_index], state, objective_index);
+    render_objective_fields(stage.objectives[objective_index], state, theme, objective_index);
     if (ImGui::SmallButton("X##obj"))
       objective_to_delete = objective_index;
   }
@@ -237,7 +236,7 @@ void render_advance_targets(Stage &stage, EditorState &state) {
 /** The selected stage's fields, objectives and advance targets.
  *  @pre A stage is selected (`has_selected_stage`).
  */
-void render_stage_editor(EditorState &state) {
+void render_stage_editor(EditorState &state, const ThemeColors &theme) {
   auto &stage = state.quest_doc_.stages[state.selected_stage_];
 
   ImGui::TextUnformatted(std::format("Stage: {}", state.selected_stage_).c_str());
@@ -245,23 +244,23 @@ void render_stage_editor(EditorState &state) {
   render_stage_fields(stage, state);
 
   ImGui::SeparatorText("Objectives");
-  render_objectives(stage, state);
+  render_objectives(stage, state, theme);
 
   ImGui::SeparatorText("Advances To");
   render_advance_targets(stage, state);
 }
 
-void render_quest_validation(const Quest &quest) {
+/** The quest's validation errors in the error colour, then its warnings in the warning colour. */
+void render_quest_validation(const Quest &quest, const ThemeColors &theme) {
   const ValidationResult validation = corundum::gameplay::quest::validate(quest);
-  const ScopedStyleColor warning_tint{ImGuiCol_Text, k_warning_col};
   for (const auto &message : validation.errors)
-    ImGui::TextUnformatted(std::format("  {}", message).c_str());
+    text_role(theme, TextRole::Error, std::format("  {}", message));
   for (const auto &message : validation.warnings)
-    ImGui::TextUnformatted(std::format("  {}", message).c_str());
+    text_role(theme, TextRole::Warning, std::format("  {}", message));
 }
 
 /** The right panel: the quest's fields, the selected stage's editor, the flag keys and the validation messages. */
-void render_quest_editor_panel(EditorState &state, float height) {
+void render_quest_editor_panel(EditorState &state, const ThemeColors &theme, float height) {
   const float editor_w = ImGui::GetContentRegionAvail().x;
   const ScopedChild quest_editor{"##quest_editor", {editor_w, height}};
 
@@ -271,29 +270,29 @@ void render_quest_editor_panel(EditorState &state, float height) {
   ImGui::Separator();
 
   if (has_selected_stage(state))
-    render_stage_editor(state);
+    render_stage_editor(state, theme);
   else
     text_disabled("Select a stage from the list to edit its properties.");
 
   ImGui::Separator();
-  render_keys_panel(state);
+  render_keys_panel(state, theme);
 
   ImGui::Separator();
-  render_quest_validation(state.quest_doc_);
+  render_quest_validation(state.quest_doc_, theme);
 }
 
 } // namespace
 
-void render_quest_editor(EditorState &state) {
+void render_quest_editor(EditorState &state, const ThemeColors &theme) {
   const float panel_height = ImGui::GetContentRegionAvail().y;
-  render_stage_list_panel(state, panel_height);
+  render_stage_list_panel(state, theme, panel_height);
 
   ImGui::SameLine();
   state.node_list_width_ = vertical_splitter("##splitter_quest", state.node_list_width_, SplitterTarget::LeftPanel,
                                              k_node_list_width_limits);
 
   ImGui::SameLine();
-  render_quest_editor_panel(state, panel_height);
+  render_quest_editor_panel(state, theme, panel_height);
 }
 
 } // namespace tools::loom

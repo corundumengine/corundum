@@ -4,6 +4,7 @@
 #pragma once
 
 #include "editor_state.hpp"
+#include <corundum/toolkit/widgets/ui_theme.hpp>
 
 namespace tools::loom {
 
@@ -11,8 +12,8 @@ namespace tools::loom {
  *
  *  Condition identifiers come from CompiledExpr::refs(); action strings are
  *  parsed for the StateAction LHS. `local.`-prefixed keys are zone-scoped and
- *  tinted green; bare keys are global and persistent.
+ *  drawn in the theme's accent colour; bare keys are global and persistent.
  */
-void render_keys_panel(const EditorState &state);
+void render_keys_panel(const EditorState &state, const corundum::toolkit::widgets::ThemeColors &theme);
 
 } // namespace tools::loom
