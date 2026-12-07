@@ -33,7 +33,6 @@ using corundum::toolkit::widgets::apply_default_theme;
 using corundum::toolkit::widgets::imgui_flags;
 using corundum::toolkit::widgets::load_theme;
 using corundum::toolkit::widgets::load_tool_fonts;
-using corundum::toolkit::widgets::packed_color;
 using corundum::toolkit::widgets::ScopedChild;
 using corundum::toolkit::widgets::ScopedFixedWindow;
 using corundum::toolkit::widgets::ScopedMenu;
@@ -278,7 +277,7 @@ int main(int argc, char *argv[]) {
       ImDrawList *dl = ImGui::GetWindowDrawList();
       const ImVec2 sep = ImGui::GetCursorScreenPos();
       dl->AddRectFilled(sep, {sep.x + 1.f, sep.y + static_cast<float>(tools::spritesmith::CANVAS_H)},
-                        packed_color(80, 80, 100, 255));
+                        ImGui::ColorConvertFloat4ToU32(theme.chrome.separator));
 
       tools::spritesmith::render_side_panel(state, fonts, theme);
       tools::spritesmith::render_preview_panel(*host, state, sprite_texture, io.DeltaTime);

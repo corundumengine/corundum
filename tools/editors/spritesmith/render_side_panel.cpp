@@ -38,8 +38,9 @@ using corundum::toolkit::widgets::ScopedStyleColor;
 using corundum::toolkit::widgets::select_from_list;
 using corundum::toolkit::widgets::show_tooltip;
 using corundum::toolkit::widgets::text_disabled;
-
-constexpr ImVec4 k_panel_background{30.f / 255.f, 30.f / 255.f, 40.f / 255.f, 1.f};
+using corundum::toolkit::widgets::text_role;
+using corundum::toolkit::widgets::TextRole;
+using corundum::toolkit::widgets::ThemeColors;
 
 // Shared helpers
 
@@ -66,11 +67,11 @@ void edit_int_field(const char *label, int &value, int min_value, EditorState &s
   }
 }
 
-/** A green start button while `recording` is false and a red stop button while it is true; a click flips it. */
-void record_button(bool &recording, const char *start_label, const char *stop_label) {
-  constexpr ImVec4 k_stop_color{0.65f, 0.1f, 0.1f, 1.f};
-  constexpr ImVec4 k_start_color{0.1f, 0.45f, 0.1f, 1.f};
-  const ScopedStyleColor record_tint{ImGuiCol_Button, recording ? k_stop_color : k_start_color};
+/** A start button in the theme's go colour while `recording` is false and a stop button in its danger colour while
+ *  it is true; a click flips it.
+ */
+void record_button(bool &recording, const char *start_label, const char *stop_label, const ThemeColors &theme) {
+  const ScopedStyleColor record_tint{ImGuiCol_Button, recording ? theme.chrome.button.danger : theme.chrome.button.go};
   if (ImGui::Button(recording ? stop_label : start_label))
     recording = !recording;
 }
@@ -183,22 +184,23 @@ constexpr CompassEntry k_default_slot{.id = AnimId::Default, .label = "Default",
 
 constexpr float k_anim_button_height = 22.f;
 
-/** Highlighted when selected, green when the slot has frames, otherwise the style's button colour. */
-[[nodiscard]] ImVec4 anim_button_color(bool selected, bool has_frames) {
-  constexpr ImVec4 k_selected_color{0.25f, 0.55f, 0.85f, 1.f};
-  constexpr ImVec4 k_populated_color{0.2f, 0.35f, 0.2f, 1.f};
+/** The theme's selected colour when selected, its populated colour when the slot has frames, otherwise the style's
+ *  button colour.
+ */
+[[nodiscard]] ImVec4 anim_button_color(const ThemeColors &theme, bool selected, bool has_frames) {
   if (selected)
-    return k_selected_color;
+    return theme.chrome.button.selected;
   if (has_frames)
-    return k_populated_color;
+    return theme.chrome.button.populated;
   return ImGui::GetStyleColorVec4(ImGuiCol_Button);
 }
 
 /** A slot with frames shows `*` after its label. A click selects the slot and stops recording. */
-void anim_slot_button(const SpriteDefinition &sp, const CompassEntry &slot, ImVec2 size_px, EditorState &state) {
+void anim_slot_button(const SpriteDefinition &sp, const CompassEntry &slot, ImVec2 size_px, EditorState &state,
+                      const ThemeColors &theme) {
   const bool selected = state.selected_anim == slot.id;
   const bool has_frames = !sp.anim_frames[static_cast<std::size_t>(slot.id)].empty();
-  const ScopedStyleColor slot_tint{ImGuiCol_Button, anim_button_color(selected, has_frames)};
+  const ScopedStyleColor slot_tint{ImGuiCol_Button, anim_button_color(theme, selected, has_frames)};
   const std::string full_id = std::format("{}{}{}", slot.label, has_frames ? "*" : "", slot.imgui_id);
   if (ImGui::Button(full_id.c_str(), size_px)) {
     state.selected_anim = slot.id;
@@ -206,7 +208,7 @@ void anim_slot_button(const SpriteDefinition &sp, const CompassEntry &slot, ImVe
   }
 }
 
-void render_compass(const SpriteDefinition &sp, EditorState &state) {
+void render_compass(const SpriteDefinition &sp, EditorState &state, const ThemeColors &theme) {
   constexpr ImVec2 k_button_size{46.f, k_anim_button_height};
   constexpr float k_button_gap = 4.f;
   for (std::size_t i = 0; i < k_compass.size(); ++i) {
@@ -218,20 +220,20 @@ void render_compass(const SpriteDefinition &sp, EditorState &state) {
       ImGui::Dummy(k_button_size);
       continue;
     }
-    anim_slot_button(sp, slot, k_button_size, state);
+    anim_slot_button(sp, slot, k_button_size, state, theme);
   }
 }
 
-void render_anim_section(SpriteDefinition &sp, EditorState &state) {
+void render_anim_section(SpriteDefinition &sp, EditorState &state, const ThemeColors &theme) {
   ImGui::SeparatorText("Animation");
 
-  render_compass(sp, state);
+  render_compass(sp, state, theme);
   ImGui::Spacing();
-  anim_slot_button(sp, k_default_slot, {-1.f, k_anim_button_height}, state);
+  anim_slot_button(sp, k_default_slot, {-1.f, k_anim_button_height}, state, theme);
   ImGui::Spacing();
 
   std::vector<FrameCoord> &frames = sp.anim_frames[static_cast<std::size_t>(state.selected_anim)];
-  record_button(state.anim_recording, "● Record##ar", "■ Stop##ar");
+  record_button(state.anim_recording, "● Record##ar", "■ Stop##ar", theme);
   ImGui::SameLine();
   if (ImGui::Button("Clear##ac")) {
     frames.clear();
@@ -329,7 +331,7 @@ void render_sprite_properties(SpriteDefinition &sp, EditorState &state) {
   ImGui::Checkbox("Show collision box##scb", &state.show_collision_box);
 }
 
-void render_character_section(EditorState &state) {
+void render_character_section(EditorState &state, const ThemeColors &theme) {
   ImGui::SeparatorText("Sprites");
   render_sprite_list(state);
 
@@ -338,7 +340,7 @@ void render_character_section(EditorState &state) {
 
   auto &sp = state.sprites[static_cast<std::size_t>(state.selected_sprite)];
   render_sprite_properties(sp, state);
-  render_anim_section(sp, state);
+  render_anim_section(sp, state, theme);
 }
 
 // Sprite Sheet mode
@@ -374,7 +376,7 @@ void render_clip_list(EditorState &state) {
   }
 }
 
-void render_sprite_sheet_section(EditorState &state) {
+void render_sprite_sheet_section(EditorState &state, const ThemeColors &theme) {
   ImGui::SeparatorText("Grid Dimensions");
   edit_int_field("Columns##tc", state.columns, /*min_value=*/0, state);
   ImGui::SameLine();
@@ -391,7 +393,7 @@ void render_sprite_sheet_section(EditorState &state) {
   auto &clip = state.anim_clips[static_cast<std::size_t>(state.selected_clip)];
   edit_text_field("Clip Name##cn", clip.name, state);
 
-  record_button(state.clip_recording, "● Record##cr2", "■ Stop##cr2");
+  record_button(state.clip_recording, "● Record##cr2", "■ Stop##cr2", theme);
   ImGui::SameLine();
   if (ImGui::Button("Clear##cc")) {
     clip.frames.clear();
@@ -403,17 +405,15 @@ void render_sprite_sheet_section(EditorState &state) {
 
 // Atlas mode: read-only sprite list + sidecar-backed clips
 
-void atlas_frame_list(EditorState &state) {
+void atlas_frame_list(EditorState &state, const ThemeColors &theme) {
   auto &frames = state.atlas_clips[static_cast<std::size_t>(state.selected_atlas_clip)].frames;
   const float list_h = std::min(120.f, (static_cast<float>(frames.size()) * 20.f) + 8.f);
   const ScopedChild frame_rows{"##atlas_frames", {0.f, list_h}, ImGuiChildFlags_Borders};
   for (int i = 0; std::cmp_less(i, frames.size()); ++i) {
     const bool dangling = !state.atlas_name_to_index.contains(frames[static_cast<std::size_t>(i)]);
-    if (dangling)
-      ImGui::PushStyleColor(ImGuiCol_Text, ImVec4{0.9f, 0.4f, 0.3f, 1.f});
-    ImGui::TextUnformatted(std::format("{:2}: {}", i + 1, frames[static_cast<std::size_t>(i)]).c_str());
+    const std::string row_text = std::format("{:2}: {}", i + 1, frames[static_cast<std::size_t>(i)]);
+    text_role(theme, dangling ? TextRole::Error : TextRole::Normal, row_text);
     if (dangling) {
-      ImGui::PopStyleColor();
       ImGui::SameLine();
       text_disabled("(missing)");
     }
@@ -471,7 +471,7 @@ void render_atlas_clip_list(EditorState &state) {
   }
 }
 
-void render_atlas_section(EditorState &state) {
+void render_atlas_section(EditorState &state, const ThemeColors &theme) {
   ImGui::SeparatorText("Sprites");
   render_atlas_sprite_list(state);
 
@@ -495,14 +495,14 @@ void render_atlas_section(EditorState &state) {
     record_atlas_edit(state);
   }
 
-  record_button(state.atlas_clip_recording, "● Record##acr2", "■ Stop##acr2");
+  record_button(state.atlas_clip_recording, "● Record##acr2", "■ Stop##acr2", theme);
   ImGui::SameLine();
   if (ImGui::Button("Clear##acc")) {
     clip.frames.clear();
     record_atlas_edit(state);
   }
 
-  atlas_frame_list(state);
+  atlas_frame_list(state, theme);
 }
 
 } // namespace
@@ -510,27 +510,28 @@ void render_atlas_section(EditorState &state) {
 // Public entry point
 
 void render_side_panel(EditorState &state, const corundum::toolkit::widgets::FontHandles & /*fonts*/,
-                       const corundum::toolkit::widgets::ThemeColors & /*theme*/) {
-  const ScopedFixedWindow side_panel{"##panel",
-                                     {
-                                         .position = {static_cast<float>(CANVAS_W), 0.f},
-                                         .size = {static_cast<float>(PANEL_W), static_cast<float>(PANEL_H)},
-                                     },
-                                     {.background = k_panel_background, .border_px = 1.f, .padding_px = {8.f, 8.f}}};
+                       const ThemeColors &theme) {
+  const ScopedFixedWindow side_panel{
+      "##panel",
+      {
+          .position = {static_cast<float>(CANVAS_W), 0.f},
+          .size = {static_cast<float>(PANEL_W), static_cast<float>(PANEL_H)},
+      },
+      {.background = theme.chrome.panel.background, .border_px = 1.f, .padding_px = {8.f, 8.f}}};
   // The bordered lists below are sized for zero inner padding; ImGui's default 8 px would hide rows.
   ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{0.f, 0.f});
 
   if (state.mode == SheetMode::Atlas) {
     render_atlas_sheet_config(state);
     ImGui::Spacing();
-    render_atlas_section(state);
+    render_atlas_section(state, theme);
   } else {
     render_sheet_config(state);
     ImGui::Spacing();
     if (state.mode == SheetMode::Character)
-      render_character_section(state);
+      render_character_section(state, theme);
     else
-      render_sprite_sheet_section(state);
+      render_sprite_sheet_section(state, theme);
   }
 
   ImGui::PopStyleVar();
