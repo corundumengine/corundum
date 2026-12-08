@@ -6,6 +6,7 @@
 #include "graph_layout.hpp"
 #include "node_type_traits.hpp"
 #include <corundum/gameplay/dialogue/dialogue.hpp>
+#include <corundum/toolkit/widgets/dialog.hpp>
 #include <corundum/toolkit/widgets/scoped.hpp>
 
 #include <array>
@@ -21,6 +22,8 @@ namespace {
 
 using corundum::gameplay::dialogue::Graph;
 using corundum::gameplay::dialogue::Node;
+using corundum::toolkit::widgets::dialog_buttons;
+using corundum::toolkit::widgets::DialogChoice;
 using corundum::toolkit::widgets::ScopedChild;
 using corundum::toolkit::widgets::ScopedId;
 using corundum::toolkit::widgets::ScopedPopupModal;
@@ -110,7 +113,11 @@ void render_add_node_modal(EditorState &state) {
   constexpr std::array<const char *, 4> k_types{"Talk", "Choice", "Event", "End"};
   ImGui::Combo("Type", &state.add_node_type, k_types.data(), static_cast<int>(k_types.size()));
 
-  if (ImGui::Button("Create") && !state.add_node_id_text.empty()) {
+  const bool node_id_entered = !state.add_node_id_text.empty();
+  const DialogChoice choice = dialog_buttons({.confirm = "Create", .confirm_enabled = node_id_entered});
+  if (choice == DialogChoice::None)
+    return;
+  if (choice == DialogChoice::Confirm) {
     Node new_node;
     new_node.id = state.add_node_id_text;
     new_node.type = static_cast<NodeType>(state.add_node_type);
@@ -118,14 +125,9 @@ void render_add_node_modal(EditorState &state) {
     state.graph.nodes.push_back(std::move(new_node));
     state.record_edit();
     recompute_layout(state.graph, state.layout, state.graph_width_);
-    state.add_node_id_text.clear();
-    ImGui::CloseCurrentPopup();
   }
-  ImGui::SameLine();
-  if (ImGui::Button("Cancel")) {
-    state.add_node_id_text.clear();
-    ImGui::CloseCurrentPopup();
-  }
+  state.add_node_id_text.clear();
+  ImGui::CloseCurrentPopup();
 }
 
 /** Deletes the selected node when Delete is pressed while no widget is active and the panel has focus. */

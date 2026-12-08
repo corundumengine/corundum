@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include <corundum/core/files.hpp>
+#include <corundum/toolkit/widgets/dialog.hpp>
 #include <corundum/toolkit/widgets/file_browser.hpp>
 #include <corundum/toolkit/widgets/text_buffer.hpp>
 #include <cstddef>
@@ -45,15 +46,15 @@ void render_entries(FileBrowserState &fb, std::optional<std::filesystem::path> &
   ImGui::EndChild();
 }
 
-/** Draw the confirm/cancel row: confirm writes the chosen path to `result`, cancel closes the modal. */
+/** Draw the confirm/cancel row: confirm writes the chosen path to `result`, and cancel closes the modal.
+ *  Enter and Escape pick them too.
+ */
 void render_confirm_row(FileBrowserState &fb, const char *label, std::optional<std::filesystem::path> &result) {
-  const std::optional<std::filesystem::path> choice = confirm_path(fb);
-  ImGui::BeginDisabled(!choice.has_value());
-  if (ImGui::Button(label, ImVec2{100.f, 0.f}))
-    result = choice;
-  ImGui::EndDisabled();
-  ImGui::SameLine();
-  if (ImGui::Button("Cancel", ImVec2{100.f, 0.f})) {
+  const std::optional<std::filesystem::path> chosen_path = confirm_path(fb);
+  const DialogChoice picked = dialog_buttons({.confirm = label, .confirm_enabled = chosen_path.has_value()});
+  if (picked == DialogChoice::Confirm) {
+    result = chosen_path;
+  } else if (picked == DialogChoice::Cancel) {
     fb.request.reset();
     ImGui::CloseCurrentPopup();
   }

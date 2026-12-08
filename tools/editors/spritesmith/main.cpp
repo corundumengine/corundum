@@ -15,6 +15,7 @@
 #include <corundum/toolkit/editor/canvas_controller.hpp>
 #include <corundum/toolkit/host/tool_config.hpp>
 #include <corundum/toolkit/host/tool_host.hpp>
+#include <corundum/toolkit/widgets/dialog.hpp>
 #include <corundum/toolkit/widgets/file_browser.hpp>
 #include <corundum/toolkit/widgets/fonts.hpp>
 #include <corundum/toolkit/widgets/imgui_packing.hpp>
@@ -30,6 +31,8 @@
 #include <utility>
 
 using corundum::toolkit::widgets::apply_default_theme;
+using corundum::toolkit::widgets::dialog_buttons;
+using corundum::toolkit::widgets::DialogChoice;
 using corundum::toolkit::widgets::imgui_flags;
 using corundum::toolkit::widgets::load_theme;
 using corundum::toolkit::widgets::load_tool_fonts;
@@ -231,12 +234,10 @@ int main(int argc, char *argv[]) {
     }
     if (const ScopedPopupModal open_confirm{"Unsaved Changes##open"}) {
       ImGui::TextUnformatted("This sheet has unsaved changes. Open the new sheet anyway and discard them?");
-      if (ImGui::Button("Discard & Open", ImVec2{160.f, 0.f})) {
+      const DialogChoice choice = dialog_buttons({.confirm = "Discard & Open"});
+      if (choice == DialogChoice::Confirm)
         do_open(*host, state, state.pending_open_path, attempted_path);
-        ImGui::CloseCurrentPopup();
-      }
-      ImGui::SameLine();
-      if (ImGui::Button("Cancel", ImVec2{100.f, 0.f}))
+      if (choice != DialogChoice::None)
         ImGui::CloseCurrentPopup();
     }
 

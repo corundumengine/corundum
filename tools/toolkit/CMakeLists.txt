@@ -20,6 +20,7 @@ add_library(corundum_toolkit STATIC
     src/widgets/ui_theme.cpp
     src/widgets/imgui_packing.cpp
     src/widgets/fonts.cpp
+    src/widgets/dialog.cpp
     src/widgets/file_browser.cpp
     src/widgets/file_browser_state.cpp
     src/widgets/form.cpp

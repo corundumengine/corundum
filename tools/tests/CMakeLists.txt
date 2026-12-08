@@ -1,10 +1,10 @@
 # Unit tests for tools/-scoped, non-UI logic: tilesmith coordinate math, palette layout and
 # status-bar labels (coords.hpp, layer_presets.hpp, status_labels.cpp), spritesmith coordinate
 # math (coords.hpp), the toolkit UndoStack, the file-browser state transitions, the ImGui flag and
-# colour packing helpers, the splitter resize rule, the selection-row conversions, and the
-# tool-config loader. All pure logic with no ImGui/GLFW dependency. Same link policy as
-# engine/tests: doctest + engine_platform_null (and corundum_gameplay, so a tools test can reach
-# gameplay content the way loom does).
+# colour packing helpers, the splitter resize rule, the dialog button key rule, the selection-row
+# conversions, and the tool-config loader. All pure logic with no ImGui/GLFW dependency. Same link
+# policy as engine/tests: doctest + engine_platform_null (and corundum_gameplay, so a tools test can
+# reach gameplay content the way loom does).
 
 include(${PROJECT_SOURCE_DIR}/cmake/CompilerWarnings.cmake)
 
@@ -16,6 +16,7 @@ add_executable(corundum_tools_tests
     test_splitter.cpp
     test_spritesmith_coords.cpp
     test_file_browser.cpp
+    test_dialog_choice.cpp
     test_imgui_packing.cpp
     test_text_buffer.cpp
     test_tilesmith_palette.cpp

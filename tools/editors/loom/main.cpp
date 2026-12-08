@@ -20,6 +20,7 @@
 #include <corundum/toolkit/editor/shortcuts.hpp>
 #include <corundum/toolkit/host/tool_config.hpp>
 #include <corundum/toolkit/host/tool_host.hpp>
+#include <corundum/toolkit/widgets/dialog.hpp>
 #include <corundum/toolkit/widgets/file_browser.hpp>
 #include <corundum/toolkit/widgets/fonts.hpp>
 #include <corundum/toolkit/widgets/imgui_packing.hpp>
@@ -39,6 +40,8 @@ using corundum::toolkit::editor::process_shortcuts;
 using corundum::toolkit::editor::ShortcutMap;
 using corundum::toolkit::host::ToolHost;
 using corundum::toolkit::widgets::apply_default_theme;
+using corundum::toolkit::widgets::dialog_buttons;
+using corundum::toolkit::widgets::DialogChoice;
 using corundum::toolkit::widgets::imgui_flags;
 using corundum::toolkit::widgets::load_theme;
 using corundum::toolkit::widgets::load_tool_fonts;
@@ -202,22 +205,14 @@ void render_unsaved_changes_modal(EditorState &state, bool &running) {
     return;
 
   ImGui::TextUnformatted("You have unsaved changes. Save before closing?");
-  if (ImGui::Button("Save")) {
-    const bool saved = save_or_report(state);
-    if (saved) {
-      ImGui::CloseCurrentPopup();
-      running = false;
-    }
-  }
-  ImGui::SameLine();
-  if (ImGui::Button("Don't Save")) {
-    ImGui::CloseCurrentPopup();
+  const DialogChoice choice = dialog_buttons({.alternative = "Don't Save", .confirm = "Save"});
+  if (choice == DialogChoice::None)
+    return;
+  if (choice == DialogChoice::Confirm && !save_or_report(state))
+    return;
+  ImGui::CloseCurrentPopup();
+  if (choice != DialogChoice::Cancel)
     running = false;
-  }
-  ImGui::SameLine();
-  if (ImGui::Button("Cancel")) {
-    ImGui::CloseCurrentPopup();
-  }
 }
 
 /** The list of problems a save found in the graph, with Save Anyway and Cancel. */
@@ -238,18 +233,16 @@ void render_validation_modal(EditorState &state, ToolHost &host) {
     ImGui::TextUnformatted(err.c_str());
   }
   ImGui::Separator();
-  if (ImGui::Button("Save Anyway")) {
-    if (save_or_report(state)) {
-      host.set_title(app_title(state));
-      ImGui::CloseCurrentPopup();
-    }
-    state.validation_errors_.clear();
-  }
-  ImGui::SameLine();
-  if (ImGui::Button("Cancel")) {
-    state.validation_errors_.clear();
+  const DialogChoice choice = dialog_buttons({.confirm = "Save Anyway"});
+  if (choice == DialogChoice::None)
+    return;
+  if (choice == DialogChoice::Confirm && save_or_report(state)) {
+    host.set_title(app_title(state));
     ImGui::CloseCurrentPopup();
   }
+  if (choice == DialogChoice::Cancel)
+    ImGui::CloseCurrentPopup();
+  state.validation_errors_.clear();
 }
 
 /** Node list, graph and inspector side by side, with a splitter after the node list and before the inspector. */
