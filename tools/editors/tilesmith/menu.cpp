@@ -9,6 +9,7 @@
 #include "tileset_view.hpp"
 #include "undo.hpp"
 #include <corundum/toolkit/host/tool_host.hpp>
+#include <corundum/toolkit/widgets/dialog.hpp>
 #include <corundum/toolkit/widgets/file_browser.hpp>
 #include <corundum/toolkit/widgets/scoped.hpp>
 #include <corundum/toolkit/widgets/ui_theme.hpp>
@@ -17,6 +18,7 @@
 #include <filesystem>
 #include <format>
 #include <imgui.h>
+#include <optional>
 #include <print>
 #include <vector>
 
@@ -24,6 +26,8 @@ namespace tools::tilesmith {
 
 namespace {
 
+using corundum::toolkit::widgets::dialog_buttons;
+using corundum::toolkit::widgets::DialogChoice;
 using corundum::toolkit::widgets::ScopedMainMenuBar;
 using corundum::toolkit::widgets::ScopedMenu;
 using corundum::toolkit::widgets::ScopedPopupModal;
@@ -129,13 +133,12 @@ void render_open_confirm_popup(corundum::toolkit::host::ToolHost &host, EditorSt
   if (!open_confirm)
     return;
   ImGui::TextUnformatted("This map has unsaved changes. Open the new map anyway and discard them?");
-  if (ImGui::Button("Discard & Open", ImVec2{160.f, 0.f})) {
+  const DialogChoice choice = dialog_buttons({.confirm = "Discard & Open"});
+  if (choice == DialogChoice::None)
+    return;
+  if (choice == DialogChoice::Confirm)
     do_open(host, state, texture_store, tileset_views, state.pending_open_path);
-    ImGui::CloseCurrentPopup();
-  }
-  ImGui::SameLine();
-  if (ImGui::Button("Cancel", ImVec2{100.f, 0.f}))
-    ImGui::CloseCurrentPopup();
+  ImGui::CloseCurrentPopup();
 }
 
 /** Asks before an Exit discards unsaved changes, offering to save first. */
@@ -148,19 +151,14 @@ void render_exit_confirm_popup(EditorState &state, bool &running) {
   if (!exit_confirm)
     return;
   ImGui::TextUnformatted("This map has unsaved changes.");
-  if (ImGui::Button("Save & Exit", ImVec2{140.f, 0.f})) {
+  const DialogChoice choice = dialog_buttons({.alternative = "Discard & Exit", .confirm = "Save & Exit"});
+  if (choice == DialogChoice::None)
+    return;
+  if (choice == DialogChoice::Confirm)
     try_save(state);
+  if (choice != DialogChoice::Cancel)
     running = false;
-    ImGui::CloseCurrentPopup();
-  }
-  ImGui::SameLine();
-  if (ImGui::Button("Discard & Exit", ImVec2{140.f, 0.f})) {
-    running = false;
-    ImGui::CloseCurrentPopup();
-  }
-  ImGui::SameLine();
-  if (ImGui::Button("Cancel", ImVec2{100.f, 0.f}))
-    ImGui::CloseCurrentPopup();
+  ImGui::CloseCurrentPopup();
 }
 
 /** Reports the last failed open, save or new-map load. */
@@ -173,8 +171,10 @@ void render_io_error_popup(EditorState &state, const ThemeColors &theme) {
   if (!io_error)
     return;
   text_role(theme, TextRole::Error, state.last_io_error);
-  if (ImGui::Button("OK", ImVec2{100.f, 0.f}))
-    ImGui::CloseCurrentPopup();
+  const DialogChoice choice = dialog_buttons({.cancel = std::nullopt});
+  if (choice == DialogChoice::None)
+    return;
+  ImGui::CloseCurrentPopup();
 }
 
 /** Writes the confirmed New Map dialog's tilemap and opens it. The dialog closes itself on Create,

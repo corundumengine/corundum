@@ -12,6 +12,7 @@
 #include <cmath>
 #include <corundum/core/content_source.hpp>
 #include <corundum/toolkit/host/tool_host.hpp>
+#include <corundum/toolkit/widgets/dialog.hpp>
 #include <corundum/toolkit/widgets/imgui_packing.hpp>
 #include <corundum/toolkit/widgets/scoped.hpp>
 #include <corundum/toolkit/widgets/text.hpp>
@@ -35,6 +36,8 @@ namespace tools::tilesmith {
 
 namespace {
 
+using corundum::toolkit::widgets::dialog_buttons;
+using corundum::toolkit::widgets::DialogChoice;
 using corundum::toolkit::widgets::imgui_flags;
 using corundum::toolkit::widgets::packed_color;
 using corundum::toolkit::widgets::ScopedFixedWindow;
@@ -291,10 +294,11 @@ void render_in_use_popup(const std::vector<TilesetView> &tileset_views, SheetDia
                       *name);
   ImGui::TextUnformatted(msg.c_str());
   ImGui::Spacing();
-  if (ImGui::Button("OK", ImVec2{120.f, 0.f})) {
-    dialogs.remove_idx = -1;
-    ImGui::CloseCurrentPopup();
-  }
+  const DialogChoice choice = dialog_buttons({.cancel = std::nullopt});
+  if (choice == DialogChoice::None)
+    return;
+  dialogs.remove_idx = -1;
+  ImGui::CloseCurrentPopup();
 }
 
 void render_remove_warning_popup(corundum::toolkit::host::ToolHost &host, EditorState &state,
@@ -317,16 +321,13 @@ void render_remove_warning_popup(corundum::toolkit::host::ToolHost &host, Editor
   ImGui::TextUnformatted(msg.c_str());
   ImGui::Spacing();
 
-  if (ImGui::Button("Remove", ImVec2{120.f, 0.f})) {
+  const DialogChoice choice = dialog_buttons({.confirm = "Remove"});
+  if (choice == DialogChoice::None)
+    return;
+  if (choice == DialogChoice::Confirm)
     do_remove_tileset(host, state, texture_store, tileset_views, dialogs.remove_idx);
-    dialogs.remove_idx = -1;
-    ImGui::CloseCurrentPopup();
-  }
-  ImGui::SameLine();
-  if (ImGui::Button("Cancel", ImVec2{120.f, 0.f})) {
-    dialogs.remove_idx = -1;
-    ImGui::CloseCurrentPopup();
-  }
+  dialogs.remove_idx = -1;
+  ImGui::CloseCurrentPopup();
 }
 
 void render_add_popup(corundum::toolkit::host::ToolHost &host, EditorState &state, TilemapTextureStore &texture_store,
@@ -345,12 +346,15 @@ void render_add_popup(corundum::toolkit::host::ToolHost &host, EditorState &stat
   ImGui::InputText("##source_path", dialogs.add_path.data(), dialogs.add_path.size());
   ImGui::Spacing();
 
-  bool added = false;
-  if (ImGui::Button("Add", ImVec2{120.f, 0.f}))
-    added = try_add_tileset(host, state, texture_store, tileset_views, dialogs.add_path.data());
-  ImGui::SameLine();
-  if (ImGui::Button("Cancel", ImVec2{120.f, 0.f}) || added)
-    ImGui::CloseCurrentPopup();
+  const DialogChoice choice = dialog_buttons({.confirm = "Add"});
+  if (choice == DialogChoice::None)
+    return;
+  if (choice == DialogChoice::Confirm) {
+    const bool added = try_add_tileset(host, state, texture_store, tileset_views, dialogs.add_path.data());
+    if (!added)
+      return;
+  }
+  ImGui::CloseCurrentPopup();
 }
 
 /** The panel-local y at which to draw `cell` once scrolled by `scroll_y`, or std::nullopt

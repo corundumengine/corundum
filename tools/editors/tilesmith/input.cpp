@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <corundum/toolkit/widgets/dialog.hpp>
 #include <corundum/toolkit/widgets/scoped.hpp>
 #include <corundum/toolkit/widgets/text_buffer.hpp>
 #include <corundum/toolkit/widgets/ui_theme.hpp>
@@ -36,6 +37,8 @@ namespace tools::tilesmith {
 
 namespace {
 
+using corundum::toolkit::widgets::dialog_buttons;
+using corundum::toolkit::widgets::DialogChoice;
 using corundum::toolkit::widgets::ScopedDisabled;
 using corundum::toolkit::widgets::ScopedPopupModal;
 using corundum::toolkit::widgets::text_role;
@@ -795,8 +798,11 @@ void show_add_layer_popup(EditorState &state) {
     }
   }
   ImGui::Separator();
-  if (ImGui::Button("Cancel", ImVec2{120.f, 0.f}))
-    ImGui::CloseCurrentPopup();
+  // The lone button sits in the Confirm slot, so Enter and Escape close the picker too.
+  const DialogChoice choice = dialog_buttons({.cancel = std::nullopt, .confirm = "Cancel"});
+  if (choice == DialogChoice::None)
+    return;
+  ImGui::CloseCurrentPopup();
 }
 
 /** The rename picker, which also edits the layer's z-index and depth sorting. */
@@ -823,25 +829,20 @@ void show_rename_layer_popup(EditorState &state) {
   if (layer_props_z_index == 0)
     layer_props_depth_sorted = false;
 
-  bool committed = false;
-  if (ImGui::Button("Ok", ImVec2{120.f, 0.f})) {
-    if (layer_rename_buf[0] != '\0') {
-      auto &layer = state.map.layers[static_cast<std::size_t>(layer_rename_idx)];
-      layer.name = layer_rename_buf.data();
-      layer.z_index = layer_props_z_index;
-      layer.depth_sorted = layer_props_depth_sorted;
-      state.dirty = true;
-      push_undo_checkpoint(state);
-    }
-    committed = true;
+  const DialogChoice choice = dialog_buttons({.confirm = "Ok"});
+  if (choice == DialogChoice::None)
+    return;
+  const bool has_name = layer_rename_buf[0] != '\0';
+  if (choice == DialogChoice::Confirm && has_name) {
+    auto &layer = state.map.layers[static_cast<std::size_t>(layer_rename_idx)];
+    layer.name = layer_rename_buf.data();
+    layer.z_index = layer_props_z_index;
+    layer.depth_sorted = layer_props_depth_sorted;
+    state.dirty = true;
+    push_undo_checkpoint(state);
   }
-  ImGui::SameLine();
-  if (ImGui::Button("Cancel", ImVec2{120.f, 0.f}))
-    committed = true;
-  if (committed) {
-    layer_rename_idx = -1;
-    ImGui::CloseCurrentPopup();
-  }
+  layer_rename_idx = -1;
+  ImGui::CloseCurrentPopup();
 }
 
 /** The save-time validation report, which still lets the author save anyway. */
@@ -864,17 +865,17 @@ void show_validation_popup(EditorState &state, const ThemeColors &theme) {
   ImGui::Separator();
   ImGui::Spacing();
 
-  if (ImGui::Button("Save Anyway", ImVec2{150.f, 0.f})) {
+  const DialogChoice choice = dialog_buttons({.confirm = "Save Anyway"});
+  if (choice == DialogChoice::None)
+    return;
+  if (choice == DialogChoice::Confirm) {
     if (auto saved = save_tilemap(state); saved)
       std::println("[Tilesmith] Saved with {} validation warning(s): {}", state.validation_errors.size(),
                    state.map_path.string());
     else
       std::println(stderr, "[Tilesmith] Save failed: {}", saved.error());
-    ImGui::CloseCurrentPopup();
   }
-  ImGui::SameLine();
-  if (ImGui::Button("Cancel", ImVec2{120.f, 0.f}))
-    ImGui::CloseCurrentPopup();
+  ImGui::CloseCurrentPopup();
 }
 
 /** The notice shown when F is pressed on a layer fill cannot touch. */
@@ -889,8 +890,10 @@ void show_fill_blocked_notice() {
     return;
   ImGui::TextUnformatted("Fill only works on the ground layer (z_index 0).");
   ImGui::Spacing();
-  if (ImGui::Button("OK", ImVec2{120.f, 0.f}))
-    ImGui::CloseCurrentPopup();
+  const DialogChoice choice = dialog_buttons({.cancel = std::nullopt});
+  if (choice == DialogChoice::None)
+    return;
+  ImGui::CloseCurrentPopup();
 }
 
 /** The layer add/rename, validation and fill popups. */

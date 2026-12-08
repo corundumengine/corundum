@@ -4,6 +4,7 @@
 #include "new_map_dialog.hpp"
 #include <algorithm>
 #include <corundum/core/json_io.hpp>
+#include <corundum/toolkit/widgets/dialog.hpp>
 #include <corundum/toolkit/widgets/scoped.hpp>
 #include <corundum/toolkit/widgets/text.hpp>
 #include <corundum/toolkit/widgets/ui_theme.hpp>
@@ -20,6 +21,8 @@ namespace tools::tilesmith {
 
 namespace {
 
+using corundum::toolkit::widgets::dialog_buttons;
+using corundum::toolkit::widgets::DialogChoice;
 using corundum::toolkit::widgets::ScopedPopupModal;
 using corundum::toolkit::widgets::text_disabled;
 using corundum::toolkit::widgets::text_role;
@@ -95,7 +98,8 @@ void render_map_fields(NewMapDialogState &dlg) {
 
 /** Create validates the fields and closes the dialog as confirmed when they pass; Cancel closes it as cancelled. */
 void render_create_buttons(NewMapDialogState &dlg) {
-  if (ImGui::Button("Create", {120.f, 0.f})) {
+  const DialogChoice choice = dialog_buttons({.confirm = "Create"});
+  if (choice == DialogChoice::Confirm) {
     const std::string err = validate(dlg);
     if (!err.empty()) {
       dlg.error_msg = err;
@@ -105,8 +109,7 @@ void render_create_buttons(NewMapDialogState &dlg) {
       ImGui::CloseCurrentPopup();
     }
   }
-  ImGui::SameLine();
-  if (ImGui::Button("Cancel", {120.f, 0.f})) {
+  if (choice == DialogChoice::Cancel) {
     dlg.cancelled = true;
     ImGui::CloseCurrentPopup();
   }

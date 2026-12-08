@@ -7,6 +7,7 @@
 #include "undo.hpp"
 #include <algorithm>
 #include <corundum/core/math/isometric.hpp>
+#include <corundum/toolkit/widgets/dialog.hpp>
 #include <corundum/toolkit/widgets/form.hpp>
 #include <corundum/toolkit/widgets/imgui_packing.hpp>
 #include <corundum/toolkit/widgets/scoped.hpp>
@@ -17,6 +18,7 @@
 #include <filesystem>
 #include <format>
 #include <imgui.h>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -24,6 +26,8 @@ namespace tools::tilesmith {
 
 namespace {
 
+using corundum::toolkit::widgets::dialog_buttons;
+using corundum::toolkit::widgets::DialogChoice;
 using corundum::toolkit::widgets::edit_text;
 using corundum::toolkit::widgets::packed_color;
 using corundum::toolkit::widgets::ScopedPopupModal;
@@ -107,20 +111,22 @@ void render_portal_summary(const EditorState &state, const corundum::world::Port
   text_disabled(summary);
 }
 
-/** Remove portal deletes the selected portal; both buttons close the popup. */
+/** Close keeps the selected portal, whose edits already apply as they're made, and Remove portal deletes it.
+ *  Both close the popup. Close takes the Confirm slot so that Enter never deletes a portal.
+ */
 void render_portal_buttons(EditorState &state) {
-  if (ImGui::Button("Remove portal")) {
+  const DialogChoice choice =
+      dialog_buttons({.alternative = "Remove portal", .cancel = std::nullopt, .confirm = "Close"});
+  if (choice == DialogChoice::None)
+    return;
+  if (choice == DialogChoice::Alternative) {
     state.portals.erase(state.portals.begin() + state.selected_portal);
     state.selected_portal = -1;
     record_portal_edit(state);
-    ImGui::CloseCurrentPopup();
   }
-  ImGui::SetItemDefaultFocus();
-  ImGui::SameLine();
-  if (ImGui::Button("Cancel", ImVec2{120.f, 0.f})) {
+  if (choice == DialogChoice::Confirm)
     state.show_portals_popup = false;
-    ImGui::CloseCurrentPopup();
-  }
+  ImGui::CloseCurrentPopup();
 }
 
 } // namespace
