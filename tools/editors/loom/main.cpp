@@ -208,8 +208,11 @@ void render_unsaved_changes_modal(EditorState &state, bool &running) {
   const DialogChoice choice = dialog_buttons({.alternative = "Don't Save", .confirm = "Save"});
   if (choice == DialogChoice::None)
     return;
-  if (choice == DialogChoice::Confirm && !save_or_report(state))
-    return;
+  if (choice == DialogChoice::Confirm) {
+    const bool saved = save_or_report(state);
+    if (!saved)
+      return;
+  }
   ImGui::CloseCurrentPopup();
   if (choice != DialogChoice::Cancel)
     running = false;
@@ -236,9 +239,12 @@ void render_validation_modal(EditorState &state, ToolHost &host) {
   const DialogChoice choice = dialog_buttons({.confirm = "Save Anyway"});
   if (choice == DialogChoice::None)
     return;
-  if (choice == DialogChoice::Confirm && save_or_report(state)) {
-    host.set_title(app_title(state));
-    ImGui::CloseCurrentPopup();
+  if (choice == DialogChoice::Confirm) {
+    const bool saved = save_or_report(state);
+    if (saved) {
+      host.set_title(app_title(state));
+      ImGui::CloseCurrentPopup();
+    }
   }
   if (choice == DialogChoice::Cancel)
     ImGui::CloseCurrentPopup();

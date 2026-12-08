@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <corundum/toolkit/widgets/dialog.hpp>
+#include <corundum/toolkit/widgets/imgui_packing.hpp>
 #include <corundum/toolkit/widgets/scoped.hpp>
 #include <imgui.h>
 
@@ -44,6 +45,8 @@ constexpr float k_min_button_width_px = 120.f;
 } // namespace
 
 DialogChoice dialog_buttons(const DialogButtons &buttons) {
+  // Child windows count as the dialog (the file browser's listing); popups over it, such as a combo list, don't.
+  const int dialog_focus_flags = imgui_flags({ImGuiFocusedFlags_ChildWindows, ImGuiFocusedFlags_NoPopupHierarchy});
   const bool enter_pressed = ImGui::IsKeyPressed(ImGuiKey_Enter, /*repeat=*/false) ||
                              ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, /*repeat=*/false);
   const DialogInput input{
@@ -51,6 +54,8 @@ DialogChoice dialog_buttons(const DialogButtons &buttons) {
       .clicked = draw_buttons(buttons),
       .enter_pressed = enter_pressed,
       .escape_pressed = ImGui::IsKeyPressed(ImGuiKey_Escape, /*repeat=*/false),
+      .text_field_was_active = ImGui::GetIO().WantTextInput,
+      .window_focused = ImGui::IsWindowFocused(dialog_focus_flags),
   };
   return resolve_dialog_choice(buttons, input);
 }
