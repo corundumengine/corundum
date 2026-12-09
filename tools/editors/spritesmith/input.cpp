@@ -69,6 +69,15 @@ void handle_save(EditorState &state) {
   action_save(state);
 }
 
+/** Quits at once when the sheet has no unsaved changes; otherwise asks first. */
+void request_exit(EditorState &state, bool &running) {
+  if (state.dirty) {
+    state.show_exit_confirm = true;
+    return;
+  }
+  running = false;
+}
+
 void handle_keyboard(EditorState &state, bool &running) {
   const ImGuiIO &io = ImGui::GetIO();
   if (io.WantCaptureKeyboard)
@@ -79,11 +88,11 @@ void handle_keyboard(EditorState &state, bool &running) {
       state.clip_recording = false;
       state.atlas_clip_recording = false;
     } else {
-      running = false;
+      request_exit(state, running);
     }
   }
   if (ImGui::IsKeyPressed(ImGuiKey_Q) && !io.KeyCtrl) {
-    running = false;
+    request_exit(state, running);
     return;
   }
   if (ImGui::IsKeyPressed(ImGuiKey_Equal) || ImGui::IsKeyPressed(ImGuiKey_KeypadAdd))

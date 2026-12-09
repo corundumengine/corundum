@@ -93,6 +93,23 @@ void do_open(corundum::toolkit::host::ToolHost &host, EditorState &state, const 
   }
 }
 
+/** Asks before Esc or Q discards unsaved changes. */
+void render_exit_confirm_popup(EditorState &state, bool &running) {
+  if (state.show_exit_confirm) {
+    ImGui::OpenPopup("Unsaved Changes##exit");
+    state.show_exit_confirm = false;
+  }
+  const ScopedPopupModal exit_confirm{"Unsaved Changes##exit"};
+  if (!exit_confirm)
+    return;
+  ImGui::TextUnformatted("This sheet has unsaved changes. Exit anyway and discard them?");
+  const DialogChoice choice = dialog_buttons({.confirm = "Discard & Exit"});
+  if (choice == DialogChoice::Confirm)
+    running = false;
+  if (choice != DialogChoice::None)
+    ImGui::CloseCurrentPopup();
+}
+
 } // namespace
 
 // Entry point
@@ -240,6 +257,7 @@ int main(int argc, char *argv[]) {
       if (choice != DialogChoice::None)
         ImGui::CloseCurrentPopup();
     }
+    render_exit_confirm_popup(state, running);
 
     {
       const ScopedChild canvas{
