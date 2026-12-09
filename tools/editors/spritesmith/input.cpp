@@ -73,16 +73,12 @@ void handle_keyboard(EditorState &state, bool &running) {
   const ImGuiIO &io = ImGui::GetIO();
   if (io.WantCaptureKeyboard)
     return;
-  if (ImGui::IsKeyPressed(ImGuiKey_Escape)) {
-    if (is_recording(state)) {
-      state.anim_recording = false;
-      state.clip_recording = false;
-      state.atlas_clip_recording = false;
-    } else {
-      request_exit(state, running);
-    }
+  if (ImGui::IsKeyPressed(ImGuiKey_Escape) && is_recording(state)) {
+    state.anim_recording = false;
+    state.clip_recording = false;
+    state.atlas_clip_recording = false;
   }
-  if (ImGui::IsKeyPressed(ImGuiKey_Q) && !io.KeyCtrl) {
+  if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Q)) {
     request_exit(state, running);
     return;
   }

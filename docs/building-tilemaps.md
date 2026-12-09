@@ -282,5 +282,5 @@ Layers:        Tab  cycle   1-9  jump to layer   +  preset picker   -  delete   
 
 Save:          Ctrl+S  validate + save (Save Anyway on warnings)
 
-Quit:          Escape or Q
+Quit:          Ctrl+Q, or File > Exit
 ```

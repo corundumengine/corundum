@@ -73,7 +73,7 @@ void render_file_menu(EditorState &state, bool &running) {
                      .extension = "json",
                  });
   ImGui::Separator();
-  if (ImGui::MenuItem("Exit", "Esc"))
+  if (ImGui::MenuItem("Exit", "Cmd+Q"))
     request_exit(state, running);
 }
 

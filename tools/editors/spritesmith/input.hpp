@@ -7,7 +7,7 @@
 namespace tools::spritesmith {
 
 /** Quits at once when the sheet has no unsaved changes; otherwise asks first, through the Unsaved Changes##exit
- *  dialog the frame loop draws. Used by Esc and Q, and the window's close request.
+ *  dialog the frame loop draws. Used by File > Exit, Ctrl+Q (Cmd+Q on macOS), and the window's close request.
  */
 void request_exit(EditorState &state, bool &running);
 

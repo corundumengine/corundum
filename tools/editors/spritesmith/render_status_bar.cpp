@@ -60,7 +60,7 @@ void render_status_bar(const EditorState &state) {
     hover_str = std::format("  [col:{} row:{} gid:{}]", state.hover_col, state.hover_row, gid);
   }
 
-  const std::string text = std::format("[{}]  {}{}{}  [Ctrl+S to save]  [Q/Esc to quit]", mode_label(state.mode), file,
+  const std::string text = std::format("[{}]  {}{}{}  [Ctrl+S to save]  [Ctrl+Q to quit]", mode_label(state.mode), file,
                                        hover_str, session_marker(state));
 
   ImGui::SetCursorPosX(15.f);

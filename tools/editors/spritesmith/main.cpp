@@ -229,6 +229,9 @@ int main(int argc, char *argv[]) {
           action_save(state);
         if (ImGui::MenuItem("Save As..."))
           open_save_as_browser(state);
+        ImGui::Separator();
+        if (ImGui::MenuItem("Exit", "Cmd+Q"))
+          tools::spritesmith::request_exit(state, running);
       }
     }
 

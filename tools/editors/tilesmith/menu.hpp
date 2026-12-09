@@ -28,7 +28,7 @@ void render_menu_bar(corundum::toolkit::host::ToolHost &host, EditorState &state
                      bool &running);
 
 /** Quits at once when the map has no unsaved changes; otherwise opens the Unsaved Changes##exit popup that
- *  render_menu_bar() draws. Used by File > Exit, Esc and Q, and the window's close request.
+ *  render_menu_bar() draws. Used by File > Exit, Ctrl+Q (Cmd+Q on macOS), and the window's close request.
  */
 void request_exit(EditorState &state, bool &running);
 

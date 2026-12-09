@@ -65,7 +65,7 @@ void render_status_bar(const EditorState &state, const ThemeColors &theme) {
   if (state.show_walkability)
     segment(theme, TextRole::Accent, std::format("[walkability: max_step {}]", state.max_step_height));
   segment(theme, state.dirty ? TextRole::Warning : TextRole::Success, state.dirty ? "* unsaved" : "saved");
-  segment(theme, TextRole::Muted, "[Cmd+S to save]  [G: grid]  [ESC or Q to quit]");
+  segment(theme, TextRole::Muted, "[Cmd+S to save]  [G: grid]  [Cmd+Q to quit]");
 }
 
 } // namespace tools::tilesmith
