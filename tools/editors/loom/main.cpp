@@ -13,7 +13,6 @@
 #include "render_quest_editor.hpp"
 #include "shortcuts.hpp"
 #include "validate_quest_refs.hpp"
-#include <corundum/gameplay/item/item.hpp>
 
 #include <corundum/core/content_source.hpp>
 #include <corundum/gameplay/dialogue/dialogue.hpp>
@@ -62,57 +61,13 @@ using tools::loom::EditorState;
 using tools::loom::k_default_window_h;
 using tools::loom::k_default_window_w;
 using tools::loom::k_node_list_width_limits;
+using tools::loom::start_new_document;
+using tools::loom::start_untitled_document;
 using tools::loom::ToastState;
 
 namespace {
 
 constexpr SplitterLimits k_inspector_width_limits{.max_px = 800.f, .min_px = 200.f};
-
-void new_dialogue(EditorState &state) {
-  state.doc_type_ = DocumentKind::Dialogue;
-  state.graph = {};
-  state.graph.graph_id = "untitled_dialogue";
-  state.quest_doc_ = {};
-  state.layout.clear();
-  state.file_path.clear();
-  state.selected_node = -1;
-  state.selected_stage_ = -1;
-  state.last_scroll_target_ = -1;
-  state.inspector_open = false;
-  state.dirty = false;
-  state.reset_undo_history();
-}
-
-void new_quest(EditorState &state) {
-  state.doc_type_ = DocumentKind::Quest;
-  state.graph = {};
-  state.quest_doc_ = {};
-  state.quest_doc_.quest_id = "untitled_quest";
-  state.layout.clear();
-  state.file_path.clear();
-  state.selected_node = -1;
-  state.selected_stage_ = -1;
-  state.inspector_open = false;
-  state.dirty = false;
-  state.reset_undo_history();
-}
-
-void new_item(EditorState &state) {
-  state.doc_type_ = DocumentKind::Item;
-  state.graph = {};
-  state.quest_doc_ = {};
-  state.item_doc_.clear();
-  state.item_category_ = corundum::gameplay::item::ItemCategory::Misc;
-  state.item_doc_.emplace_back();
-  state.layout.clear();
-  state.file_path.clear();
-  state.selected_node = -1;
-  state.selected_stage_ = -1;
-  state.selected_item_ = 0;
-  state.inspector_open = false;
-  state.dirty = false;
-  state.reset_undo_history();
-}
 
 constexpr float k_toast_height = 36.f;
 
@@ -120,18 +75,12 @@ void render_new_menu(EditorState &state, ToolHost &host) {
   const ScopedMenu new_menu{"New"};
   if (!new_menu)
     return;
-  if (ImGui::MenuItem("Dialogue Graph", "Ctrl+N")) {
-    new_dialogue(state);
-    host.set_title(app_title(state));
-  }
-  if (ImGui::MenuItem("Quest", "Ctrl+Shift+N")) {
-    new_quest(state);
-    host.set_title(app_title(state));
-  }
-  if (ImGui::MenuItem("Item Batch")) {
-    new_item(state);
-    host.set_title(app_title(state));
-  }
+  if (ImGui::MenuItem("Dialogue Graph", "Ctrl+N"))
+    start_untitled_document(state, host, DocumentKind::Dialogue);
+  if (ImGui::MenuItem("Quest", "Ctrl+Shift+N"))
+    start_untitled_document(state, host, DocumentKind::Quest);
+  if (ImGui::MenuItem("Item Batch"))
+    start_untitled_document(state, host, DocumentKind::Item);
 }
 
 /** Saves the open document and clears the dirty flag, or shows why the save failed in the toast. */
@@ -170,6 +119,15 @@ void render_menu_bar(EditorState &state, ToolHost &host, bool &running) {
   }
 }
 
+/** Replaces the open document with the file at `path`, or shows why it couldn't load in the toast. */
+void open_document(EditorState &state, ToolHost &host, const std::filesystem::path &path) {
+  if (const auto loaded = load_file(state, path.string()); !loaded) {
+    state.toast.show(std::format("[Loom] Load error: {}", loaded.error()));
+    return;
+  }
+  host.set_title(app_title(state));
+}
+
 /** Saves to, or opens, the path a file browser returned this frame. */
 void apply_file_browser_picks(EditorState &state, ToolHost &host) {
   if (auto picked = corundum::toolkit::widgets::render_browser(state.popups.save_browser)) {
@@ -184,14 +142,8 @@ void apply_file_browser_picks(EditorState &state, ToolHost &host) {
       host.set_title(app_title(state));
   }
 
-  if (auto picked = corundum::toolkit::widgets::render_browser(state.popups.open_browser)) {
-    auto result = load_file(state, picked->string());
-    if (result) {
-      host.set_title(app_title(state));
-    } else {
-      state.toast.show(std::format("[Loom] Load error: {}", result.error()));
-    }
-  }
+  if (auto picked = corundum::toolkit::widgets::render_browser(state.popups.open_browser))
+    open_document(state, host, *picked);
 }
 
 /** The save-before-quitting prompt that Quit opens when the document has unsaved changes. */
@@ -353,7 +305,7 @@ int main(int argc, char *argv[]) {
       }
     }
   } else {
-    new_dialogue(state);
+    start_new_document(state, DocumentKind::Dialogue);
   }
 
   const std::string title = app_title(state);

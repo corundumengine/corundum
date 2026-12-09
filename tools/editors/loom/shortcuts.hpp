@@ -5,7 +5,6 @@
 
 #include "actions.hpp"
 #include "editor_state.hpp"
-#include "file_io.hpp"
 #include "graph_layout.hpp"
 
 #include <corundum/toolkit/editor/shortcuts.hpp>
@@ -32,40 +31,9 @@ inline void build_shortcuts(corundum::toolkit::editor::ShortcutMap &map, EditorS
       recompute_layout(state.graph, state.layout, state.graph_width_);
   };
 
-  map[ImGuiMod_Ctrl | ImGuiKey_N] = [&] {
-    state.doc_type_ = DocumentKind::Dialogue;
-    state.graph = {};
-    state.graph.graph_id = "untitled_dialogue";
-    state.quest_doc_ = {};
-    state.item_doc_.clear();
-    state.selected_item_ = -1;
-    state.layout.clear();
-    state.file_path.clear();
-    state.selected_node = -1;
-    state.selected_stage_ = -1;
-    state.last_scroll_target_ = -1;
-    state.inspector_open = false;
-    state.dirty = false;
-    state.reset_undo_history();
-    host.set_title("Loom :: Untitled Dialogue");
-  };
+  map[ImGuiMod_Ctrl | ImGuiKey_N] = [&] { start_untitled_document(state, host, DocumentKind::Dialogue); };
 
-  map[ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_N] = [&] {
-    state.doc_type_ = DocumentKind::Quest;
-    state.graph = {};
-    state.quest_doc_ = {};
-    state.quest_doc_.quest_id = "untitled_quest";
-    state.item_doc_.clear();
-    state.selected_item_ = -1;
-    state.layout.clear();
-    state.file_path.clear();
-    state.selected_node = -1;
-    state.selected_stage_ = -1;
-    state.inspector_open = false;
-    state.dirty = false;
-    state.reset_undo_history();
-    host.set_title("Loom :: Untitled Quest");
-  };
+  map[ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_N] = [&] { start_untitled_document(state, host, DocumentKind::Quest); };
 
   map[ImGuiMod_Ctrl | ImGuiKey_O] = [&] { action_open(state); };
 
