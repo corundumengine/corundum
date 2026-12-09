@@ -31,9 +31,9 @@ inline void build_shortcuts(corundum::toolkit::editor::ShortcutMap &map, EditorS
       recompute_layout(state.graph, state.layout, state.graph_width_);
   };
 
-  map[ImGuiMod_Ctrl | ImGuiKey_N] = [&] { start_untitled_document(state, host, DocumentKind::Dialogue); };
+  map[ImGuiMod_Ctrl | ImGuiKey_N] = [&] { request_new_document(state, host, DocumentKind::Dialogue); };
 
-  map[ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_N] = [&] { start_untitled_document(state, host, DocumentKind::Quest); };
+  map[ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_N] = [&] { request_new_document(state, host, DocumentKind::Quest); };
 
   map[ImGuiMod_Ctrl | ImGuiKey_O] = [&] { action_open(state); };
 

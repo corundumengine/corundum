@@ -90,4 +90,13 @@ void start_untitled_document(EditorState &state, corundum::toolkit::host::ToolHo
   host.set_title(app_title(state));
 }
 
+void request_new_document(EditorState &state, corundum::toolkit::host::ToolHost &host, DocumentKind kind) {
+  if (state.dirty) {
+    state.popups.pending_new_kind = kind;
+    state.popups.show_new_confirm = true;
+    return;
+  }
+  start_untitled_document(state, host, kind);
+}
+
 } // namespace tools::loom

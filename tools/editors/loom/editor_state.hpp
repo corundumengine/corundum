@@ -43,6 +43,16 @@ struct PopupState {
   corundum::toolkit::widgets::FileBrowserState save_browser;
   corundum::toolkit::widgets::FileBrowserState open_browser;
   bool show_close_confirm = false;
+
+  /** The kind the Unsaved Changes##new dialog starts if the user discards; set together with `show_new_confirm`. */
+  DocumentKind pending_new_kind = DocumentKind::Dialogue;
+
+  /** The file the Unsaved Changes##open dialog opens if the user discards; set together with `show_open_confirm`. */
+  std::filesystem::path pending_open_path;
+
+  bool show_new_confirm = false;
+
+  bool show_open_confirm = false;
 };
 
 /** Pending (uncommitted) condition text for one edit field.

@@ -61,6 +61,7 @@ using tools::loom::EditorState;
 using tools::loom::k_default_window_h;
 using tools::loom::k_default_window_w;
 using tools::loom::k_node_list_width_limits;
+using tools::loom::request_new_document;
 using tools::loom::start_new_document;
 using tools::loom::start_untitled_document;
 using tools::loom::ToastState;
@@ -76,11 +77,11 @@ void render_new_menu(EditorState &state, ToolHost &host) {
   if (!new_menu)
     return;
   if (ImGui::MenuItem("Dialogue Graph", "Ctrl+N"))
-    start_untitled_document(state, host, DocumentKind::Dialogue);
+    request_new_document(state, host, DocumentKind::Dialogue);
   if (ImGui::MenuItem("Quest", "Ctrl+Shift+N"))
-    start_untitled_document(state, host, DocumentKind::Quest);
+    request_new_document(state, host, DocumentKind::Quest);
   if (ImGui::MenuItem("Item Batch"))
-    start_untitled_document(state, host, DocumentKind::Item);
+    request_new_document(state, host, DocumentKind::Item);
 }
 
 /** Saves the open document and clears the dirty flag, or shows why the save failed in the toast. */
@@ -142,8 +143,15 @@ void apply_file_browser_picks(EditorState &state, ToolHost &host) {
       host.set_title(app_title(state));
   }
 
-  if (auto picked = corundum::toolkit::widgets::render_browser(state.popups.open_browser))
-    open_document(state, host, *picked);
+  auto picked = corundum::toolkit::widgets::render_browser(state.popups.open_browser);
+  if (!picked)
+    return;
+  if (state.dirty) {
+    state.popups.pending_open_path = *picked;
+    state.popups.show_open_confirm = true;
+    return;
+  }
+  open_document(state, host, *picked);
 }
 
 /** The save-before-quitting prompt that Quit opens when the document has unsaved changes. */
@@ -168,6 +176,44 @@ void render_unsaved_changes_modal(EditorState &state, bool &running) {
   ImGui::CloseCurrentPopup();
   if (choice != DialogChoice::Cancel)
     running = false;
+}
+
+/** Draws one Unsaved Changes prompt, opening it when `requested` is set, and returns whether the user chose to
+ *  discard. A dismissed or cancelled prompt returns false.
+ */
+bool render_discard_confirm(bool &requested, const char *popup_id, const char *prompt, const char *discard_label) {
+  if (requested) {
+    ImGui::OpenPopup(popup_id);
+    requested = false;
+  }
+  const ScopedPopupModal confirm{popup_id};
+  if (!confirm)
+    return false;
+
+  ImGui::TextUnformatted(prompt);
+  const DialogChoice choice = dialog_buttons({.confirm = discard_label});
+  if (choice == DialogChoice::None)
+    return false;
+  ImGui::CloseCurrentPopup();
+  return choice == DialogChoice::Confirm;
+}
+
+/** Asks before New discards unsaved changes. */
+void render_new_confirm_modal(EditorState &state, ToolHost &host) {
+  const bool discarded = render_discard_confirm(
+      state.popups.show_new_confirm, "Unsaved Changes##new",
+      "This document has unsaved changes. Start a new document anyway and discard them?", "Discard & New");
+  if (discarded)
+    start_untitled_document(state, host, state.popups.pending_new_kind);
+}
+
+/** Asks before Open discards unsaved changes. */
+void render_open_confirm_modal(EditorState &state, ToolHost &host) {
+  const bool discarded = render_discard_confirm(
+      state.popups.show_open_confirm, "Unsaved Changes##open",
+      "This document has unsaved changes. Open the new file anyway and discard them?", "Discard & Open");
+  if (discarded)
+    open_document(state, host, state.popups.pending_open_path);
 }
 
 /** The list of problems a save found in the graph, with Save Anyway and Cancel. */
@@ -241,6 +287,8 @@ void render_root_window(EditorState &state, ToolHost &host, const ThemeColors &t
   render_menu_bar(state, host, running);
   apply_file_browser_picks(state, host);
   render_unsaved_changes_modal(state, running);
+  render_new_confirm_modal(state, host);
+  render_open_confirm_modal(state, host);
   render_validation_modal(state, host);
   render_document(state, theme);
 }
