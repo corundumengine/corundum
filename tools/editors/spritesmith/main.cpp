@@ -24,6 +24,7 @@
 #include <cstdio>
 #include <exception>
 #include <filesystem>
+#include <format>
 #include <imgui.h>
 #include <optional>
 #include <print>
@@ -33,6 +34,7 @@
 using corundum::toolkit::widgets::apply_default_theme;
 using corundum::toolkit::widgets::dialog_buttons;
 using corundum::toolkit::widgets::DialogChoice;
+using corundum::toolkit::widgets::error_popup;
 using corundum::toolkit::widgets::imgui_flags;
 using corundum::toolkit::widgets::load_theme;
 using corundum::toolkit::widgets::load_tool_fonts;
@@ -78,8 +80,8 @@ void reload_texture(corundum::toolkit::host::ToolHost &host, EditorState &state,
   }
 }
 
-/** Opens the sheet at `path`. On success `attempted_path` is reset, so the frame loop loads the new sheet's image even
- *  when its path is one that failed before.
+/** Opens the sheet at `path`, or raises the Error popup when it can't. On success `attempted_path` is reset, so the
+ *  frame loop loads the new sheet's image even when its path is one that failed before.
  */
 void do_open(corundum::toolkit::host::ToolHost &host, EditorState &state, const std::filesystem::path &path,
              std::optional<std::string> &attempted_path) {
@@ -89,7 +91,9 @@ void do_open(corundum::toolkit::host::ToolHost &host, EditorState &state, const 
     state.dirty = false;
     host.set_title("Spritesmith :: " + path.filename().string());
   } catch (const std::exception &e) {
-    std::println(stderr, "[Spritesmith] Failed to open {}: {}", path.string(), e.what());
+    state.last_io_error = std::format("Failed to open {}: {}", path.string(), e.what());
+    state.show_io_error_popup = true;
+    std::println(stderr, "[Spritesmith] {}", state.last_io_error);
   }
 }
 
@@ -245,9 +249,8 @@ int main(int argc, char *argv[]) {
     }
     if (auto picked = corundum::toolkit::widgets::render_browser(state.save_browser)) {
       state.json_path = *picked;
-      if (auto r = save_sheet(state); !r)
-        std::println(stderr, "[Spritesmith] Save failed: {}", r.error());
-      else
+      const bool saved = tools::spritesmith::save_or_report(state);
+      if (saved)
         host->set_title("Spritesmith :: " + state.json_path.filename().string());
     }
 
@@ -264,6 +267,7 @@ int main(int argc, char *argv[]) {
         ImGui::CloseCurrentPopup();
     }
     render_exit_confirm_popup(state, running);
+    error_popup(theme, state.show_io_error_popup, state.last_io_error);
 
     {
       const ScopedChild canvas{

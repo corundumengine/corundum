@@ -138,15 +138,24 @@ void open_save_as_browser(EditorState &state) {
       corundum::toolkit::widgets::SaveRequest{.default_name = default_name, .extension = "json"});
 }
 
+bool save_or_report(EditorState &state) {
+  const auto saved = save_sheet(state);
+  if (saved) {
+    std::println("[Spritesmith] Saved: {}", state.json_path.string());
+    return true;
+  }
+  state.last_io_error = std::format("Save failed: {}", saved.error());
+  state.show_io_error_popup = true;
+  std::println(stderr, "[Spritesmith] {}", state.last_io_error);
+  return false;
+}
+
 void action_save(EditorState &state) {
   if (state.json_path.empty()) {
     open_save_as_browser(state);
     return;
   }
-  if (auto r = save_sheet(state); !r)
-    std::println(stderr, "[Spritesmith] Save failed: {}", r.error());
-  else
-    std::println("[Spritesmith] Saved: {}", state.json_path.string());
+  save_or_report(state);
 }
 
 } // namespace tools::spritesmith

@@ -25,6 +25,15 @@ namespace tools::spritesmith {
  */
 void open_save_as_browser(EditorState &state);
 
+/** Save via `save_sheet()`; on a failed write, set `state.last_io_error` and
+ *  `state.show_io_error_popup`.
+ *
+ *  @return True when the sheet was written.
+ *  @note Not `[[nodiscard]]`, unlike `save_sheet()`: a caller with nothing to do after a failure may ignore
+ *        the result.
+ */
+bool save_or_report(EditorState &state);
+
 /** Save if state.json_path is set; otherwise open the Save As browser instead of erroring.
  */
 void action_save(EditorState &state);

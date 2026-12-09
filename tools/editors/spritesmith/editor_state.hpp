@@ -8,6 +8,7 @@
 #include <corundum/toolkit/editor/canvas_controller.hpp>
 #include <corundum/toolkit/editor/undo.hpp>
 #include <corundum/toolkit/widgets/file_browser.hpp>
+#include <cstdint>
 #include <filesystem>
 #include <string>
 #include <unordered_map>
@@ -22,7 +23,7 @@ namespace tools::spritesmith {
 
 /** Selects between character animation sheet, flat sprite sheet, and read-only atlas.
  */
-enum class SheetMode { Character, SpriteSheet, Atlas };
+enum class SheetMode : std::uint8_t { Character, SpriteSheet, Atlas };
 
 /** A named sprite entry within a character sheet.
  *
@@ -110,6 +111,12 @@ struct EditorState {
 
   /** Set by Esc or Q while the sheet has unsaved changes; the frame loop then opens the exit confirmation. */
   bool show_exit_confirm = false;
+
+  /** Set when an open or save fails; the frame loop then opens the Error popup. */
+  bool show_io_error_popup = false;
+
+  /** The message the Error popup shows: the last failed open or save. */
+  std::string last_io_error;
 
   // Mode
 
