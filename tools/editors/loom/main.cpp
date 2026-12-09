@@ -240,15 +240,12 @@ void render_validation_modal(EditorState &state, ToolHost &host) {
   if (choice == DialogChoice::None)
     return;
   if (choice == DialogChoice::Confirm) {
-    const bool saved = save_or_report(state);
-    if (saved) {
-      host.set_title(app_title(state));
-      ImGui::CloseCurrentPopup();
-    }
+    if (!save_or_report(state))
+      return;
+    host.set_title(app_title(state));
   }
-  if (choice == DialogChoice::Cancel)
-    ImGui::CloseCurrentPopup();
   state.validation_errors_.clear();
+  ImGui::CloseCurrentPopup();
 }
 
 /** Node list, graph and inspector side by side, with a splitter after the node list and before the inspector. */
