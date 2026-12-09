@@ -62,19 +62,25 @@ std::filesystem::path portals_path(const std::filesystem::path &map_path) {
   return std::filesystem::path("data/portals") / map_path.filename();
 }
 
-void try_save(EditorState &state) {
+bool save_or_report(EditorState &state) {
+  const auto saved = save_tilemap(state);
+  if (saved) {
+    std::println("[Tilesmith] Saved: {}", state.map_path.string());
+    return true;
+  }
+  state.last_io_error = saved.error();
+  state.show_io_error_popup = true;
+  std::println(stderr, "[Tilesmith] Save failed: {}", state.last_io_error);
+  return false;
+}
+
+bool try_save(EditorState &state) {
   state.validation_errors = corundum::world::tilemap::validate(state.map);
   if (!state.validation_errors.empty()) {
     state.show_validation_popup = true;
-    return;
+    return false;
   }
-  if (auto r = save_tilemap(state); r) {
-    std::println("[Tilesmith] Saved: {}", state.map_path.string());
-  } else {
-    state.last_io_error = r.error();
-    state.show_io_error_popup = true;
-    std::println(stderr, "[Tilesmith] Save failed: {}", r.error());
-  }
+  return save_or_report(state);
 }
 
 std::expected<void, std::string> load_portals(EditorState &state) {

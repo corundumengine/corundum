@@ -154,11 +154,13 @@ void render_exit_confirm_popup(EditorState &state, bool &running) {
   const DialogChoice choice = dialog_buttons({.alternative = "Discard & Exit", .confirm = "Save & Exit"});
   if (choice == DialogChoice::None)
     return;
-  if (choice == DialogChoice::Confirm)
-    try_save(state);
-  if (choice != DialogChoice::Cancel)
-    running = false;
   ImGui::CloseCurrentPopup();
+  if (choice == DialogChoice::Cancel)
+    return;
+  // A failed save raises the Validation or Error popup instead, and the editor stays open.
+  if (choice == DialogChoice::Confirm && !try_save(state))
+    return;
+  running = false;
 }
 
 /** Reports the last failed open, save or new-map load. */

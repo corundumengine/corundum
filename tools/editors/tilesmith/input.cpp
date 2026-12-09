@@ -30,7 +30,6 @@
 #include <imgui.h>
 #include <iterator>
 #include <optional>
-#include <print>
 #include <utility>
 
 namespace tools::tilesmith {
@@ -868,13 +867,9 @@ void show_validation_popup(EditorState &state, const ThemeColors &theme) {
   const DialogChoice choice = dialog_buttons({.confirm = "Save Anyway"});
   if (choice == DialogChoice::None)
     return;
-  if (choice == DialogChoice::Confirm) {
-    if (auto saved = save_tilemap(state); saved)
-      std::println("[Tilesmith] Saved with {} validation warning(s): {}", state.validation_errors.size(),
-                   state.map_path.string());
-    else
-      std::println(stderr, "[Tilesmith] Save failed: {}", saved.error());
-  }
+  // A failed write raises the Error popup, which opens next frame once this dialog has closed.
+  if (choice == DialogChoice::Confirm)
+    save_or_report(state);
   ImGui::CloseCurrentPopup();
 }
 

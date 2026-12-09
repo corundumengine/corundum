@@ -23,17 +23,24 @@ namespace tools::tilesmith {
  */
 [[nodiscard]] std::expected<void, std::string> save_tilemap(EditorState &state);
 
-/** Validate state.map, then save via save_tilemap() if valid.
+/** Save via save_tilemap() without validating; on a failed write, set state.last_io_error and
+ *  state.show_io_error_popup.
+ *
+ *  @return True when the map was written.
+ */
+bool save_or_report(EditorState &state);
+
+/** Validate state.map, then save via save_or_report() if valid.
  *
  *  On validation failure, sets state.show_validation_popup/state.validation_errors instead of
- *  saving (the popup itself is rendered by handle_input() — see input.cpp). On a genuine I/O
- *  failure, sets state.last_io_error/state.show_io_error_popup. This is the single save entry
- *  point — both Ctrl+S (input.cpp) and File > Save/Save As/Save & Exit (menu.cpp) call this
- *  instead of each re-implementing "validate, then save".
+ *  saving (the popup itself is rendered by handle_input() — see input.cpp). This is the single
+ *  validating save entry point — both Ctrl+S (input.cpp) and File > Save/Save As/Save & Exit
+ *  (menu.cpp) call this instead of each re-implementing "validate, then save".
  *
- *  @param state Editor state to save.
+ *  @return True when the map was written; false when validation or the write failed, each of
+ *  which raises its popup. A caller with nothing to do after a failure may ignore the result.
  */
-void try_save(EditorState &state);
+bool try_save(EditorState &state);
 
 /** Derive the portals file path from a tilemap path.
  *
