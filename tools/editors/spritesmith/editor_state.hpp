@@ -109,7 +109,7 @@ struct EditorState {
   bool show_open_confirm = false;
   std::filesystem::path pending_open_path;
 
-  /** Set by Esc or Q while the sheet has unsaved changes; the frame loop then opens the exit confirmation. */
+  /** Set by `request_exit` when the sheet has unsaved changes; the frame loop then opens the exit confirmation. */
   bool show_exit_confirm = false;
 
   /** Set when an open or save fails; the frame loop then opens the Error popup. */

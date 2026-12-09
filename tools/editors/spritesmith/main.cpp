@@ -97,7 +97,7 @@ void do_open(corundum::toolkit::host::ToolHost &host, EditorState &state, const 
   }
 }
 
-/** Asks before Esc or Q discards unsaved changes. */
+/** Asks the user to confirm quitting with unsaved changes. */
 void render_exit_confirm_popup(EditorState &state, bool &running) {
   if (state.show_exit_confirm) {
     ImGui::OpenPopup("Unsaved Changes##exit");
