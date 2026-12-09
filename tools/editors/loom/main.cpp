@@ -384,6 +384,9 @@ int main(int argc, char *argv[]) {
   build_shortcuts(shortcuts, state, *host, running);
 
   host->run([&] {
+    if (host->take_close_request())
+      request_quit(state, running);
+
     if (!running) {
       host->request_close();
       return;

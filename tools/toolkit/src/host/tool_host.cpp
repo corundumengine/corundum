@@ -34,6 +34,7 @@ struct ToolHost::Impl {
   std::unique_ptr<GpuContext> gpu_ctx;
   std::unique_ptr<TextureCache> textures;
   GLFWwindow *glfw_win{nullptr};
+  bool close_requested{false};
   bool should_close{false};
   bool simgui_ready{false};
   bool glfw_backend_ready{false};
@@ -104,8 +105,14 @@ void ToolHost::run(const std::function<void()> &frame_fn) {
     }
   };
 
-  while (!impl_->should_close && glfwWindowShouldClose(impl_->glfw_win) == GLFW_FALSE) {
+  while (!impl_->should_close) {
     glfwPollEvents();
+
+    // The editor decides whether an OS close ends the program; see take_close_request().
+    if (glfwWindowShouldClose(impl_->glfw_win) == GLFW_TRUE) {
+      glfwSetWindowShouldClose(impl_->glfw_win, GLFW_FALSE);
+      impl_->close_requested = true;
+    }
 
     const auto now = Clock::now();
     const float dt = std::chrono::duration<float>(now - prev).count();
@@ -145,6 +152,12 @@ void ToolHost::run(const std::function<void()> &frame_fn) {
 
 void ToolHost::request_close() {
   impl_->should_close = true;
+}
+
+bool ToolHost::take_close_request() {
+  const bool requested = std::exchange(impl_->close_requested, false);
+  const bool popup_open = ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopup);
+  return requested && !popup_open;
 }
 
 void ToolHost::set_title(std::string_view title) {

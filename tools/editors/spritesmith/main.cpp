@@ -194,6 +194,9 @@ int main(int argc, char *argv[]) {
 
   // NOLINTNEXTLINE(readability-function-cognitive-complexity): flat editor UI frame routine.
   host->run([&] {
+    if (host->take_close_request())
+      tools::spritesmith::request_exit(state, running);
+
     if (!running) {
       host->request_close();
       return;

@@ -256,6 +256,9 @@ void draw_panel_window(const FrameContext &frame) {
 
 /** One frame: the menu, both windows, the overlays and the input pass. */
 void run_frame(FrameContext &frame) {
+  if (frame.host->take_close_request())
+    tools::tilesmith::request_exit(*frame.state, frame.running);
+
   if (!frame.running) {
     frame.host->request_close();
     return;

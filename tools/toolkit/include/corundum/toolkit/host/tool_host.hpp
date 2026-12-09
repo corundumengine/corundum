@@ -41,11 +41,24 @@ public:
   ToolHost(ToolHost &&) = delete;
   ToolHost &operator=(ToolHost &&) = delete;
 
-  /** Run the main loop, calling `frame_fn` each frame after ImGui new frame. */
+  /** Run the main loop, calling `frame_fn` each frame after ImGui new frame. The loop ends after the frame in which
+   *  the editor calls `request_close`. Closing the window from the OS only raises `take_close_request`.
+   */
   void run(const std::function<void()> &frame_fn);
 
   /** Request that the main loop exit after the current frame. */
   void request_close();
+
+  /** Reports, once, that the user asked the OS to close the window (the title-bar close button, or Quit from the
+   *  macOS app menu). The window stays open until the editor calls `request_close`, so the editor can ask about
+   *  unsaved changes first. Call it at the top of `frame_fn`, every frame: an editor that never calls it can't be
+   *  closed from the window.
+   *
+   *  @note Returns false, and drops the request for good, while any popup is open (a menu, a file browser, a
+   *        dialog). The user closes the window again once the popup is gone. A kept request would fire after the
+   *        user had answered the dialog, and would reopen an Unsaved Changes dialog they had just cancelled.
+   */
+  [[nodiscard]] bool take_close_request();
 
   /** Set the OS window title. */
   void set_title(std::string_view title);
