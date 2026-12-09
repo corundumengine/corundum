@@ -27,14 +27,10 @@ void render_menu_bar(corundum::toolkit::host::ToolHost &host, EditorState &state
                      std::vector<TilesetView> &tileset_views, const corundum::toolkit::widgets::ThemeColors &theme,
                      bool &running);
 
-/** Request the unsaved-changes exit confirmation popup.
- *
- *  Use this from input handlers (Q/Esc) that want the same prompt the File > Exit menu item
- *  shows when the document is dirty.
- *
- *  @param state Editor state — sets state.show_exit_confirm to true.
+/** Quits at once when the map has no unsaved changes; otherwise opens the Unsaved Changes##exit popup that
+ *  render_menu_bar() draws. Used by File > Exit, Esc and Q, and the window's close request.
  */
-void request_exit_confirm(EditorState &state);
+void request_exit(EditorState &state, bool &running);
 
 /** Open the "New Tilemap" dialog — used by File > New Map and by main.cpp for the
  *  initial launch-with-no-args flow.

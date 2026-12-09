@@ -99,4 +99,12 @@ void request_new_document(EditorState &state, corundum::toolkit::host::ToolHost 
   start_untitled_document(state, host, kind);
 }
 
+void request_quit(EditorState &state, bool &running) {
+  if (state.dirty) {
+    state.popups.show_close_confirm = true;
+    return;
+  }
+  running = false;
+}
+
 } // namespace tools::loom

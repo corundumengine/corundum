@@ -41,13 +41,7 @@ inline void build_shortcuts(corundum::toolkit::editor::ShortcutMap &map, EditorS
 
   map[ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_S] = [&] { action_save_as(state); };
 
-  map[ImGuiMod_Ctrl | ImGuiKey_Q] = [&] {
-    if (state.dirty) {
-      state.popups.show_close_confirm = true;
-    } else {
-      running = false;
-    }
-  };
+  map[ImGuiMod_Ctrl | ImGuiKey_Q] = [&] { request_quit(state, running); };
 
   map[ImGuiMod_Ctrl | ImGuiKey_Z] = [&] {
     DocSnapshot snap;

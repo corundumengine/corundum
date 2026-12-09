@@ -69,15 +69,6 @@ void handle_save(EditorState &state) {
   action_save(state);
 }
 
-/** Quits at once when the sheet has no unsaved changes; otherwise asks first. */
-void request_exit(EditorState &state, bool &running) {
-  if (state.dirty) {
-    state.show_exit_confirm = true;
-    return;
-  }
-  running = false;
-}
-
 void handle_keyboard(EditorState &state, bool &running) {
   const ImGuiIO &io = ImGui::GetIO();
   if (io.WantCaptureKeyboard)
@@ -149,6 +140,14 @@ void update_hover(EditorState &state, int mx, int my, bool over_canvas) {
 }
 
 } // namespace
+
+void request_exit(EditorState &state, bool &running) {
+  if (state.dirty) {
+    state.show_exit_confirm = true;
+    return;
+  }
+  running = false;
+}
 
 void handle_input(EditorState &state, bool &running) {
   const ImGuiIO &io = ImGui::GetIO();

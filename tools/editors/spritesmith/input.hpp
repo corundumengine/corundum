@@ -6,6 +6,11 @@
 
 namespace tools::spritesmith {
 
+/** Quits at once when the sheet has no unsaved changes; otherwise asks first, through the Unsaved Changes##exit
+ *  dialog the frame loop draws. Used by Esc and Q, and the window's close request.
+ */
+void request_exit(EditorState &state, bool &running);
+
 /** Process all editor input for one frame using ImGui IO.
  *
  *  Reads key and mouse state from ImGui::GetIO() and mutates `state`

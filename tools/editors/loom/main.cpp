@@ -62,6 +62,7 @@ using tools::loom::k_default_window_h;
 using tools::loom::k_default_window_w;
 using tools::loom::k_node_list_width_limits;
 using tools::loom::request_new_document;
+using tools::loom::request_quit;
 using tools::loom::start_new_document;
 using tools::loom::start_untitled_document;
 using tools::loom::ToastState;
@@ -112,12 +113,8 @@ void render_menu_bar(EditorState &state, ToolHost &host, bool &running) {
   if (ImGui::MenuItem("Save As...", "Ctrl+Shift+S"))
     action_save_as(state);
   ImGui::Separator();
-  if (ImGui::MenuItem("Quit", "Ctrl+Q")) {
-    if (state.dirty)
-      state.popups.show_close_confirm = true;
-    else
-      running = false;
-  }
+  if (ImGui::MenuItem("Quit", "Ctrl+Q"))
+    request_quit(state, running);
 }
 
 /** Replaces the open document with the file at `path`, or shows why it couldn't load in the toast. */
@@ -139,7 +136,8 @@ void apply_file_browser_picks(EditorState &state, ToolHost &host) {
     } else if (state.doc_type_ == DocumentKind::Dialogue) {
       state.graph.graph_id = stem;
     }
-    if (save_or_report(state))
+    const bool saved = save_or_report(state);
+    if (saved)
       host.set_title(app_title(state));
   }
 
@@ -238,7 +236,8 @@ void render_validation_modal(EditorState &state, ToolHost &host) {
   if (choice == DialogChoice::None)
     return;
   if (choice == DialogChoice::Confirm) {
-    if (!save_or_report(state))
+    const bool saved = save_or_report(state);
+    if (!saved)
       return;
     host.set_title(app_title(state));
   }

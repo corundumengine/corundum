@@ -24,4 +24,9 @@ void start_untitled_document(EditorState &state, corundum::toolkit::host::ToolHo
  */
 void request_new_document(EditorState &state, corundum::toolkit::host::ToolHost &host, DocumentKind kind);
 
+/** Quits at once when the document has no unsaved changes; otherwise asks first, through the Unsaved Changes dialog
+ *  the root window draws. Used by File > Quit, Ctrl+Q and the window's close request.
+ */
+void request_quit(EditorState &state, bool &running);
+
 } // namespace tools::loom

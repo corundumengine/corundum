@@ -575,10 +575,7 @@ void handle_keyboard_input(EditorState &state, const ImGuiIO &io, bool &running)
   if (io.WantCaptureKeyboard)
     return;
   if (ImGui::IsKeyPressed(ImGuiKey_Escape) || (ImGui::IsKeyPressed(ImGuiKey_Q) && !io.KeyCtrl)) {
-    if (state.dirty)
-      request_exit_confirm(state);
-    else
-      running = false;
+    request_exit(state, running);
     return;
   }
 

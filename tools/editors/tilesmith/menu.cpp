@@ -73,12 +73,8 @@ void render_file_menu(EditorState &state, bool &running) {
                      .extension = "json",
                  });
   ImGui::Separator();
-  if (ImGui::MenuItem("Exit", "Esc")) {
-    if (state.dirty)
-      request_exit_confirm(state);
-    else
-      running = false;
-  }
+  if (ImGui::MenuItem("Exit", "Esc"))
+    request_exit(state, running);
 }
 
 void render_edit_menu(EditorState &state) {
@@ -158,8 +154,11 @@ void render_exit_confirm_popup(EditorState &state, bool &running) {
   if (choice == DialogChoice::Cancel)
     return;
   // A failed save raises the Validation or Error popup instead, and the editor stays open.
-  if (choice == DialogChoice::Confirm && !try_save(state))
-    return;
+  if (choice == DialogChoice::Confirm) {
+    const bool saved = try_save(state);
+    if (!saved)
+      return;
+  }
   running = false;
 }
 
@@ -225,8 +224,12 @@ void update_new_map_dialog(corundum::toolkit::host::ToolHost &host, EditorState 
 
 } // namespace
 
-void request_exit_confirm(EditorState &state) {
-  state.show_exit_confirm = true;
+void request_exit(EditorState &state, bool &running) {
+  if (state.dirty) {
+    state.show_exit_confirm = true;
+    return;
+  }
+  running = false;
 }
 
 void open_new_map_dialog(EditorState &state) {
