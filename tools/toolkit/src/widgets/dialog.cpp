@@ -5,7 +5,10 @@
 #include <corundum/toolkit/widgets/dialog.hpp>
 #include <corundum/toolkit/widgets/imgui_packing.hpp>
 #include <corundum/toolkit/widgets/scoped.hpp>
+#include <corundum/toolkit/widgets/ui_theme.hpp>
 #include <imgui.h>
+#include <optional>
+#include <string_view>
 
 namespace corundum::toolkit::widgets {
 
@@ -58,6 +61,21 @@ DialogChoice dialog_buttons(const DialogButtons &buttons) {
       .window_focused = ImGui::IsWindowFocused(dialog_focus_flags),
   };
   return resolve_dialog_choice(buttons, input);
+}
+
+void error_popup(const ThemeColors &theme, bool &open_requested, std::string_view message) {
+  if (open_requested) {
+    ImGui::OpenPopup("Error");
+    open_requested = false;
+  }
+  const ScopedPopupModal error_modal{"Error"};
+  if (!error_modal)
+    return;
+  text_role(theme, TextRole::Error, message);
+  const DialogChoice choice = dialog_buttons({.cancel = std::nullopt});
+  if (choice == DialogChoice::None)
+    return;
+  ImGui::CloseCurrentPopup();
 }
 
 } // namespace corundum::toolkit::widgets

@@ -4,10 +4,15 @@
 #pragma once
 #include <cstdint>
 #include <optional>
+#include <string_view>
 
-// The button row at the foot of a modal dialog. The header doesn't include imgui.h, so tests that never see
-// ImGui can check which choice a frame's click and key presses make, in resolve_dialog_choice.
+// Pieces of modal dialogs: the button row at a dialog's foot, and the Error popup. The header doesn't include
+// imgui.h, so tests that never see ImGui can check which choice a frame's click and key presses make, in
+// resolve_dialog_choice.
 namespace corundum::toolkit::widgets {
+
+// Forward-declared so this header stays free of imgui.h; ui_theme.hpp defines it.
+struct ThemeColors;
 
 /** What the user picked in a dialog's button row this frame. */
 enum class DialogChoice : std::uint8_t { None, Confirm, Alternative, Cancel };
@@ -77,5 +82,14 @@ struct DialogInput {
  *          choices keep it open (a failed save, a rejected name).
  */
 [[nodiscard]] DialogChoice dialog_buttons(const DialogButtons &buttons);
+
+/** Draws the modal `Error` popup: `message` in the theme's error colour, above an OK button that closes it (Enter
+ *  and Escape press that button too). A frame where `open_requested` is true opens the popup first, and clears
+ *  `open_requested`.
+ *
+ *  @note Call it every frame, in the same ID scope and after all code that can set `open_requested`, so the popup
+ *        opens in the frame the error is raised.
+ */
+void error_popup(const ThemeColors &theme, bool &open_requested, std::string_view message);
 
 } // namespace corundum::toolkit::widgets

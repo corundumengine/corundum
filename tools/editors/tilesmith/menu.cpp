@@ -28,11 +28,10 @@ namespace {
 
 using corundum::toolkit::widgets::dialog_buttons;
 using corundum::toolkit::widgets::DialogChoice;
+using corundum::toolkit::widgets::error_popup;
 using corundum::toolkit::widgets::ScopedMainMenuBar;
 using corundum::toolkit::widgets::ScopedMenu;
 using corundum::toolkit::widgets::ScopedPopupModal;
-using corundum::toolkit::widgets::text_role;
-using corundum::toolkit::widgets::TextRole;
 using corundum::toolkit::widgets::ThemeColors;
 
 void do_open(corundum::toolkit::host::ToolHost &host, EditorState &state, TilemapTextureStore &texture_store,
@@ -162,22 +161,6 @@ void render_exit_confirm_popup(EditorState &state, bool &running) {
   running = false;
 }
 
-/** Reports the last failed open, save or new-map load. */
-void render_io_error_popup(EditorState &state, const ThemeColors &theme) {
-  if (state.show_io_error_popup) {
-    ImGui::OpenPopup("Error");
-    state.show_io_error_popup = false;
-  }
-  const ScopedPopupModal io_error{"Error"};
-  if (!io_error)
-    return;
-  text_role(theme, TextRole::Error, state.last_io_error);
-  const DialogChoice choice = dialog_buttons({.cancel = std::nullopt});
-  if (choice == DialogChoice::None)
-    return;
-  ImGui::CloseCurrentPopup();
-}
-
 /** Writes the confirmed New Map dialog's tilemap and opens it. The dialog closes itself on Create,
  *  so a write failure stores its message in `error_msg` where no frame renders it; a failed load
  *  also raises the Error popup.
@@ -247,7 +230,7 @@ void render_menu_bar(corundum::toolkit::host::ToolHost &host, EditorState &state
   render_file_browsers(host, state, texture_store, tileset_views);
   render_open_confirm_popup(host, state, texture_store, tileset_views);
   render_exit_confirm_popup(state, running);
-  render_io_error_popup(state, theme);
+  error_popup(theme, state.show_io_error_popup, state.last_io_error);
   update_new_map_dialog(host, state, texture_store, tileset_views, theme);
 }
 
