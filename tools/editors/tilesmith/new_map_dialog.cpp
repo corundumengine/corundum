@@ -14,6 +14,7 @@
 #include <misc/cpp/imgui_stdlib.h>
 #include <nlohmann/json.hpp>
 #include <nlohmann/json_fwd.hpp>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -42,8 +43,8 @@ using corundum::toolkit::widgets::ThemeColors;
   return std::filesystem::path{"data/tilemaps"} / (id + ".json");
 }
 
-/** Returns a non-empty error string if validation fails, empty string on success. */
-[[nodiscard]] std::string validate(const NewMapDialogState &dlg) {
+/** The first problem that stops Create, or `std::nullopt` when the fields can make a map. */
+[[nodiscard]] std::optional<std::string> validate(const NewMapDialogState &dlg) {
   if (!is_valid_id(dlg.id))
     return "Map ID must be non-empty and contain only letters, digits, _ or -.";
   if (dlg.width <= 0 || dlg.height <= 0)
@@ -59,7 +60,7 @@ using corundum::toolkit::widgets::ThemeColors;
   const std::filesystem::path dest = tilemap_destination(dlg.id);
   if (std::filesystem::exists(dest))
     return std::string{"A tilemap already exists at: "} + dest.string();
-  return {};
+  return std::nullopt;
 }
 
 /** The ID, size, footprint, layer-name and tileset fields, which edit `dlg` as the user types. */
@@ -100,9 +101,8 @@ void render_map_fields(NewMapDialogState &dlg) {
 void render_create_buttons(NewMapDialogState &dlg) {
   const DialogChoice choice = dialog_buttons({.confirm = "Create"});
   if (choice == DialogChoice::Confirm) {
-    const std::string err = validate(dlg);
-    if (!err.empty()) {
-      dlg.error_msg = err;
+    if (const std::optional<std::string> error = validate(dlg); error) {
+      dlg.error_msg = *error;
     } else {
       dlg.error_msg.clear();
       dlg.confirmed = true;

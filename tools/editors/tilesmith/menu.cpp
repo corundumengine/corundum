@@ -80,9 +80,9 @@ void render_edit_menu(EditorState &state) {
   const ScopedMenu edit_menu{"Edit"};
   if (!edit_menu)
     return;
-  if (ImGui::MenuItem("Undo", "Cmd+Z", /*selected=*/false, state.undo.can_undo()))
+  if (ImGui::MenuItem("Undo", "Cmd+Z", /*selected=*/false, /*enabled=*/state.undo.can_undo()))
     apply_undo(state);
-  if (ImGui::MenuItem("Redo", "Cmd+Shift+Z", /*selected=*/false, state.undo.can_redo()))
+  if (ImGui::MenuItem("Redo", "Cmd+Shift+Z", /*selected=*/false, /*enabled=*/state.undo.can_redo()))
     apply_redo(state);
 }
 

@@ -854,8 +854,9 @@ void show_validation_popup(EditorState &state, const ThemeColors &theme) {
   text_role(theme, TextRole::Warning, std::format("{} problem(s) found in this map:", state.validation_errors.size()));
   ImGui::Spacing();
   for (const auto &msg : state.validation_errors) {
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg): ImGui's printf-style API is varargs.
-    ImGui::BulletText("%s", msg.c_str());
+    ImGui::Bullet();
+    ImGui::SameLine();
+    ImGui::TextUnformatted(msg.c_str());
   }
   ImGui::Spacing();
   ImGui::Separator();

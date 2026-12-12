@@ -75,11 +75,11 @@ canvas_pixel_to_world(int px, int py, int canvas_left, int canvas_top, int canva
 }
 } // namespace detail
 
-/** Tile-grid coordinate (column, row).
- */
+/** Tile-grid coordinate (column, row). */
 struct TileCoord {
-  int col;
-  int row;
+  int col{};
+
+  int row{};
 };
 
 /** Convert a window pixel position to a fractional (unfloored) tile-grid coordinate,

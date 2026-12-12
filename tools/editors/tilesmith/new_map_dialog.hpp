@@ -44,7 +44,7 @@ void render_new_map_dialog(NewMapDialogState &dlg, const corundum::toolkit::widg
 
 /** Write a minimal tilemap JSON to data/tilemaps/<dlg.id>.json.
  *
- *  @param [in] dlg Validated dialog state.
+ *  @pre `dlg` passed the dialog's Create validation, so its id is a safe file name.
  *  @return The path written on success, or an error string on failure.
  */
 [[nodiscard]] std::expected<std::filesystem::path, std::string> write_new_tilemap_json(const NewMapDialogState &dlg);
