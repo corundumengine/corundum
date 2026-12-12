@@ -825,7 +825,7 @@ void show_rename_layer_popup(EditorState &state) {
   if (layer_props_z_index == 0)
     layer_props_depth_sorted = false;
 
-  const DialogChoice choice = dialog_buttons({.confirm = "Ok"});
+  const DialogChoice choice = dialog_buttons({});
   if (choice == DialogChoice::None)
     return;
   const bool has_name = layer_rename_buf[0] != '\0';
