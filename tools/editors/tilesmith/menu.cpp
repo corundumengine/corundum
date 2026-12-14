@@ -64,7 +64,7 @@ void render_file_menu(EditorState &state, bool &running) {
     open_browser(state.open_browser, "Open Tilemap", browser_start_dir(state),
                  corundum::toolkit::widgets::OpenRequest{.extensions = {"json"}});
   if (ImGui::MenuItem("Save", "Cmd+S"))
-    try_save(state);
+    try_save(state, state.map_path);
   if (ImGui::MenuItem("Save As..."))
     open_browser(state.save_browser, "Save Tilemap As", browser_start_dir(state),
                  corundum::toolkit::widgets::SaveRequest{
@@ -113,7 +113,7 @@ void render_file_browsers(corundum::toolkit::host::ToolHost &host, EditorState &
   }
   if (auto picked = render_browser(state.save_browser)) {
     state.map_path = *picked;
-    try_save(state);
+    try_save(state, state.map_path);
   }
 }
 
@@ -154,7 +154,7 @@ void render_exit_confirm_popup(EditorState &state, bool &running) {
     return;
   // A failed save raises the Validation or Error popup instead, and the editor stays open.
   if (choice == DialogChoice::Confirm) {
-    const bool saved = try_save(state);
+    const bool saved = try_save(state, state.map_path);
     if (!saved)
       return;
   }

@@ -9,38 +9,34 @@
 
 namespace tools::tilesmith {
 
-/** Serialize state.map to state.map_path using engine serializers.
+/** Serialize `state.map` to `path`, and `state.portals` to `portals_path(path)`, using the engine serializers.
  *
- *  Reads the original JSON for base-merge (preserves unknown keys), then
- *  calls the engine's tilemap and portals serializers for the portal file.
- *  All engine-managed fields are overwritten; unknown keys in the source
- *  JSON survive unchanged.
+ *  Reads the JSON already at `path`, if there is any, for base-merge: every engine-managed field is overwritten,
+ *  and unknown keys in that file survive unchanged.
  *
- *  Sets state.dirty = false on success.
- *
- *  @param state Editor state to save.
+ *  @post On success, `state.map_path` is `path` and `state.dirty` is false. On failure, neither changes.
  *  @return An empty expected on success, or an error message string on failure.
  */
-[[nodiscard]] std::expected<void, std::string> save_tilemap(EditorState &state);
+[[nodiscard]] std::expected<void, std::string> save_tilemap(EditorState &state, const std::filesystem::path &path);
 
-/** Save via save_tilemap() without validating; on a failed write, set state.last_io_error and
- *  state.show_io_error_popup.
+/** Save to `path` via `save_tilemap()` without validating it. On a failed write, it sets `state.last_io_error` and
+ *  `state.show_io_error_popup`.
  *
  *  @return True when the map was written.
  */
-bool save_or_report(EditorState &state);
+bool save_or_report(EditorState &state, const std::filesystem::path &path);
 
-/** Validate state.map, then save via save_or_report() if valid.
+/** Validate `state.map`, then save it to `path` via `save_or_report()` if it's valid.
  *
- *  On validation failure, sets state.show_validation_popup/state.validation_errors instead of
- *  saving (the popup itself is rendered by handle_input() — see input.cpp). This is the single
- *  validating save entry point — both Ctrl+S (input.cpp) and File > Save/Save As/Save & Exit
- *  (menu.cpp) call this instead of each re-implementing "validate, then save".
+ *  On validation failure it sets `state.validation_errors` and `state.show_validation_popup`, records `path` in
+ *  `state.save_anyway_path` for the popup's Save Anyway, and doesn't save. `show_validation_popup()` in input.cpp
+ *  draws the popup. This is the one validating save entry point: Ctrl+S (input.cpp) and File > Save, Save As and
+ *  Save & Exit (menu.cpp) all call it.
  *
  *  @return True when the map was written; false when validation or the write failed, each of
  *  which raises its popup. A caller with nothing to do after a failure may ignore the result.
  */
-bool try_save(EditorState &state);
+bool try_save(EditorState &state, const std::filesystem::path &path);
 
 /** Derive the portals file path from a tilemap path.
  *

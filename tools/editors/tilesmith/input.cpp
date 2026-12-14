@@ -587,7 +587,7 @@ void handle_keyboard_input(EditorState &state, const ImGuiIO &io, bool &running)
   handle_selection_keys(state);
 
   if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_S))
-    try_save(state);
+    try_save(state, state.map_path);
 }
 
 /** Where the cursor is this frame, and which of the two panels it is over. */
@@ -867,7 +867,7 @@ void show_validation_popup(EditorState &state, const ThemeColors &theme) {
     return;
   // A failed write raises the Error popup, which opens next frame once this dialog has closed.
   if (choice == DialogChoice::Confirm)
-    save_or_report(state);
+    save_or_report(state, state.save_anyway_path);
   ImGui::CloseCurrentPopup();
 }
 

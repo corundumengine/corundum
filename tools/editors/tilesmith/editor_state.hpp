@@ -45,7 +45,9 @@ struct EditorState {
   /** Parallel to map.layers; see LayerVisibility. */
   LayerVisibility layer_visible;
 
-  /** Source file path used for save. */
+  /** The file the map was opened from or last written to. Save writes here, and the file browsers start in its
+   *  folder.
+   */
   std::filesystem::path map_path;
 
   /** Index of the currently selected layer. */
@@ -210,9 +212,14 @@ struct EditorState {
   /** Current tile row under the cursor during portal drag. */
   int portal_drag_cur_row = 0;
 
-  /** Validation-errors popup (shown by any save path — Ctrl+S, File > Save, Save As, Save & Exit) */
+  // Validation-errors popup (shown by any save path — Ctrl+S, File > Save, Save As, Save & Exit)
   bool show_validation_popup = false;
   std::vector<std::string> validation_errors;
+
+  /** Where the Validation popup's Save Anyway writes: the path of the save that failed validation. Save As makes it
+   *  differ from `map_path`, which changes only once a write succeeds.
+   */
+  std::filesystem::path save_anyway_path;
 
   /** Menu bar state (File > Open/Save As browsers, New Map dialog, exit/open confirmation) */
   corundum::toolkit::widgets::FileBrowserState open_browser;

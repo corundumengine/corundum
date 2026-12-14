@@ -23,14 +23,14 @@
 
 namespace tools::tilesmith {
 
-std::expected<void, std::string> save_tilemap(EditorState &state) {
+std::expected<void, std::string> save_tilemap(EditorState &state, const std::filesystem::path &path) {
   // 1. Read existing JSON for base-merge (preserves unknown keys), or start from an empty
   // object if this path doesn't exist yet (Save As to a new filename).
   nlohmann::json base = nlohmann::json::object();
-  if (std::filesystem::exists(state.map_path)) {
-    std::ifstream in(state.map_path);
+  if (std::filesystem::exists(path)) {
+    std::ifstream in(path);
     if (!in)
-      return std::unexpected("Cannot open: " + state.map_path.string());
+      return std::unexpected("Cannot open: " + path.string());
     base = nlohmann::json::parse(in, nullptr, true, true);
   }
 
@@ -39,7 +39,7 @@ std::expected<void, std::string> save_tilemap(EditorState &state) {
 
   // 3. Write tilemap
   {
-    auto res = corundum::core::write_json(state.map_path, j);
+    auto res = corundum::core::write_json(path, j);
     if (!res)
       return std::unexpected(res.error());
   }
@@ -47,13 +47,14 @@ std::expected<void, std::string> save_tilemap(EditorState &state) {
   // 4. Save portals via engine serializer
   {
     const nlohmann::json portals_json = corundum::world::serialize(state.portals);
-    const auto ppath = portals_path(state.map_path);
+    const auto ppath = portals_path(path);
     std::filesystem::create_directories(ppath.parent_path());
     auto res = corundum::core::write_json(ppath, portals_json);
     if (!res)
       return std::unexpected(res.error());
   }
 
+  state.map_path = path;
   state.dirty = false;
   return {};
 }
@@ -62,10 +63,10 @@ std::filesystem::path portals_path(const std::filesystem::path &map_path) {
   return std::filesystem::path("data/portals") / map_path.filename();
 }
 
-bool save_or_report(EditorState &state) {
-  const auto saved = save_tilemap(state);
+bool save_or_report(EditorState &state, const std::filesystem::path &path) {
+  const auto saved = save_tilemap(state, path);
   if (saved) {
-    std::println("[Tilesmith] Saved: {}", state.map_path.string());
+    std::println("[Tilesmith] Saved: {}", path.string());
     return true;
   }
   state.last_io_error = saved.error();
@@ -74,13 +75,14 @@ bool save_or_report(EditorState &state) {
   return false;
 }
 
-bool try_save(EditorState &state) {
+bool try_save(EditorState &state, const std::filesystem::path &path) {
   state.validation_errors = corundum::world::tilemap::validate(state.map);
   if (!state.validation_errors.empty()) {
+    state.save_anyway_path = path;
     state.show_validation_popup = true;
     return false;
   }
-  return save_or_report(state);
+  return save_or_report(state, path);
 }
 
 std::expected<void, std::string> load_portals(EditorState &state) {

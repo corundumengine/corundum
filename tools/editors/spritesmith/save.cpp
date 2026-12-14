@@ -96,18 +96,19 @@ namespace {
 
 } // namespace
 
-std::expected<void, std::string> save_sheet(EditorState &state) {
-  if (state.json_path.empty())
+std::expected<void, std::string> save_sheet(EditorState &state, const std::filesystem::path &path) {
+  if (path.empty())
     return std::unexpected("No save path set — enter a path in the Properties panel.");
 
   // Atlas mode: the atlas JSON is a read-only spritepacker artifact — only the authored
   // clips sidecar is ever written.
   if (state.mode == SheetMode::Atlas) {
-    const auto sidecar_path = corundum::sprites::atlas_clips_sidecar_path(state.json_path);
+    const auto sidecar_path = corundum::sprites::atlas_clips_sidecar_path(path);
     const auto j = corundum::sprites::serialize_atlas_clips(to_atlas_clips_data(state));
     auto res = corundum::core::write_json(sidecar_path, j);
     if (!res)
       return std::unexpected(res.error());
+    state.json_path = path;
     state.dirty = false;
     return {};
   }
@@ -121,11 +122,12 @@ std::expected<void, std::string> save_sheet(EditorState &state) {
                      ? corundum::sprites::serialize_character_sheet(to_character_sheet(state))
                      : corundum::sprites::serialize_sprite_sheet_clips(to_sprite_sheet_clips(state));
   {
-    auto res = corundum::core::write_json(state.json_path, j);
+    auto res = corundum::core::write_json(path, j);
     if (!res)
       return std::unexpected(res.error());
   }
 
+  state.json_path = path;
   state.dirty = false;
   return {};
 }
@@ -138,10 +140,10 @@ void open_save_as_browser(EditorState &state) {
       corundum::toolkit::widgets::SaveRequest{.default_name = default_name, .extension = "json"});
 }
 
-bool save_or_report(EditorState &state) {
-  const auto saved = save_sheet(state);
+bool save_or_report(EditorState &state, const std::filesystem::path &path) {
+  const auto saved = save_sheet(state, path);
   if (saved) {
-    std::println("[Spritesmith] Saved: {}", state.json_path.string());
+    std::println("[Spritesmith] Saved: {}", path.string());
     return true;
   }
   state.last_io_error = std::format("Save failed: {}", saved.error());
@@ -155,7 +157,7 @@ void action_save(EditorState &state) {
     open_save_as_browser(state);
     return;
   }
-  save_or_report(state);
+  save_or_report(state, state.json_path);
 }
 
 } // namespace tools::spritesmith
