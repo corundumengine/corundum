@@ -248,10 +248,8 @@ int main(int argc, char *argv[]) {
       }
     }
     if (auto picked = corundum::toolkit::widgets::render_browser(state.save_browser)) {
-      state.json_path = *picked;
-      const bool saved = tools::spritesmith::save_or_report(state, state.json_path);
-      if (saved)
-        host->set_title("Spritesmith :: " + state.json_path.filename().string());
+      if (tools::spritesmith::save_or_report(state, *picked))
+        host->set_title("Spritesmith :: " + picked->filename().string());
     }
 
     if (state.show_open_confirm) {

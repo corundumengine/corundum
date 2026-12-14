@@ -111,10 +111,8 @@ void render_file_browsers(corundum::toolkit::host::ToolHost &host, EditorState &
       do_open(host, state, texture_store, tileset_views, *picked);
     }
   }
-  if (auto picked = render_browser(state.save_browser)) {
-    state.map_path = *picked;
-    try_save(state, state.map_path);
-  }
+  if (auto picked = render_browser(state.save_browser))
+    try_save(state, *picked);
 }
 
 /** Asks before an Open discards unsaved changes. */
