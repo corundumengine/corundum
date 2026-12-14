@@ -112,10 +112,10 @@ struct EditorState {
   /** Set by `request_exit` when the sheet has unsaved changes; the frame loop then opens the exit confirmation. */
   bool show_exit_confirm = false;
 
-  /** Set when an open or save fails; the frame loop then opens the Error popup. */
+  /** Set when an open, a save or an image load fails; the frame loop then opens the Error popup. */
   bool show_io_error_popup = false;
 
-  /** The message the Error popup shows: the last failed open or save. */
+  /** The message the Error popup shows: the last failed open, save or image load. */
   std::string last_io_error;
 
   // Mode

@@ -52,7 +52,8 @@ using tools::spritesmith::EditorState;
 namespace {
 
 /** Replaces `texture` with the image at `state.image_path`, and records that path in `attempted_path` whether or not
- *  it loads, so the frame loop tries a path that fails once rather than every frame.
+ *  it loads, so the frame loop tries a path that fails once rather than every frame. A failed load raises the Error
+ *  popup.
  *  @post `texture` is empty (width 0) when the path is empty or the load fails, so nothing draws a destroyed texture.
  */
 void reload_texture(corundum::toolkit::host::ToolHost &host, EditorState &state,
@@ -65,7 +66,9 @@ void reload_texture(corundum::toolkit::host::ToolHost &host, EditorState &state,
 
   auto loaded_texture = host.textures().load(state.image_path);
   if (!loaded_texture) {
-    std::println(stderr, "[Spritesmith] Cannot load image '{}': {}", state.image_path, loaded_texture.error());
+    state.last_io_error = std::format("Cannot load image '{}': {}", state.image_path, loaded_texture.error());
+    state.show_io_error_popup = true;
+    std::println(stderr, "[Spritesmith] {}", state.last_io_error);
     return;
   }
   texture = *loaded_texture;
