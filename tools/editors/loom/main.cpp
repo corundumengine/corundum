@@ -28,6 +28,7 @@
 #include <corundum/toolkit/widgets/ui_theme.hpp>
 #include <cstdio>
 #include <cstring>
+#include <expected>
 #include <filesystem>
 #include <format>
 #include <imgui.h>
@@ -85,15 +86,17 @@ void render_new_menu(EditorState &state, ToolHost &host) {
     request_new_document(state, host, DocumentKind::Item);
 }
 
-/** Saves the open document and clears the dirty flag, or shows why the save failed in the toast. */
-bool save_or_report(EditorState &state) {
-  const auto result = save_file(state);
-  if (!result) {
-    state.toast.show(std::format("[Loom] Save error: {}", result.error()));
-    return false;
+/** Clears the dirty flag after a save that succeeded, or shows why the save failed in the toast.
+ *
+ *  @return True when the save succeeded.
+ */
+bool report_save(EditorState &state, const std::expected<void, std::string> &written) {
+  if (written) {
+    state.dirty = false;
+    return true;
   }
-  state.dirty = false;
-  return true;
+  state.toast.show(std::format("[Loom] Save error: {}", written.error()));
+  return false;
 }
 
 void render_menu_bar(EditorState &state, ToolHost &host, bool &running) {
@@ -136,7 +139,7 @@ void apply_file_browser_picks(EditorState &state, ToolHost &host) {
     } else if (state.doc_type_ == DocumentKind::Dialogue) {
       state.graph.graph_id = stem;
     }
-    const bool saved = save_or_report(state);
+    const bool saved = report_save(state, save_file(state));
     if (saved)
       host.set_title(app_title(state));
   }
@@ -167,7 +170,7 @@ void render_unsaved_changes_modal(EditorState &state, bool &running) {
   if (choice == DialogChoice::None)
     return;
   if (choice == DialogChoice::Confirm) {
-    const bool saved = save_or_report(state);
+    const bool saved = report_save(state, save_file(state));
     if (!saved)
       return;
   }
@@ -236,7 +239,7 @@ void render_validation_modal(EditorState &state, ToolHost &host) {
   if (choice == DialogChoice::None)
     return;
   if (choice == DialogChoice::Confirm) {
-    const bool saved = save_or_report(state);
+    const bool saved = report_save(state, save_file(state));
     if (!saved)
       return;
     host.set_title(app_title(state));

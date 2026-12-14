@@ -18,10 +18,12 @@
 #include <corundum/gameplay/quest/serialize.hpp>
 
 #include <expected>
+#include <filesystem>
 #include <format>
 #include <fstream>
 #include <nlohmann/json.hpp>
 #include <optional>
+#include <span>
 #include <string>
 #include <utility>
 
@@ -53,10 +55,9 @@ std::string app_title(const EditorState &state) {
   return t;
 }
 
-std::expected<void, std::string> save_graph(const EditorState &state) {
-  if (state.file_path.empty())
-    return std::unexpected("No file path set. Use Save As.");
-  return corundum::core::write_json(state.file_path, corundum::gameplay::dialogue::serialize(state.graph));
+std::expected<void, std::string> save_graph(const corundum::gameplay::dialogue::Graph &graph,
+                                            const std::filesystem::path &path) {
+  return corundum::core::write_json(path, corundum::gameplay::dialogue::serialize(graph));
 }
 
 std::expected<void, std::string> load_graph_file(EditorState &state, const std::string &path) {
@@ -78,16 +79,14 @@ std::expected<void, std::string> load_graph_file(EditorState &state, const std::
   return {};
 }
 
-std::expected<void, std::string> save_quest_file(const EditorState &state) {
-  if (state.file_path.empty())
-    return std::unexpected("No file path set. Use Save As.");
-
+std::expected<void, std::string> save_quest_file(const corundum::gameplay::quest::Quest &quest,
+                                                 const std::filesystem::path &path) {
   // Never write a quest the loader would reject — the file format is a contract.
-  const corundum::gameplay::quest::ValidationResult validation = corundum::gameplay::quest::validate(state.quest_doc_);
+  const corundum::gameplay::quest::ValidationResult validation = corundum::gameplay::quest::validate(quest);
   if (!validation.ok())
     return std::unexpected(validation.errors.front());
 
-  return corundum::core::write_json(state.file_path, corundum::gameplay::quest::serialize(state.quest_doc_));
+  return corundum::core::write_json(path, corundum::gameplay::quest::serialize(quest));
 }
 
 std::expected<void, std::string> load_quest_file(EditorState &state, const std::string &path) {
@@ -107,11 +106,10 @@ std::expected<void, std::string> load_quest_file(EditorState &state, const std::
   return {};
 }
 
-std::expected<void, std::string> save_item_file_doc(const EditorState &state) {
-  if (state.file_path.empty())
-    return std::unexpected("No file path set. Use Save As.");
-  return corundum::core::write_json(state.file_path,
-                                    corundum::gameplay::item::serialize(state.item_doc_, state.item_category_));
+std::expected<void, std::string> save_item_file_doc(std::span<const corundum::gameplay::item::Item> items,
+                                                    corundum::gameplay::item::ItemCategory category,
+                                                    const std::filesystem::path &path) {
+  return corundum::core::write_json(path, corundum::gameplay::item::serialize(items, category));
 }
 
 std::expected<void, std::string> load_item_file_doc(EditorState &state, const std::string &path) {
@@ -161,11 +159,13 @@ std::expected<void, std::string> load_file(EditorState &state, const std::string
 }
 
 std::expected<void, std::string> save_file(const EditorState &state) {
+  if (state.file_path.empty())
+    return std::unexpected("No file path set. Use Save As.");
   if (state.doc_type_ == DocumentKind::Quest)
-    return save_quest_file(state);
+    return save_quest_file(state.quest_doc_, state.file_path);
   if (state.doc_type_ == DocumentKind::Item)
-    return save_item_file_doc(state);
-  return save_graph(state);
+    return save_item_file_doc(state.item_doc_, state.item_category_, state.file_path);
+  return save_graph(state.graph, state.file_path);
 }
 
 } // namespace tools::loom
