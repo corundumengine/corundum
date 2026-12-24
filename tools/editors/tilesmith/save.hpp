@@ -16,7 +16,9 @@ namespace tools::tilesmith {
  *  Reads the JSON already at `path`, if there is any, for base-merge: every engine-managed field is overwritten,
  *  and unknown keys in that file survive unchanged.
  *
- *  @post On success, `state.map_path` is `path` and `state.dirty` is false. On failure, neither changes.
+ *  @post On success, `state.map_path` is `path` and `state.dirty` is false. On failure, `state` doesn't change,
+ *        but the files might: the tilemap is written before the portals, so a failed portals write leaves the new
+ *        tilemap at `path`.
  *  @return An empty expected on success, or an error message string on failure.
  */
 [[nodiscard]] std::expected<void, std::string> save_tilemap(EditorState &state, const std::filesystem::path &path);

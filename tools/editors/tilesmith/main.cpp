@@ -304,6 +304,7 @@ int main(int argc, char *argv[]) {
   EditorState state;
   state.elev_step_px = launch->tool.elevation_step_px;
   state.max_step_height = launch->tool.max_step_height;
+
   auto host_result = corundum::toolkit::host::ToolHost::create(
       {.width = tools::tilesmith::WINDOW_W, .height = tools::tilesmith::WINDOW_H, .title = window_title(*launch)});
   if (!host_result) {
