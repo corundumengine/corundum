@@ -132,15 +132,7 @@ void open_document(EditorState &state, ToolHost &host, const std::filesystem::pa
 /** Saves to, or opens, the path a file browser returned this frame. */
 void apply_file_browser_picks(EditorState &state, ToolHost &host) {
   if (auto picked = corundum::toolkit::widgets::render_browser(state.popups.save_browser)) {
-    state.file_path = *picked;
-    const std::string stem = state.file_path.stem().string();
-    if (state.doc_type_ == DocumentKind::Quest) {
-      state.quest_doc_.quest_id = stem;
-    } else if (state.doc_type_ == DocumentKind::Dialogue) {
-      state.graph.graph_id = stem;
-    }
-    const bool saved = report_save(state, save_file(state));
-    if (saved)
+    if (report_save(state, save_file_as(state, *picked)))
       host.set_title(app_title(state));
   }
 

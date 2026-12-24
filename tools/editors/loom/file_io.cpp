@@ -168,4 +168,64 @@ std::expected<void, std::string> save_file(const EditorState &state) {
   return save_graph(state.graph, state.file_path);
 }
 
+namespace {
+
+/** Records a Save As rename as an undo step. Without it, every snapshot on the stack holds the old id, so Undo or
+ *  Redo would put the old id back while the file path stays new.
+ */
+void record_rename(EditorState &state) { state.undo_stack.push(state.make_snapshot()); }
+
+/** Writes a copy of the open graph whose id is `path`'s stem. The copy becomes the open graph only if the write
+ *  succeeds.
+ */
+std::expected<void, std::string> save_graph_renamed(EditorState &state, const std::filesystem::path &path) {
+  corundum::gameplay::dialogue::Graph renamed = state.graph;
+  renamed.graph_id = path.stem().string();
+  std::expected<void, std::string> written = save_graph(renamed, path);
+  if (!written)
+    return written;
+  const bool id_changed = renamed.graph_id != state.graph.graph_id;
+  state.graph = std::move(renamed);
+  if (id_changed)
+    record_rename(state);
+  return written;
+}
+
+/** Writes a copy of the open quest whose id is `path`'s stem. The copy becomes the open quest only if the write
+ *  succeeds.
+ */
+std::expected<void, std::string> save_quest_renamed(EditorState &state, const std::filesystem::path &path) {
+  corundum::gameplay::quest::Quest renamed = state.quest_doc_;
+  renamed.quest_id = path.stem().string();
+  std::expected<void, std::string> written = save_quest_file(renamed, path);
+  if (!written)
+    return written;
+  const bool id_changed = renamed.quest_id != state.quest_doc_.quest_id;
+  state.quest_doc_ = std::move(renamed);
+  if (id_changed)
+    record_rename(state);
+  return written;
+}
+
+/** Writes the open document to `path`, renaming a dialogue or quest after the file. An item batch has no id to
+ *  rename.
+ */
+std::expected<void, std::string> write_renamed_document(EditorState &state, const std::filesystem::path &path) {
+  switch (state.doc_type_) {
+    case DocumentKind::Dialogue: return save_graph_renamed(state, path);
+    case DocumentKind::Quest: return save_quest_renamed(state, path);
+    case DocumentKind::Item: return save_item_file_doc(state.item_doc_, state.item_category_, path);
+  }
+  return std::unexpected("Unknown document kind.");
+}
+
+} // namespace
+
+std::expected<void, std::string> save_file_as(EditorState &state, const std::filesystem::path &path) {
+  std::expected<void, std::string> written = write_renamed_document(state, path);
+  if (written)
+    state.file_path = path;
+  return written;
+}
+
 } // namespace tools::loom
