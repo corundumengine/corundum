@@ -29,6 +29,7 @@
 #include <cstdio>
 #include <exception>
 #include <expected>
+#include <filesystem>
 #include <imgui.h>
 #include <print>
 #include <span>
@@ -86,8 +87,7 @@ namespace tools::tilesmith {
 
 void finish_map_load(corundum::toolkit::host::ToolHost &host, EditorState &state, TilemapTextureStore &texture_store,
                      std::vector<TilesetView> &tileset_views, const std::filesystem::path &path) {
-  auto tilemap_result =
-      corundum::world::tilemap::load_tilemap(corundum::core::DirectoryContentSource{}, path.string());
+  auto tilemap_result = corundum::world::tilemap::load_tilemap(corundum::core::DirectoryContentSource{}, path.string());
   if (!tilemap_result)
     throw std::runtime_error(tilemap_result.error());
   auto new_map = std::move(*tilemap_result);

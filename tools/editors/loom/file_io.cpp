@@ -173,7 +173,9 @@ namespace {
 /** Records a Save As rename as an undo step. Without it, every snapshot on the stack holds the old id, so Undo or
  *  Redo would put the old id back while the file path stays new.
  */
-void record_rename(EditorState &state) { state.undo_stack.push(state.make_snapshot()); }
+void record_rename(EditorState &state) {
+  state.undo_stack.push(state.make_snapshot());
+}
 
 /** Writes a copy of the open graph whose id is `path`'s stem. The copy becomes the open graph only if the write
  *  succeeds.

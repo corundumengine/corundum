@@ -15,7 +15,6 @@
 #include "validate_quest_refs.hpp"
 
 #include <corundum/core/content_source.hpp>
-#include <corundum/gameplay/dialogue/dialogue.hpp>
 #include <corundum/toolkit/editor/shortcuts.hpp>
 #include <corundum/toolkit/host/tool_config.hpp>
 #include <corundum/toolkit/host/tool_host.hpp>
