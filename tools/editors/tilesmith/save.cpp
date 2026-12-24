@@ -18,7 +18,6 @@
 #include <nlohmann/json.hpp>
 #include <print>
 #include <string>
-#include <utility>
 #include <vector>
 
 namespace tools::tilesmith {
@@ -85,13 +84,9 @@ bool try_save(EditorState &state, const std::filesystem::path &path) {
   return save_or_report(state, path);
 }
 
-std::expected<void, std::string> load_portals(EditorState &state) {
-  // load_portals returns {} (empty vector) when the file is absent — not an error.
-  auto result = corundum::world::load_portals(corundum::core::DirectoryContentSource{}, portals_path(state.map_path));
-  if (!result)
-    return std::unexpected(result.error());
-  state.portals = std::move(*result);
-  return {};
+std::expected<std::vector<corundum::world::Portal>, std::string> load_portals(const std::filesystem::path &map_path) {
+  // The engine's load_portals returns an empty vector when the file is absent, not an error.
+  return corundum::world::load_portals(corundum::core::DirectoryContentSource{}, portals_path(map_path));
 }
 
 } // namespace tools::tilesmith

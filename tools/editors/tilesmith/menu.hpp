@@ -7,6 +7,7 @@
 #include "tileset_view.hpp"
 #include <corundum/toolkit/host/tool_host.hpp>
 #include <corundum/toolkit/widgets/ui_theme.hpp>
+#include <filesystem>
 #include <vector>
 
 namespace tools::tilesmith {
@@ -44,13 +45,17 @@ void request_exit(EditorState &state, bool &running);
  */
 void open_new_map_dialog(EditorState &state);
 
-/** Loads state.map_path into state (map + portals + textures + tileset views), centers
- *  the camera, and resets undo to a fresh baseline.
+/** Loads the tilemap at `path` with its portals, textures and tileset views, centers the camera, and resets undo to
+ *  a fresh baseline.
  *
- *  Throws std::runtime_error on any load failure. Defined in main.cpp; used there for the
- *  CLI-arg startup path and here for File > Open / New Map.
+ *  Builds everything that can fail before it changes anything, so a failed load leaves the open map, and
+ *  `state.map_path`, as they were. Defined in main.cpp; used there for the command-line startup and here for
+ *  File > Open and New Map.
+ *
+ *  @post On success, `state.map_path` is `path`.
+ *  @throws std::runtime_error when the tilemap, its textures or its portals fail to load.
  */
 void finish_map_load(corundum::toolkit::host::ToolHost &host, EditorState &state, TilemapTextureStore &texture_store,
-                     std::vector<TilesetView> &tileset_views);
+                     std::vector<TilesetView> &tileset_views, const std::filesystem::path &path);
 
 } // namespace tools::tilesmith

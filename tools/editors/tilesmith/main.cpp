@@ -85,23 +85,25 @@ void center_camera(EditorState &state) noexcept {
 namespace tools::tilesmith {
 
 void finish_map_load(corundum::toolkit::host::ToolHost &host, EditorState &state, TilemapTextureStore &texture_store,
-                     std::vector<TilesetView> &tileset_views) {
+                     std::vector<TilesetView> &tileset_views, const std::filesystem::path &path) {
   auto tilemap_result =
-      corundum::world::tilemap::load_tilemap(corundum::core::DirectoryContentSource{}, state.map_path.string());
+      corundum::world::tilemap::load_tilemap(corundum::core::DirectoryContentSource{}, path.string());
   if (!tilemap_result)
     throw std::runtime_error(tilemap_result.error());
   auto new_map = std::move(*tilemap_result);
 
   // Build everything that can fail before mutating state, so a failed open leaves the
   // currently-loaded map (and the views/store pointing into it) intact rather than
-  // dangling. load_portals() reads only map_path, so it can run before the map commit.
+  // dangling.
   auto new_store = tools::tilesmith::load_tilemap_textures(host, new_map);
-  auto portals_result = tools::tilesmith::load_portals(state);
+  auto portals_result = tools::tilesmith::load_portals(path);
   if (!portals_result)
     throw std::runtime_error(portals_result.error());
 
-  // Commit phase: moves and the view rebuild cannot throw.
+  // Commit phase: no load can fail from here on.
+  state.map_path = path;
   state.map = std::move(new_map);
+  state.portals = std::move(*portals_result);
   state.layer_visible.assign(state.map.layers.size(), true);
   texture_store = std::move(new_store);
   tileset_views = tools::tilesmith::rebuild_tileset_views(host, state.map, texture_store);
@@ -320,7 +322,7 @@ int main(int argc, char *argv[]) {
 
   if (launch->load_map_mode) {
     try {
-      tools::tilesmith::finish_map_load(*host, state, texture_store, tileset_views);
+      tools::tilesmith::finish_map_load(*host, state, texture_store, tileset_views, launch->map_path);
     } catch (const std::exception &e) {
       std::println(stderr, "[Tilesmith] FATAL: {}", e.what());
       return 1;

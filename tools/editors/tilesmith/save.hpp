@@ -3,9 +3,11 @@
 
 #pragma once
 #include "editor_state.hpp"
+#include <corundum/world/portals/portal.hpp>
 #include <expected>
 #include <filesystem>
 #include <string>
+#include <vector>
 
 namespace tools::tilesmith {
 
@@ -47,13 +49,11 @@ bool try_save(EditorState &state, const std::filesystem::path &path);
  */
 [[nodiscard]] std::filesystem::path portals_path(const std::filesystem::path &map_path);
 
-/** Load portals via the engine loader into state.portals.
+/** The portals saved beside the tilemap at `map_path` (see portals_path()), read with the engine loader.
  *
- *  Silently succeeds with an empty vector if the file does not exist.
- *
- *  @param state Editor state to populate.
- *  @return An empty expected on success, or an error message string on failure.
+ *  @return The portals; an empty vector when the portals file doesn't exist; or the loader's error message.
  */
-[[nodiscard]] std::expected<void, std::string> load_portals(EditorState &state);
+[[nodiscard]] std::expected<std::vector<corundum::world::Portal>, std::string>
+load_portals(const std::filesystem::path &map_path);
 
 } // namespace tools::tilesmith
