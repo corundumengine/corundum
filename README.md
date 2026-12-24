@@ -16,7 +16,7 @@ desktop — macOS, Windows and Linux.
 **Pre-alpha.** In active development by a single developer. Not ready for building
 your own games: APIs, file formats and tools change without notice.
 
-[Website](https://corundumengine.com) · [Devlog](https://corundumengine.com/blog/)
+[Website](https://corundumengine.com) · [Dev Log](https://corundumengine.com/blog/)
 
 ## What it is
 
