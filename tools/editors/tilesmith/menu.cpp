@@ -36,10 +36,9 @@ using corundum::toolkit::widgets::ThemeColors;
 
 void do_open(corundum::toolkit::host::ToolHost &host, EditorState &state, TilemapTextureStore &texture_store,
              std::vector<TilesetView> &tileset_views, const std::filesystem::path &path) {
-  state.map_path = path;
   try {
     finish_map_load(host, state, texture_store, tileset_views, path);
-    host.set_title("Tilesmith :: " + state.map_path.filename().string());
+    host.set_title("Tilesmith :: " + path.filename().string());
   } catch (const std::exception &e) {
     state.last_io_error = std::format("Failed to open {}: {}", path.string(), e.what());
     state.show_io_error_popup = true;
@@ -171,10 +170,9 @@ void create_confirmed_map(corundum::toolkit::host::ToolHost &host, EditorState &
     state.new_map_dlg.confirmed = false;
     return;
   }
-  state.map_path = *write_result;
   try {
     finish_map_load(host, state, texture_store, tileset_views, *write_result);
-    host.set_title("Tilesmith :: " + state.map_path.filename().string());
+    host.set_title("Tilesmith :: " + write_result->filename().string());
     state.show_new_map_dialog = false;
   } catch (const std::exception &e) {
     state.last_io_error = std::format("Failed to create new map: {}", e.what());

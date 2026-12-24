@@ -52,7 +52,7 @@ void open_new_map_dialog(EditorState &state);
  *  `state.map_path`, as they were. Defined in main.cpp; used there for the command-line startup and here for
  *  File > Open and New Map.
  *
- *  @post On success, `state.map_path` is `path`.
+ *  @post On success, `state.map_path` is `path` and `state.dirty` is false.
  *  @throws std::runtime_error when the tilemap, its textures or its portals fail to load.
  */
 void finish_map_load(corundum::toolkit::host::ToolHost &host, EditorState &state, TilemapTextureStore &texture_store,

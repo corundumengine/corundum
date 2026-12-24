@@ -102,6 +102,7 @@ void finish_map_load(corundum::toolkit::host::ToolHost &host, EditorState &state
 
   // Commit phase: no load can fail from here on.
   state.map_path = path;
+  state.dirty = false;
   state.map = std::move(new_map);
   state.portals = std::move(*portals_result);
   state.layer_visible.assign(state.map.layers.size(), true);
@@ -303,8 +304,6 @@ int main(int argc, char *argv[]) {
   EditorState state;
   state.elev_step_px = launch->tool.elevation_step_px;
   state.max_step_height = launch->tool.max_step_height;
-  state.map_path = launch->map_path;
-
   auto host_result = corundum::toolkit::host::ToolHost::create(
       {.width = tools::tilesmith::WINDOW_W, .height = tools::tilesmith::WINDOW_H, .title = window_title(*launch)});
   if (!host_result) {
