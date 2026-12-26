@@ -6,12 +6,16 @@
 
 #include "null_platform.hpp"
 #include <corundum/engine.hpp>
+#include <corundum/gameplay/dialogue/conversation.hpp>
+#include <corundum/gameplay/dialogue/dialogue.hpp>
 #include <corundum/gameplay/gameplay.hpp>
 #include <corundum/gameplay/quest/quest.hpp>
 #include <corundum/gameplay/quest/registry.hpp>
 #include <corundum/gameplay/quest/system.hpp>
+#include <corundum/gameplay/screens/modes.hpp>
 #include <corundum/ui/toast.hpp>
 #include <corundum/world/flags.hpp>
+#include <corundum/world/ui_stack.hpp>
 #include <memory>
 #include <optional>
 #include <string>
@@ -19,6 +23,7 @@
 #include <vector>
 
 namespace dialogue = corundum::gameplay::dialogue;
+namespace screens = corundum::gameplay::screens;
 
 namespace {
 
@@ -28,6 +33,29 @@ namespace {
 void adopt_null_platform(corundum::Engine &engine) {
   corundum::platform::null::NullPlatform platform = corundum::platform::null::make_null_platform(320, 240);
   corundum::platform::null::adopt_null_platform(engine, platform);
+}
+
+/** A conversation that raises `action` on its first step, then waits on a line of talk. */
+dialogue::Graph make_event_then_talk_graph(std::string action) {
+  dialogue::Node event_node;
+  event_node.id = "n_event";
+  event_node.type = dialogue::NodeType::Event;
+  event_node.next_id = "n_talk";
+  event_node.actions.push_back(std::move(action));
+
+  dialogue::Node talk_node;
+  talk_node.id = "n_talk";
+  talk_node.type = dialogue::NodeType::Talk;
+  talk_node.text = "Hello";
+  talk_node.next_id = "end";
+
+  dialogue::Graph graph;
+  graph.graph_id = "event_then_talk";
+  graph.id_to_index["n_event"] = 0;
+  graph.id_to_index["n_talk"] = 1;
+  graph.nodes.push_back(std::move(event_node));
+  graph.nodes.push_back(std::move(talk_node));
+  return graph;
 }
 
 } // namespace
@@ -393,4 +421,47 @@ TEST_CASE("engine events: an event a hook queues during dispatch waits for the n
   CHECK_EQ(gameplay.pending_dialogue_events[0].name, "second");
   REQUIRE_EQ(gameplay.pending_dialogue_events[0].args.size(), 1U);
   CHECK_EQ(gameplay.pending_dialogue_events[0].args[0], "queued");
+}
+
+TEST_CASE("engine events: an event a hook queues mid-dialogue is dispatched on the next step") {
+  const auto engine = std::make_unique<corundum::Engine>();
+  adopt_null_platform(*engine);
+  // The conversation holds a non-owning pointer to the graph, so the graph must outlive it.
+  const dialogue::Graph graph = make_event_then_talk_graph("open_gate()");
+  corundum::gameplay::Gameplay gameplay{*engine};
+  std::vector<std::string> dispatched;
+  gameplay.on_event = [&gameplay, &dispatched](corundum::Engine &, const dialogue::EventAction &event) {
+    dispatched.push_back(event.name);
+    if (event.name == "open_gate")
+      gameplay.pending_dialogue_events.push_back({.name = "gate_opened", .args = {}});
+    return true;
+  };
+  gameplay.dialogue.emplace(graph, engine->flags);
+  engine->scene.ui.push(screens::Dialogue);
+
+  gameplay.fixed_step(1.f / 60.f);
+  REQUIRE_EQ(dispatched, std::vector<std::string>{"open_gate"});
+  gameplay.fixed_step(1.f / 60.f);
+
+  CHECK_EQ(dispatched, std::vector<std::string>{"open_gate", "gate_opened"});
+}
+
+TEST_CASE("engine events: a queued event is dispatched before the ones the conversation raises") {
+  const auto engine = std::make_unique<corundum::Engine>();
+  adopt_null_platform(*engine);
+  // The conversation holds a non-owning pointer to the graph, so the graph must outlive it.
+  const dialogue::Graph graph = make_event_then_talk_graph("open_gate()");
+  corundum::gameplay::Gameplay gameplay{*engine};
+  std::vector<std::string> dispatched;
+  gameplay.on_event = [&dispatched](corundum::Engine &, const dialogue::EventAction &event) {
+    dispatched.push_back(event.name);
+    return true;
+  };
+  gameplay.dialogue.emplace(graph, engine->flags);
+  engine->scene.ui.push(screens::Dialogue);
+  gameplay.pending_dialogue_events.push_back({.name = "ring_bell", .args = {}});
+
+  gameplay.fixed_step(1.f / 60.f);
+
+  CHECK_EQ(dispatched, std::vector<std::string>{"ring_bell", "open_gate"});
 }

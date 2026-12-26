@@ -179,7 +179,9 @@ public:
   /** The NPC bound to the active dialogue, saved so its facing/animation can be restored. */
   std::optional<dialogue::DialogueNpc> dialogue_npc;
 
-  /** Dialogue events emitted by the current step, consumed by process_events(). */
+  /** Events waiting for the next `process_events()` call, oldest first. The open conversation, a
+   *  finished fight and the game's hooks all add to it, so append and never assign.
+   */
   std::vector<dialogue::EventAction> pending_dialogue_events;
 
   /** The fight in progress; disengaged outside a fight. Engaged only while the Combat layer

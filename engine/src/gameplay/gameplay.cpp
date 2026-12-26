@@ -886,7 +886,8 @@ void Gameplay::update_dialogue(const input::InputIntent &intent) {
   if (!dialogue)
     return;
 
-  pending_dialogue_events = dialogue->update(intent);
+  // Append: a hook may have queued events since the last process_events().
+  pending_dialogue_events.append_range(dialogue->update(intent));
   if (dialogue->is_active())
     return;
 
