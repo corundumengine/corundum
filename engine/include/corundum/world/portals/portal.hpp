@@ -112,8 +112,7 @@ struct MapTransition {
  *  (col, row, w, h) — the same coordinate space tilesmith authors and saves them
  *  in, so no conversion happens at load time. An optional "schema_version" field
  *  is checked before the entries are parsed; an absent field is treated
- *  as version 1. The legacy "target_chunk_x"/"target_chunk_y" spellings are still
- *  accepted and normalised onto target_chunk_col/target_chunk_row.
+ *  as version 1.
  *
  *  @param path Path to the portals JSON (e.g. "data/portals/world.json").
  *  @return Loaded portals in tile-grid space (empty when `path` is absent or

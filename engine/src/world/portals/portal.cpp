@@ -45,30 +45,19 @@ std::expected<PortalRect, std::string> read_rect(const json &entry, const std::s
   }
 }
 
-/** Resolve a world-mode chunk target from the current or legacy key names. Returns
- *  (-1, -1) when neither spelling is present.
- */
+/** Read the optional world-mode chunk target. Returns (-1, -1) when the entry names none. */
 std::expected<std::pair<int, int>, std::string> read_chunk_target(const json &entry, const std::string &context) {
-  const char *col_key = nullptr;
-  const char *row_key = nullptr;
-  if (entry.contains("target_chunk_col")) {
-    col_key = "target_chunk_col";
-    row_key = "target_chunk_row";
-  } else if (entry.contains("target_chunk_x")) {
-    col_key = "target_chunk_x";
-    row_key = "target_chunk_y";
-  } else {
+  if (!entry.contains("target_chunk_col"))
     return std::pair{-1, -1};
-  }
 
   try {
-    const int col = entry.at(col_key).get<int>();
-    const int row = entry.at(row_key).get<int>();
+    const int col = entry.at("target_chunk_col").get<int>();
+    const int row = entry.at("target_chunk_row").get<int>();
     if (col < 0 || row < 0)
-      return std::unexpected(std::format("{} '{}'/'{}' must be >= 0", context, col_key, row_key));
+      return std::unexpected(std::format("{} 'target_chunk_col'/'target_chunk_row' must be >= 0", context));
     return std::pair{col, row};
   } catch (const json::exception &) {
-    return std::unexpected(std::format("{} invalid '{}'/'{}'", context, col_key, row_key));
+    return std::unexpected(std::format("{} invalid 'target_chunk_col'/'target_chunk_row'", context));
   }
 }
 

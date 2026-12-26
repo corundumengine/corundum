@@ -63,8 +63,7 @@ std::expected<void, std::string> save_tilemap(EditorState &state, const std::fil
   if (!base)
     return std::unexpected(base.error());
 
-  if (const auto map_written =
-          corundum::core::write_json(path, corundum::world::tilemap::serialize(state.map, &*base));
+  if (const auto map_written = corundum::core::write_json(path, corundum::world::tilemap::serialize(state.map, &*base));
       !map_written)
     return std::unexpected(map_written.error());
 

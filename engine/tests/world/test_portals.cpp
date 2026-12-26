@@ -11,6 +11,7 @@
 #include <nlohmann/json.hpp>
 
 #include <filesystem>
+#include <format>
 #include <fstream>
 #include <string>
 #include <string_view>
@@ -117,8 +118,8 @@ TEST_CASE("load_portals - valid file round-trip via serialize") {
   CHECK_FALSE(json["portals"][0].contains("return_to_world"));
 }
 
-TEST_CASE("load_portals - target_chunk_col/row (new keys)") {
-  const auto dir = temp_dir("chunk_keys_new");
+TEST_CASE("load_portals - target_chunk_col/row name the target chunk") {
+  const auto dir = temp_dir("chunk_keys");
   const auto p = dir / "portals.json";
   write_file(p, R"({
     "portals": [
@@ -133,8 +134,8 @@ TEST_CASE("load_portals - target_chunk_col/row (new keys)") {
   CHECK((*result)[0].target_chunk_row == 3);
 }
 
-TEST_CASE("load_portals - target_chunk_x/y (legacy keys) still accepted") {
-  const auto dir = temp_dir("chunk_keys_legacy");
+TEST_CASE("load_portals - a portal whose only target is target_chunk_x/y is refused") {
+  const auto dir = temp_dir("chunk_keys_unknown");
   const auto p = dir / "portals.json";
   write_file(p, R"({
     "portals": [
@@ -142,15 +143,15 @@ TEST_CASE("load_portals - target_chunk_x/y (legacy keys) still accepted") {
         "target_chunk_x": 5, "target_chunk_y": 6 }
     ]
   })");
-  auto result = load_portals(disk(), p);
-  REQUIRE(result.has_value());
-  REQUIRE(result->size() == 1);
-  CHECK((*result)[0].target_chunk_col == 5);
-  CHECK((*result)[0].target_chunk_row == 6);
+  const auto result = load_portals(disk(), p);
+  REQUIRE_FALSE(result.has_value());
+  CHECK_EQ(result.error(), std::format("Portals '{}' portals[0] must have 'target_map' or "
+                                       "'target_chunk_col'/'target_chunk_row' or 'return_to_world'",
+                                       p.string()));
 }
 
-TEST_CASE("load_portals - serialize writes only new keys") {
-  const auto dir = temp_dir("serialize_new_keys");
+TEST_CASE("load_portals - serialize writes the target chunk") {
+  const auto dir = temp_dir("serialize_chunk_keys");
   const auto p = dir / "portals.json";
   write_file(p, R"({
     "portals": [
@@ -166,8 +167,6 @@ TEST_CASE("load_portals - serialize writes only new keys") {
   REQUIRE(portals.size() == 1);
   CHECK(portals[0].contains("target_chunk_col"));
   CHECK(portals[0].contains("target_chunk_row"));
-  CHECK_FALSE(portals[0].contains("target_chunk_x"));
-  CHECK_FALSE(portals[0].contains("target_chunk_y"));
   CHECK(portals[0]["target_chunk_col"] == 7);
   CHECK(portals[0]["target_chunk_row"] == 8);
 }
