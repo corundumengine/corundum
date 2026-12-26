@@ -51,13 +51,14 @@ float center_axis(float target, float world_extent, float effective_extent) {
 
 } // namespace
 
-void Camera::follow_player(float player_x, float player_y, const MapView &map, float win_w, float win_h) noexcept {
+void Camera::follow_player(float player_x, float player_y, const MapView &map, float viewport_width,
+                           float viewport_height) noexcept {
   assert(zoom > 0.f);
 
   // Zoomed in sees less of the map, so the viewport and margins scale by 1/zoom to
   // keep on-screen distances (edge dead zones) constant regardless of zoom level.
-  const float effective_w{win_w / zoom};
-  const float effective_h{win_h / zoom};
+  const float effective_w{viewport_width / zoom};
+  const float effective_h{viewport_height / zoom};
   const float effective_horizontal_margin{k_horizontal_margin / zoom};
   const float effective_vertical_margin{k_vertical_margin / zoom};
 
@@ -85,11 +86,12 @@ void Camera::apply_zoom(float zoom_delta, float anchor_x, float anchor_y, float 
   zoom = zoom_new;
 }
 
-void Camera::center_on(float target_x, float target_y, WorldBounds bounds, float win_w, float win_h) noexcept {
+void Camera::center_on(float target_x, float target_y, WorldBounds bounds, float viewport_width,
+                       float viewport_height) noexcept {
   assert(zoom > 0.f);
 
-  const float effective_w{win_w / zoom};
-  const float effective_h{win_h / zoom};
+  const float effective_w{viewport_width / zoom};
+  const float effective_h{viewport_height / zoom};
   x = center_axis(target_x, bounds.width_px, effective_w);
   y = center_axis(target_y, bounds.height_px, effective_h);
 }

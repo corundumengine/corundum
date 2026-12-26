@@ -44,17 +44,18 @@ public:
    *  effective viewport on an axis, the camera is centered on the world along
    *  that axis instead of clamped.
    *
-   *   @param player_x Target X world position in px.
-   *   @param player_y Target Y world position in px.
-   *   @param map      Map dimensions for viewport clamping (`world_bounds`).
-   *   @param win_w    Viewport width in px.
-   *   @param win_h    Viewport height in px.
+   *   @param player_x        Target X world position in px.
+   *   @param player_y        Target Y world position in px.
+   *   @param map             Map dimensions for viewport clamping (`world_bounds`).
+   *   @param viewport_width  Viewport width in logical points.
+   *   @param viewport_height Viewport height in logical points.
    *   @pre zoom > 0.
    *   @post The viewport does not extend beyond the map, unless the map is smaller
    *         than the effective viewport, in which case it is centered on the map.
    *   Performance: O(1). No heap allocation.
    */
-  void follow_player(float player_x, float player_y, const MapView &map, float win_w, float win_h) noexcept;
+  void follow_player(float player_x, float player_y, const MapView &map, float viewport_width,
+                     float viewport_height) noexcept;
 
   /** Adjust zoom by `zoom_delta`, keeping the world point under
    *   (`anchor_x`, `anchor_y`) visually fixed.
@@ -84,15 +85,16 @@ public:
    *  is centered on the world along that axis (matching follow_player's edge
    *  behavior) instead of clamping.
    *
-   *   @param target_x World-space X to center on, in px.
-   *   @param target_y World-space Y to center on, in px.
-   *   @param bounds   World width/height in px.
-   *   @param win_w    Viewport width in window px.
-   *   @param win_h    Viewport height in window px.
+   *   @param target_x        World-space X to center on, in px.
+   *   @param target_y        World-space Y to center on, in px.
+   *   @param bounds          World width/height in px.
+   *   @param viewport_width  Viewport width in logical points.
+   *   @param viewport_height Viewport height in logical points.
    *   @pre zoom > 0.
    *   Performance: O(1). No heap allocation.
    */
-  void center_on(float target_x, float target_y, WorldBounds bounds, float win_w, float win_h) noexcept;
+  void center_on(float target_x, float target_y, WorldBounds bounds, float viewport_width,
+                 float viewport_height) noexcept;
 };
 
 } // namespace corundum::world

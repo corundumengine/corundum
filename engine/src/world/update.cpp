@@ -27,7 +27,7 @@ namespace {
 
 void update_exploring(corundum::world::Scene &scene, const corundum::input::InputState &input,
                       const corundum::world::MapView &map, const corundum::core::GameConfig &config, float dt,
-                      float win_w, float win_h, corundum::core::math::IsometricParams iso) {
+                      float viewport_width, float viewport_height, corundum::core::math::IsometricParams iso) {
   using corundum::entities::EntityId;
 
   auto &world = scene.world;
@@ -68,7 +68,7 @@ void update_exploring(corundum::world::Scene &scene, const corundum::input::Inpu
   // camera and actor stay in lockstep instead of drifting half_th apart.
   const auto [player_pos_x, player_pos_y] =
       corundum::core::math::tile_to_world_center(player_col, player_row, elevation, iso);
-  scene.camera.follow_player(player_pos_x, player_pos_y, map, win_w, win_h);
+  scene.camera.follow_player(player_pos_x, player_pos_y, map, viewport_width, viewport_height);
 }
 
 /** Zoom rate for held keyboard/gamepad zoom, in "scroll notches" per second — a feel
@@ -77,7 +77,7 @@ void update_exploring(corundum::world::Scene &scene, const corundum::input::Inpu
 constexpr float k_zoom_rate_per_sec = 3.f;
 
 void update_zoom(corundum::world::Scene &scene, const corundum::input::InputState &input,
-                 const corundum::core::GameConfig &config, float dt, float win_w, float win_h) {
+                 const corundum::core::GameConfig &config, float dt, float viewport_width, float viewport_height) {
   using corundum::input::Action;
 
   if (input.scroll_delta_y != 0.f) {
@@ -86,8 +86,8 @@ void update_zoom(corundum::world::Scene &scene, const corundum::input::InputStat
 
   const float button_zoom = (input.is_held(Action::ZoomIn) ? 1.f : 0.f) - (input.is_held(Action::ZoomOut) ? 1.f : 0.f);
   if (button_zoom != 0.f) {
-    const float center_x = win_w * 0.5f;
-    const float center_y = win_h * 0.5f;
+    const float center_x = viewport_width * 0.5f;
+    const float center_y = viewport_height * 0.5f;
     scene.camera.apply_zoom(button_zoom * k_zoom_rate_per_sec * dt, center_x, center_y, config.min_zoom,
                             config.max_zoom);
   }
@@ -180,7 +180,7 @@ pick_interaction_target(const corundum::world::Scene &scene, const corundum::cor
 namespace corundum::world {
 
 void update(Scene &scene, const core::GameConfig &config, const input::InputState &input, const MapView &map, float dt,
-            float win_w, float win_h, input::InputDevice last_device, WorldStep world_step) {
+            float viewport_width, float viewport_height, input::InputDevice last_device, WorldStep world_step) {
   const input::InputIntent intent = input::make_input_intent(input, last_device);
 
   // The interact target is a one-frame pulse, so a step that doesn't resolve one reports no
@@ -191,7 +191,7 @@ void update(Scene &scene, const core::GameConfig &config, const input::InputStat
   // viewport via follow_player on the same step, which apply_zoom requires.
   const bool is_exploring = scene.mode() == GameMode::Exploring;
   if (is_exploring || world_step == WorldStep::Runs)
-    update_zoom(scene, input, config, dt, win_w, win_h);
+    update_zoom(scene, input, config, dt, viewport_width, viewport_height);
 
   // One projection for the whole frame: animation speed scaling (screen-space velocity),
   // camera tracking (cell-center anchor), and tile picking share the same params.
@@ -203,7 +203,7 @@ void update(Scene &scene, const core::GameConfig &config, const input::InputStat
   switch (scene.mode()) {
     case GameMode::Prompt: update_transition_prompt(scene, intent); break;
     case GameMode::Exploring:
-      update_exploring(scene, input, map, config, dt, win_w, win_h, iso);
+      update_exploring(scene, input, map, config, dt, viewport_width, viewport_height, iso);
       // The engine's exploring input handler records the generic interact target; the gameplay
       // fixed-step system consumes the one-frame pulse (see Scene::pending_interaction).
       scene.pending_interaction = pick_interaction_target(scene, config, intent);
@@ -213,7 +213,7 @@ void update(Scene &scene, const core::GameConfig &config, const input::InputStat
       // interaction, so a click on an NPC starts no dialogue. A frozen mode (Dialogue) runs
       // nothing here, and step-owning screens skip world::update entirely.
       if (world_step == WorldStep::Runs)
-        update_exploring(scene, input, map, config, dt, win_w, win_h, iso);
+        update_exploring(scene, input, map, config, dt, viewport_width, viewport_height, iso);
       break;
   }
 }
