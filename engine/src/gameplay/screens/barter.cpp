@@ -12,6 +12,7 @@
 #include <corundum/gameplay/gameplay.hpp>
 #include <corundum/gameplay/item/item.hpp>
 #include <corundum/gameplay/item/registry.hpp>
+#include <corundum/gameplay/player_flags.hpp>
 #include <corundum/gameplay/screens/hud_strip.hpp>
 #include <corundum/gameplay/screens/modes.hpp>
 #include <corundum/gameplay/shop/shop.hpp>
@@ -210,7 +211,7 @@ void buy_barter_row(Engine &engine, const BarterLine &selected) {
     engine.notify("Not enough gold");
     return;
   }
-  adjust_flag(engine.flags, item_flag_key(selected.id), 1);
+  adjust_flag(engine.flags, item_count_key(selected.id), 1);
   engine.flags[k_gold_flag] = gold - selected.unit_price;
 }
 

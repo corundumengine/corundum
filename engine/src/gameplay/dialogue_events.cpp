@@ -10,6 +10,7 @@
 #include <corundum/gameplay/gameplay.hpp>
 #include <corundum/gameplay/location/location.hpp>
 #include <corundum/gameplay/location/registry.hpp>
+#include <corundum/gameplay/player_flags.hpp>
 #include <corundum/gameplay/quest/quest.hpp>
 #include <corundum/gameplay/quest/runner.hpp>
 #include <corundum/gameplay/quest/status.hpp>
@@ -158,7 +159,7 @@ void handle_quest_advance(Engine &engine, const quest::Registry &quests, quest::
 /** Take the event's item count from its `item.<id>` flag (`take_item('id', n)`), removing the flag at zero. */
 void handle_take_item(world::FlagStore &flags, const dialogue::EventAction &event) {
   if (const std::optional<int> count = read_item_count(event); count)
-    adjust_flag(flags, item_flag_key(event.args[0]), -*count);
+    adjust_flag(flags, item_count_key(event.args[0]), -*count);
 }
 
 /** Tell the log and the player why a fight didn't start. */
@@ -248,7 +249,7 @@ void handle_open_shop(world::UIStack &ui, Gameplay &gameplay, const dialogue::Ev
 /** Add the event's item count to its `item.<id>` flag (`give_item('id', n)`). */
 void handle_give_item(world::FlagStore &flags, const dialogue::EventAction &event) {
   if (const std::optional<int> count = read_item_count(event); count)
-    adjust_flag(flags, item_flag_key(event.args[0]), *count);
+    adjust_flag(flags, item_count_key(event.args[0]), *count);
 }
 
 /** One row of the built-in dialogue-event table. */

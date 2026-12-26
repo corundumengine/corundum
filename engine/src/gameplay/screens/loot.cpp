@@ -12,6 +12,7 @@
 #include <corundum/gameplay/gameplay.hpp>
 #include <corundum/gameplay/item/container.hpp>
 #include <corundum/gameplay/item/item.hpp>
+#include <corundum/gameplay/player_flags.hpp>
 #include <corundum/gameplay/screens/inventory_panel.hpp>
 #include <corundum/gameplay/screens/modes.hpp>
 #include <corundum/input/actions.hpp>
@@ -281,7 +282,7 @@ void update_loot(Engine &engine, Gameplay &gameplay, const input::InputIntent &i
 
   const InventoryLine &selected = lines[static_cast<std::size_t>(std::clamp(gameplay.loot_screen.cursor, 0, rows - 1))];
   const std::string container_key = item::container_item_flag_key(gameplay.active_container_id, selected.id);
-  const std::string player_key = item_flag_key(selected.id);
+  const std::string player_key = item_count_key(selected.id);
   if (container_active) {
     adjust_flag(engine.flags, container_key, -1);
     adjust_flag(engine.flags, player_key, 1);

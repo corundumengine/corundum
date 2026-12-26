@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include <corundum/gameplay/player_flags.hpp>
+
 #include <format>
 #include <string>
 #include <string_view>
@@ -15,12 +17,12 @@ namespace corundum::gameplay::item {
  *  the same item independently; the plain `item.` prefix remains the player's inventory.
  */
 [[nodiscard]] inline std::string container_flag_prefix(std::string_view container_id) {
-  return std::format("container.{}.item.", container_id);
+  return std::format("container.{}.{}", container_id, k_item_flag_prefix);
 }
 
 /** FlagStore key holding `item_id`'s count inside `container_id`. */
 [[nodiscard]] inline std::string container_item_flag_key(std::string_view container_id, std::string_view item_id) {
-  return std::format("container.{}.item.{}", container_id, item_id);
+  return std::format("{}{}", container_flag_prefix(container_id), item_id);
 }
 
 } // namespace corundum::gameplay::item

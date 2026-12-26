@@ -4,6 +4,7 @@
 #include <corundum/gameplay/dialogue/compiled_expr.hpp>
 #include <corundum/gameplay/dialogue/query.hpp>
 #include <corundum/gameplay/faction/standing.hpp>
+#include <corundum/gameplay/player_flags.hpp>
 #include <corundum/gameplay/quest/quest.hpp>
 #include <corundum/gameplay/quest/registry.hpp>
 #include <corundum/gameplay/quest/status.hpp>
@@ -440,9 +441,9 @@ private:
       return *value;
 
     if (n.name == "has_item")
-      return flag_count("item." + n.arg) > 0 ? 1 : 0;
+      return flag_count(item_count_key(n.arg)) > 0 ? 1 : 0;
     if (n.name == "item_count")
-      return flag_count("item." + n.arg);
+      return flag_count(item_count_key(n.arg));
     if (n.name == "rep")
       return flag_count(faction::standing_flag_key(n.arg));
 

@@ -2,22 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #pragma once
-// Item counts in the FlagStore: the key that holds the player's count of an item, and the
-// add-or-remove step give_item, take_item and the loot and barter screens use to change it.
+// FlagStore item-count helpers: `adjust_flag` is the add-or-remove step used by give_item,
+// take_item and the loot and barter screens; `item_count_key` names the player's count key.
 
-#include <corundum/gameplay/item/item.hpp>
 #include <corundum/world/flags.hpp>
 
-#include <format>
 #include <string>
-#include <string_view>
 
 namespace corundum::gameplay {
-
-/** The FlagStore key holding an item's runtime count (`item.<id>`). */
-inline std::string item_flag_key(std::string_view id) {
-  return std::format("{}{}", item::k_flag_prefix, id);
-}
 
 /** Add `delta` to `key`'s count, creating it when positive and erasing it once it reaches
  *  zero, so the FlagStore never holds a zero or negative count.

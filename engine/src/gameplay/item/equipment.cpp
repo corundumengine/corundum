@@ -5,6 +5,7 @@
 
 #include <corundum/gameplay/item/item.hpp>
 #include <corundum/gameplay/item/registry.hpp>
+#include <corundum/gameplay/player_flags.hpp>
 #include <corundum/world/flags.hpp>
 
 #include <expected>
@@ -16,11 +17,6 @@
 namespace corundum::gameplay::item {
 
 namespace {
-
-/** The held-item count key for `item_id` (`item.<id>`). */
-std::string held_flag_key(std::string_view item_id) {
-  return std::format("{}{}", k_flag_prefix, item_id);
-}
 
 /** The name to show in an error line; falls back to the raw id when the definition is absent. */
 std::string display_name(const Item *item, std::string_view item_id) {
@@ -50,7 +46,7 @@ std::expected<void, std::string> equip_item(world::FlagStore &flags, const Regis
   const std::string slot = item != nullptr ? equipment_slot(*item) : std::string{};
   if (slot.empty())
     return std::unexpected(std::format("{} cannot be equipped", display_name(item, item_id)));
-  if (world::visit_count(flags, held_flag_key(item_id)) <= 0)
+  if (world::visit_count(flags, item_count_key(item_id)) <= 0)
     return std::unexpected(std::format("{} is not in the inventory", display_name(item, item_id)));
 
   const std::string equipped_key = equip_flag_key(slot, item_id);

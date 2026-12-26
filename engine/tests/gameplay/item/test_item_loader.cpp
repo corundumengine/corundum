@@ -5,10 +5,11 @@
 
 #include "memory_content_source.hpp"
 #include "temp_dir.hpp"
+#include <corundum/gameplay/item/container.hpp>
 #include <corundum/gameplay/item/item.hpp>
-
 #include <corundum/gameplay/item/loader.hpp>
 #include <corundum/gameplay/item/registry.hpp>
+#include <corundum/gameplay/player_flags.hpp>
 
 #include <filesystem>
 #include <format>
@@ -313,6 +314,18 @@ TEST_CASE("registry load_all: duplicate id across two files warns and keeps the 
   const auto *sword = reg.find("sword");
   REQUIRE(sword != nullptr);
   CHECK(sword->name == "Sword A");
+}
+
+TEST_CASE("item_count_key: builds the documented item.<id> spelling") {
+  CHECK_EQ(corundum::gameplay::item_count_key("salt"), "item.salt");
+}
+
+TEST_CASE("container_flag_prefix: builds the documented container.<id>.item. spelling") {
+  CHECK_EQ(item::container_flag_prefix("chest"), "container.chest.item.");
+}
+
+TEST_CASE("container_item_flag_key: builds the documented container.<id>.item.<id> spelling") {
+  CHECK_EQ(item::container_item_flag_key("chest", "salt"), "container.chest.item.salt");
 }
 
 TEST_CASE("item flags: is_held_item accepts only positive item.<id> counts") {
