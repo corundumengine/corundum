@@ -56,6 +56,18 @@ int event_int_arg(const dialogue::EventAction &event, std::size_t index, int fal
   return value;
 }
 
+/** The count a `give_item` or `take_item` event asks for: its second argument, or 1 when it has none. A count
+ *  below 1 is an authoring mistake, so it logs a warning and returns `std::nullopt`: the event does nothing.
+ */
+std::optional<int> read_item_count(const dialogue::EventAction &event) {
+  const int count = event_int_arg(event, 1, /*fallback=*/1);
+  if (count < 1) {
+    warn_log("[gameplay] WARN: {}('{}', {}) ignored: the count must be at least 1", event.name, event.args[0], count);
+    return std::nullopt;
+  }
+  return count;
+}
+
 /** Outcome of consulting the game-provided dialogue-event hook. */
 enum class EventHookResult : std::uint8_t {
   /** No hook is installed, or it reported the event as unhandled. */
@@ -143,13 +155,10 @@ void handle_quest_advance(Engine &engine, const quest::Registry &quests, quest::
   }
 }
 
+/** Take the event's item count from its `item.<id>` flag (`take_item('id', n)`), removing the flag at zero. */
 void handle_take_item(world::FlagStore &flags, const dialogue::EventAction &event) {
-  const std::string key{item_flag_key(event.args[0])};
-  if (const auto it = flags.find(key); it != flags.end()) {
-    it->second -= event_int_arg(event, 1, /*fallback=*/1);
-    if (it->second <= 0)
-      flags.erase(it);
-  }
+  if (const std::optional<int> count = read_item_count(event); count)
+    adjust_flag(flags, item_flag_key(event.args[0]), -*count);
 }
 
 /** Tell the log and the player why a fight didn't start. */
@@ -238,7 +247,8 @@ void handle_open_shop(world::UIStack &ui, Gameplay &gameplay, const dialogue::Ev
 
 /** Add the event's item count to its `item.<id>` flag (`give_item('id', n)`). */
 void handle_give_item(world::FlagStore &flags, const dialogue::EventAction &event) {
-  flags[item_flag_key(event.args[0])] += event_int_arg(event, 1, /*fallback=*/1);
+  if (const std::optional<int> count = read_item_count(event); count)
+    adjust_flag(flags, item_flag_key(event.args[0]), *count);
 }
 
 /** One row of the built-in dialogue-event table. */

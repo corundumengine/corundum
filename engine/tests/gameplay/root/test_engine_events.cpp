@@ -13,6 +13,7 @@
 #include <corundum/ui/toast.hpp>
 #include <corundum/world/flags.hpp>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -305,6 +306,42 @@ TEST_CASE("engine events: take_item on a missing item is a no-op") {
   gameplay.process_events();
 
   CHECK(!engine.flags.contains("item.gold"));
+}
+
+TEST_CASE("engine events: give_item and take_item ignore a count below 1") {
+  struct Case {
+    std::string event{};
+
+    std::string count{};
+
+    /** The player's `item.gold` row before the event; empty for no row. */
+    std::optional<int> held{};
+  };
+
+  const std::vector<Case> cases{
+      {.event = "give_item", .count = "0", .held = std::nullopt},
+      {.event = "give_item", .count = "-2", .held = std::nullopt},
+      {.event = "give_item", .count = "-2", .held = 5},
+      {.event = "take_item", .count = "-2", .held = std::nullopt},
+      {.event = "take_item", .count = "-2", .held = 5},
+  };
+
+  const auto engine = std::make_unique<corundum::Engine>();
+  adopt_null_platform(*engine);
+  corundum::gameplay::Gameplay gameplay{*engine};
+
+  for (const Case &row : cases) {
+    INFO(row.event, " count ", row.count, ", held ", row.held ? std::to_string(*row.held) : "none");
+    corundum::world::FlagStore before;
+    if (row.held)
+      before["item.gold"] = *row.held;
+    engine->flags = before;
+
+    gameplay.pending_dialogue_events.push_back(dialogue::EventAction{.name = row.event, .args = {"gold", row.count}});
+    gameplay.process_events();
+
+    CHECK(engine->flags == before);
+  }
 }
 
 TEST_CASE("engine events: reputation accumulates rep.<faction> and can go negative") {

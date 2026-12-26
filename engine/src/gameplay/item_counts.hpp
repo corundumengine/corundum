@@ -3,7 +3,7 @@
 
 #pragma once
 // Item counts in the FlagStore: the key that holds the player's count of an item, and the
-// add-or-remove step the loot and barter screens use to move items between holders.
+// add-or-remove step give_item, take_item and the loot and barter screens use to change it.
 
 #include <corundum/gameplay/item/item.hpp>
 #include <corundum/world/flags.hpp>
@@ -20,7 +20,7 @@ inline std::string item_flag_key(std::string_view id) {
 }
 
 /** Add `delta` to `key`'s count, creating it when positive and erasing it once it reaches
- *  zero. Keeps the FlagStore free of zero-valued rows (matching item grant/take semantics).
+ *  zero, so the FlagStore never holds a zero or negative count.
  */
 inline void adjust_flag(world::FlagStore &flags, const std::string &key, int delta) {
   if (delta == 0)

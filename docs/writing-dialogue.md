@@ -328,8 +328,8 @@ These call engine functions. String arguments use single quotes.
 | `play_sound('name')` | Play the named sound |
 | `quest_start('quest_id')` | Start the quest (sets the flag to the first stage). No-op if already started. |
 | `quest_advance('quest_id', 'stage_name')` | Advance the quest to the named stage |
-| `give_item('item_id'[, count])` | Add `count` (default 1) to the `item.<id>` flag |
-| `take_item('item_id'[, count])` | Subtract `count` (default 1) from the `item.<id>` flag; the flag is removed at 0 |
+| `give_item('item_id'[, count])` | Add `count` (default 1) to the `item.<id>` flag. A `count` below 1 logs a warning and does nothing |
+| `take_item('item_id'[, count])` | Subtract `count` (default 1) from the `item.<id>` flag; the flag is removed at 0. A `count` below 1 logs a warning and does nothing |
 | `reputation('faction_id', amount)` | Add `amount` to the `rep.<id>` flag |
 | `unlock_codex('entry_id')` | Unlock a codex entry (sets the `codex.<id>` flag) and toast it |
 | `discover_location('location_id')` | Discover a fast-travel location (sets `location.<id>.discovered`) and toast it |
