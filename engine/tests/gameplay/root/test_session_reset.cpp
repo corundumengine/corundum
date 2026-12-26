@@ -4,6 +4,7 @@
 #include <doctest/doctest.h>
 
 #include <corundum/engine.hpp>
+#include <corundum/gameplay/dialogue/action.hpp>
 #include <corundum/gameplay/dialogue/conversation.hpp>
 #include <corundum/gameplay/dialogue/dialogue.hpp>
 #include <corundum/gameplay/gameplay.hpp>
@@ -11,11 +12,13 @@
 #include <corundum/gameplay/quest/registry.hpp>
 #include <corundum/gameplay/screens/modes.hpp>
 #include <corundum/world/scene.hpp>
+#include <corundum/world/transition.hpp>
 #include <corundum/world/ui_stack.hpp>
 
 #include "world_transition_fixtures.hpp"
 
 #include <filesystem>
+#include <memory>
 #include <string>
 #include <utility>
 
@@ -122,4 +125,48 @@ TEST_CASE("session reset: clears session state but preserves flags and registrie
   CHECK(gameplay.quests.find("keep_quest") != nullptr);
 
   engine.cleanup();
+}
+
+TEST_CASE("conversation: a hook that changes the area mid-dialogue ends it on the next step") {
+  const auto engine = std::make_unique<corundum::Engine>();
+  init_engine(*engine);
+  // The conversation holds a non-owning pointer to the graph, so it must outlive the test.
+  const corundum::gameplay::dialogue::Graph graph = make_talk_graph();
+  corundum::gameplay::Gameplay gameplay{*engine};
+  gameplay.on_event = [](corundum::Engine &hook_engine, const corundum::gameplay::dialogue::EventAction &) {
+    return corundum::world::load_initial_scene(hook_engine).has_value();
+  };
+  gameplay.dialogue.emplace(graph, engine->flags);
+  gameplay.dialogue_npc.emplace();
+  engine->scene.ui.push(screens::Dialogue);
+
+  // The new scene starts with an empty UI stack, so the Dialogue layer goes with the old one.
+  gameplay.pending_dialogue_events.push_back({.name = "travel", .args = {}});
+  gameplay.process_events();
+  REQUIRE(engine->scene.ui.empty());
+  gameplay.fixed_step(1.f / 60.f);
+
+  CHECK_FALSE(gameplay.dialogue.has_value());
+  CHECK_FALSE(gameplay.dialogue_npc.has_value());
+
+  engine->cleanup();
+}
+
+TEST_CASE("conversation: a screen opened over the dialogue keeps it") {
+  const auto engine = std::make_unique<corundum::Engine>();
+  init_engine(*engine);
+  // The conversation holds a non-owning pointer to the graph, so it must outlive the test.
+  const corundum::gameplay::dialogue::Graph graph = make_talk_graph();
+  corundum::gameplay::Gameplay gameplay{*engine};
+  gameplay.dialogue.emplace(graph, engine->flags);
+  gameplay.dialogue_npc.emplace();
+  engine->scene.ui.push(screens::Dialogue);
+  engine->scene.ui.push(screens::Loot);
+
+  gameplay.fixed_step(1.f / 60.f);
+
+  CHECK(gameplay.dialogue.has_value());
+  CHECK(gameplay.dialogue_npc.has_value());
+
+  engine->cleanup();
 }

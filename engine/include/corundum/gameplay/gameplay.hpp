@@ -171,6 +171,8 @@ public:
 
   /** Active dialogue conversation; disengaged while not in a dialogue. Owned here so the
    *  presentation layer can query it read-only; stepped by the gameplay fixed-step system.
+   *  Engaged only while the Dialogue layer is on the UI stack; fixed_step() drops it on the first
+   *  step the layer is gone (an area change replaced the scene).
    */
   std::optional<dialogue::Conversation> dialogue;
 
@@ -258,8 +260,9 @@ public:
   void process_events() noexcept;
 
   /** The gameplay framework's per-fixed-step entry point: the quick-save and quick-load keys,
-   *  playtime, the fight, the dialogue update or interaction hand-off, event processing,
-   *  starting a fight an event queued, the dialogue-box advance, then the quest tick.
+   *  playtime, the fight, dropping a conversation an area change left behind, the dialogue update or
+   *  interaction hand-off, event processing, starting a fight an event queued, the dialogue-box
+   *  advance, then the quest tick.
    *
    *  Registered as the engine's single gameplay fixed-step system, so the engine runtime never
    *  names a gameplay registry. Runs after `world::update` and before the game's

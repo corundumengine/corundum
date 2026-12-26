@@ -96,12 +96,10 @@ void render_hub_strip(const Engine &engine, platform::Renderer &renderer, core::
 
 // HUD strip (screens/hud_strip.cpp)
 
-/** Draw the HUD strip unless `dialogue` holds a conversation. The engine already shows the Hud
- *  layer only on an empty UI stack with no transition prompt, so the `dialogue` check is
- *  defensive.
+/** Draw the HUD strip. The engine draws the Hud layer only on an empty UI stack with no transition prompt, so an
+ *  open dialogue already hides it.
  */
-void render_hud(const Engine &engine, const std::optional<dialogue::Conversation> &dialogue,
-                const quest::Registry &quests, platform::Renderer &renderer);
+void render_hud(const Engine &engine, const quest::Registry &quests, platform::Renderer &renderer);
 
 // Dialogue box (screens/dialog_box.cpp)
 

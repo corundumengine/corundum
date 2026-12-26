@@ -221,6 +221,16 @@ void update_battle(Engine &engine, Gameplay &gameplay) {
   }
 }
 
+/** Drop the conversation once the Dialogue layer is gone from the UI stack: an area change replaced the scene and
+ *  its stack under it. The NPC's facing isn't restored, because its entity id names nothing in the new scene.
+ */
+void drop_orphaned_conversation(Gameplay &gameplay, const world::UIStack &ui) noexcept {
+  if (ui.contains(screens::Dialogue))
+    return;
+  gameplay.dialogue.reset();
+  gameplay.dialogue_npc.reset();
+}
+
 /** Register the hub tab screens and the in-world screens: dialogue, combat, inventory, character,
  *  journal, codex and map.
  */
@@ -423,7 +433,7 @@ void register_hooks(Gameplay &gameplay, Engine &engine) {
 void register_render_layers(Gameplay &gameplay, Engine &engine) {
   engine.screens.add_layer(RenderLayer::Hud,
                            [&gameplay](Engine &e, platform::Renderer &renderer, core::math::Vec2 /*viewport*/) {
-                             screens::render_hud(e, gameplay.dialogue, gameplay.quests, renderer);
+                             screens::render_hud(e, gameplay.quests, renderer);
                            });
   engine.screens.add_layer(RenderLayer::Modal,
                            [&gameplay](Engine &e, platform::Renderer &renderer, core::math::Vec2 v) {
@@ -497,6 +507,7 @@ void Gameplay::fixed_step(float dt) {
   playthrough.playtime_seconds += static_cast<double>(dt);
 
   update_battle(engine, *this);
+  drop_orphaned_conversation(*this, engine.scene.ui);
 
   // Interaction is a one-frame pulse: read and clear it unconditionally so an unconsumed value
   // (no target in range, wrong mode) never persists into the next step.

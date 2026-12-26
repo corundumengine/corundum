@@ -12,12 +12,14 @@
 #include <corundum/gameplay/screens/modes.hpp>
 #include <corundum/platform/renderer.hpp>
 #include <corundum/screen_registry.hpp>
+#include <corundum/world/transition.hpp>
 #include <corundum/world/ui_stack.hpp>
 
 #include "ui/recording_renderer.hpp"
 #include "world_transition_fixtures.hpp"
 
 #include <filesystem>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -103,4 +105,26 @@ TEST_CASE("modal draw: the dialogue box hides under a pushed screen and resumes 
   CHECK(gameplay.dialog_box.reveal_chars == doctest::Approx(3.f));
 
   engine.cleanup();
+}
+
+TEST_CASE("modal draw: the HUD returns after an area change drops the dialogue's layer") {
+  const auto engine = std::make_unique<corundum::Engine>();
+  init_engine(*engine);
+  const auto graph = make_talk_graph("Hello world");
+  corundum::gameplay::Gameplay gameplay{*engine};
+  engine->render.panel_skin.border = make_border();
+  engine->flags["gold"] = 37;
+
+  // An area change replaces the scene, and its UI stack with it, while the conversation is open.
+  gameplay.dialogue.emplace(graph, engine->flags);
+  engine->scene.ui.push(screens::Dialogue);
+  REQUIRE(corundum::world::load_initial_scene(*engine).has_value());
+  gameplay.fixed_step(1.f / 60.f);
+
+  RecordingRenderer renderer;
+  engine->screens.render_layer(corundum::RenderLayer::Hud, *engine, renderer, {.x = 320.f, .y = 240.f});
+
+  CHECK(contains_text(renderer, "Gold: 37"));
+
+  engine->cleanup();
 }

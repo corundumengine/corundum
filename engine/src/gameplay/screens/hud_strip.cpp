@@ -19,7 +19,6 @@
 
 #include <algorithm>
 #include <format>
-#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -181,10 +180,7 @@ void hud_strip_render(platform::Renderer &renderer, const ui::PanelStyle &style,
   draw_hud_runs(renderer, style, data, layout);
 }
 
-void render_hud(const Engine &engine, const std::optional<dialogue::Conversation> &dialogue,
-                const quest::Registry &quests, platform::Renderer &renderer) {
-  if (dialogue)
-    return;
+void render_hud(const Engine &engine, const quest::Registry &quests, platform::Renderer &renderer) {
   hud_strip_render(renderer, engine.render.panel_skin.style, engine.render.panel_skin.border,
                    build_hud_strip(engine.flags, quests, engine.scene.zone_id));
 }
