@@ -17,6 +17,7 @@
 #include <corundum/input/physical_input.hpp>
 #include <corundum/platform/renderer.hpp>
 #include <corundum/platform/resource_ids.hpp>
+#include <corundum/ui/choice_cursor.hpp>
 #include <corundum/ui/input_glyph.hpp>
 #include <corundum/ui/nine_patch.hpp>
 #include <corundum/ui/panel_style.hpp>
@@ -329,7 +330,7 @@ void apply_codex_pointer(const Engine &engine, CodexState &state, const input::I
     return;
   const CodexLayout layout =
       codex_panel_layout(engine.renderer(), engine.render.panel_skin.style, state.entries, state.cursor,
-                         screen_viewport(engine), engine.input_mapper.last_device());
+                         engine.screen_viewport(), engine.input_mapper.last_device());
   const core::math::Vec2 cursor = intent_cursor(intent);
   if (pointer_focus(intent))
     focus_hovered_codex_row(state, layout, cursor);
@@ -337,7 +338,7 @@ void apply_codex_pointer(const Engine &engine, CodexState &state, const input::I
     if (cursor_in(cursor, layout.body_rect)) {
       state.scroll = std::max(0.f, state.scroll - intent.scroll_y);
     } else if (const int steps = ui::scroll_row_delta(intent.scroll_y); steps != 0 && rows > 0) {
-      state.cursor = wrap_cursor(state.cursor, steps, rows);
+      state.cursor = ui::wrap_cursor(state.cursor, steps, rows);
       state.scroll = 0.f;
     }
   }
@@ -358,7 +359,7 @@ void update_codex(Engine &engine, CodexState &state, const codex::Registry &code
 
   if (intent.navigate_y != 0) {
     if (rows > 0)
-      state.cursor = wrap_cursor(state.cursor, intent.navigate_y, rows);
+      state.cursor = ui::wrap_cursor(state.cursor, intent.navigate_y, rows);
     state.scroll = 0.f;
   }
 }

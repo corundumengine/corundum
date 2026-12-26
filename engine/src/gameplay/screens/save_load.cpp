@@ -14,6 +14,7 @@
 #include <corundum/platform/renderer.hpp>
 #include <corundum/platform/resource_ids.hpp>
 #include <corundum/save/save.hpp>
+#include <corundum/ui/choice_cursor.hpp>
 #include <corundum/ui/font_family.hpp>
 #include <corundum/ui/input_glyph.hpp>
 #include <corundum/ui/nine_patch.hpp>
@@ -297,14 +298,14 @@ void apply_save_load_pointer(const Engine &engine, SaveLoadState &state, const i
   if (!pointer_active(intent))
     return;
   const SaveLoadLayout layout = save_load_panel_layout(engine.renderer(), engine.render.panel_skin.style, state,
-                                                       screen_viewport(engine), engine.input_mapper.last_device());
+                                                       engine.screen_viewport(), engine.input_mapper.last_device());
   const core::math::Vec2 cursor = intent_cursor(intent);
   if (pointer_focus(intent)) {
     if (const int hovered = ui::hovered_row(cursor, layout.rows); hovered >= 0)
       state.cursor = layout.rows.first_row + hovered;
   }
   if (const int steps = ui::scroll_row_delta(intent.scroll_y); steps != 0 && rows > 0)
-    state.cursor = wrap_cursor(state.cursor, steps, rows);
+    state.cursor = ui::wrap_cursor(state.cursor, steps, rows);
 }
 
 /** Save or load the selected slot, honouring the screen's mode. */
@@ -336,11 +337,11 @@ void update_save_load(Engine &engine, Gameplay &gameplay, const input::InputInte
     if (rows <= 0)
       state.cursor = 0;
     else
-      state.cursor = wrap_cursor(state.cursor, intent.navigate_y, rows);
+      state.cursor = ui::wrap_cursor(state.cursor, intent.navigate_y, rows);
   }
 
   const SaveLoadLayout visible = save_load_panel_layout(engine.renderer(), engine.render.panel_skin.style, state,
-                                                        screen_viewport(engine), engine.input_mapper.last_device());
+                                                        engine.screen_viewport(), engine.input_mapper.last_device());
   state.scroll = visible.rows.first_row;
 
   if (!intent.activate || rows == 0)

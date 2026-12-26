@@ -86,6 +86,7 @@ set(TEST_SOURCES
     root/test_engine_options.cpp
     root/test_player_absent.cpp
     root/test_screen_transition_engine.cpp
+    root/test_screen_viewport.cpp
     root/test_umbrella_header.cpp
 
     # save tests live in the gameplay binary (they build a Gameplay).
@@ -104,6 +105,7 @@ set(TEST_SOURCES
     sprites/test_sprite_sheet_clips.cpp
 
     # ui
+    ui/test_choice_cursor.cpp
     ui/test_input_glyph.cpp
     ui/test_menu.cpp
     ui/test_screen_transition.cpp

@@ -13,6 +13,7 @@
 #include <corundum/input/actions.hpp>
 #include <corundum/input/physical_input.hpp>
 #include <corundum/platform/renderer.hpp>
+#include <corundum/ui/choice_cursor.hpp>
 #include <corundum/ui/input_glyph.hpp>
 #include <corundum/ui/nine_patch.hpp>
 #include <corundum/ui/panel_style.hpp>
@@ -99,7 +100,7 @@ void apply_game_over_pointer(const Engine &engine, GameOverState &state, const i
   if (!pointer_active(intent))
     return;
   const GameOverLayout layout = game_over_panel_layout(engine.renderer(), engine.render.panel_skin.style,
-                                                       screen_viewport(engine), engine.input_mapper.last_device());
+                                                       engine.screen_viewport(), engine.input_mapper.last_device());
   const core::math::Vec2 cursor = intent_cursor(intent);
   if (pointer_focus(intent)) {
     if (const int hovered = ui::hovered_row(cursor, layout.rows); hovered >= 0) {
@@ -109,7 +110,7 @@ void apply_game_over_pointer(const Engine &engine, GameOverState &state, const i
     }
   }
   if (const int steps = ui::scroll_row_delta(intent.scroll_y); steps != 0)
-    state.cursor = wrap_cursor(state.cursor, steps, k_game_over_row_count);
+    state.cursor = ui::wrap_cursor(state.cursor, steps, k_game_over_row_count);
 }
 
 /** Run the game-over row the player activated. */
@@ -133,7 +134,7 @@ void update_game_over(Engine &engine, Gameplay &gameplay, const input::InputInte
   apply_game_over_pointer(engine, state, intent);
 
   if (intent.navigate_y != 0)
-    state.cursor = wrap_cursor(state.cursor, intent.navigate_y, k_game_over_row_count);
+    state.cursor = ui::wrap_cursor(state.cursor, intent.navigate_y, k_game_over_row_count);
   if (!intent.activate)
     return;
 

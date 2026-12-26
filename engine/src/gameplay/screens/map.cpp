@@ -17,6 +17,7 @@
 #include <corundum/input/physical_input.hpp>
 #include <corundum/platform/renderer.hpp>
 #include <corundum/platform/resource_ids.hpp>
+#include <corundum/ui/choice_cursor.hpp>
 #include <corundum/ui/input_glyph.hpp>
 #include <corundum/ui/nine_patch.hpp>
 #include <corundum/ui/panel_style.hpp>
@@ -163,14 +164,14 @@ void apply_map_pointer(const Engine &engine, MapState &state, const std::vector<
   if (!pointer_active(intent))
     return;
   const MapLayout layout = map_panel_layout(engine.renderer(), engine.render.panel_skin.style, entries, state.cursor,
-                                            state.scroll, screen_viewport(engine), engine.input_mapper.last_device());
+                                            state.scroll, engine.screen_viewport(), engine.input_mapper.last_device());
   const core::math::Vec2 cursor = intent_cursor(intent);
   if (pointer_focus(intent)) {
     if (const int hovered = ui::hovered_row(cursor, layout.rows); hovered >= 0)
       state.cursor = hovered;
   }
   if (const int steps = ui::scroll_row_delta(intent.scroll_y); steps != 0 && rows > 0)
-    state.cursor = wrap_cursor(state.cursor, steps, rows);
+    state.cursor = ui::wrap_cursor(state.cursor, steps, rows);
 }
 
 /** Fast-travel to the selected destination, notifying when it is already the active one. */
@@ -209,11 +210,11 @@ void update_map(Engine &engine, MapState &state, const location::Registry &locat
   apply_map_pointer(engine, state, entries, intent, rows);
 
   if (intent.navigate_y != 0 && rows > 0)
-    state.cursor = wrap_cursor(state.cursor, intent.navigate_y, rows);
+    state.cursor = ui::wrap_cursor(state.cursor, intent.navigate_y, rows);
 
   // Keep the highlighted destination inside the window; the layout clamps the offset.
   const MapLayout visible = map_panel_layout(engine.renderer(), engine.render.panel_skin.style, entries, state.cursor,
-                                             state.scroll, screen_viewport(engine), engine.input_mapper.last_device());
+                                             state.scroll, engine.screen_viewport(), engine.input_mapper.last_device());
   state.scroll = visible.rows.first_row;
 
   if (!intent.activate || rows == 0)

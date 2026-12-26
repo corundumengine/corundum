@@ -17,6 +17,7 @@
 #include <corundum/input/physical_input.hpp>
 #include <corundum/platform/renderer.hpp>
 #include <corundum/platform/resource_ids.hpp>
+#include <corundum/ui/choice_cursor.hpp>
 #include <corundum/ui/input_glyph.hpp>
 #include <corundum/ui/nine_patch.hpp>
 #include <corundum/ui/panel_style.hpp>
@@ -470,7 +471,7 @@ bool apply_journal_pointer(const Engine &engine, JournalState &state, const inpu
     return false;
 
   const JournalLayout layout = journal_panel_layout(engine.renderer(), engine.render.panel_skin.style, entries, state,
-                                                    screen_viewport(engine), engine.input_mapper.last_device());
+                                                    engine.screen_viewport(), engine.input_mapper.last_device());
   const core::math::Vec2 cursor = intent_cursor(intent);
   if (const int sub = ui::hovered_row(cursor, layout.sub_tabs); sub >= 0) {
     if (intent.cursor_clicked) {
@@ -488,7 +489,7 @@ bool apply_journal_pointer(const Engine &engine, JournalState &state, const inpu
   }
   const int rows = static_cast<int>(entries.size());
   if (const int steps = ui::scroll_row_delta(intent.scroll_y); steps != 0 && rows > 0)
-    state.cursor = wrap_cursor(state.cursor, steps, rows);
+    state.cursor = ui::wrap_cursor(state.cursor, steps, rows);
   return false;
 }
 
@@ -522,7 +523,7 @@ void update_journal(Engine &engine, JournalState &state, const quest::Registry &
     state.cursor = 0;
     return;
   }
-  state.cursor = wrap_cursor(state.cursor, delta, rows);
+  state.cursor = ui::wrap_cursor(state.cursor, delta, rows);
 }
 
 void render_journal(const Engine &engine, const JournalState &state, const quest::Registry &quests,

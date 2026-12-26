@@ -7,6 +7,7 @@
 #include <corundum/gameplay/dialogue/query.hpp>
 #include <corundum/gameplay/dialogue/registry.hpp>
 #include <corundum/input/input_intent.hpp>
+#include <corundum/ui/choice_cursor.hpp>
 #include <corundum/world/flags.hpp>
 
 #include "core/warn_log.hpp"
@@ -18,14 +19,6 @@
 #include <vector>
 
 namespace corundum::gameplay::dialogue {
-
-namespace {
-
-int wrap(int current, int delta, int count) {
-  return (current + delta + count) % count;
-}
-
-} // namespace
 
 Conversation::Conversation(const Graph &graph, world::FlagStore &flags, const quest::Registry *quests,
                            const Registry *graphs, std::string zone_id)
@@ -242,10 +235,10 @@ void Conversation::handle_choice(const Node &node, const input::InputIntent &int
   if (selected_choice_ >= count)
     selected_choice_ = count - 1;
 
-  if (intent.navigate_y < 0)
-    selected_choice_ = wrap(selected_choice_, -1, count);
-  if (intent.navigate_y > 0)
-    selected_choice_ = wrap(selected_choice_, +1, count);
+  if (intent.navigate_y != 0) {
+    const int direction = intent.navigate_y < 0 ? -1 : 1;
+    selected_choice_ = ui::wrap_cursor(selected_choice_, direction, count);
+  }
 
   if (intent.select) {
     const std::size_t full_index = visible[static_cast<std::size_t>(selected_choice_)];

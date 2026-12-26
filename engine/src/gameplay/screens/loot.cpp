@@ -18,6 +18,7 @@
 #include <corundum/input/physical_input.hpp>
 #include <corundum/platform/renderer.hpp>
 #include <corundum/platform/resource_ids.hpp>
+#include <corundum/ui/choice_cursor.hpp>
 #include <corundum/ui/input_glyph.hpp>
 #include <corundum/ui/nine_patch.hpp>
 #include <corundum/ui/panel_style.hpp>
@@ -234,7 +235,7 @@ void apply_loot_pointer(const Engine &engine, LootState &state, const input::Inp
 
   const LootLayout layout =
       loot_panel_layout(engine.renderer(), engine.render.panel_skin.style, container_name, container_lines,
-                        player_lines, screen_viewport(engine), engine.input_mapper.last_device());
+                        player_lines, engine.screen_viewport(), engine.input_mapper.last_device());
   const core::math::Vec2 cursor = intent_cursor(intent);
 
   if (pointer_focus(intent))
@@ -243,7 +244,7 @@ void apply_loot_pointer(const Engine &engine, LootState &state, const input::Inp
   const std::vector<InventoryLine> &active_lines = state.pane == LootPane::Container ? container_lines : player_lines;
   const int active_rows = static_cast<int>(active_lines.size());
   if (const int steps = ui::scroll_row_delta(intent.scroll_y); steps != 0 && active_rows > 0)
-    state.cursor = wrap_cursor(state.cursor, steps, active_rows);
+    state.cursor = ui::wrap_cursor(state.cursor, steps, active_rows);
 }
 
 } // namespace
@@ -274,7 +275,7 @@ void update_loot(Engine &engine, Gameplay &gameplay, const input::InputIntent &i
   const int rows = static_cast<int>(lines.size());
 
   if (intent.navigate_y != 0 && rows > 0)
-    gameplay.loot_screen.cursor = wrap_cursor(gameplay.loot_screen.cursor, intent.navigate_y, rows);
+    gameplay.loot_screen.cursor = ui::wrap_cursor(gameplay.loot_screen.cursor, intent.navigate_y, rows);
   if (!intent.activate || rows == 0)
     return;
 

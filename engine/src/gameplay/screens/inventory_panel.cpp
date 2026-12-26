@@ -18,6 +18,7 @@
 #include "gameplay/screens/screen_input.hpp"
 
 #include <corundum/gameplay/gameplay.hpp>
+#include <corundum/ui/choice_cursor.hpp>
 #include <corundum/ui/ui_draw.hpp>
 #include <corundum/ui/word_wrap.hpp>
 
@@ -443,14 +444,14 @@ void apply_inventory_pointer(const Engine &engine, Gameplay &gameplay, const inp
     return;
   const InventoryLayout layout = inventory_panel_layout(
       engine.renderer(), engine.render.panel_skin.style, gameplay.inventory_lines, gameplay.inventory_equipment,
-      gameplay.inventory_cursor, gameplay.inventory_scroll, screen_viewport(engine));
+      gameplay.inventory_cursor, gameplay.inventory_scroll, engine.screen_viewport());
   const core::math::Vec2 cursor = intent_cursor(intent);
   if (pointer_focus(intent)) {
     if (const int hovered = ui::hovered_row(cursor, layout.rows); hovered >= 0)
       gameplay.inventory_cursor = layout.first_row + hovered;
   }
   if (const int steps = ui::scroll_row_delta(intent.scroll_y); steps != 0 && rows > 0)
-    gameplay.inventory_cursor = wrap_cursor(gameplay.inventory_cursor, steps, rows);
+    gameplay.inventory_cursor = ui::wrap_cursor(gameplay.inventory_cursor, steps, rows);
 }
 
 /** Equip or unequip the highlighted inventory row, rebuilding the equipment column on success. */
@@ -478,7 +479,7 @@ void update_inventory(Engine &engine, Gameplay &gameplay, const input::InputInte
     if (rows <= 0)
       gameplay.inventory_cursor = 0;
     else
-      gameplay.inventory_cursor = wrap_cursor(gameplay.inventory_cursor, intent.navigate_y, rows);
+      gameplay.inventory_cursor = ui::wrap_cursor(gameplay.inventory_cursor, intent.navigate_y, rows);
   }
 
   // Activate equips or unequips the highlighted row. The equipment column is cached with
@@ -489,7 +490,7 @@ void update_inventory(Engine &engine, Gameplay &gameplay, const input::InputInte
 
   const InventoryLayout visible = inventory_panel_layout(
       engine.renderer(), engine.render.panel_skin.style, gameplay.inventory_lines, gameplay.inventory_equipment,
-      gameplay.inventory_cursor, gameplay.inventory_scroll, screen_viewport(engine));
+      gameplay.inventory_cursor, gameplay.inventory_scroll, engine.screen_viewport());
   gameplay.inventory_scroll = visible.first_row;
 }
 

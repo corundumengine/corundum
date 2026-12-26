@@ -14,6 +14,7 @@
 #include <corundum/input/actions.hpp>
 #include <corundum/input/physical_input.hpp>
 #include <corundum/platform/renderer.hpp>
+#include <corundum/ui/choice_cursor.hpp>
 #include <corundum/ui/input_glyph.hpp>
 #include <corundum/ui/nine_patch.hpp>
 #include <corundum/ui/panel_style.hpp>
@@ -127,7 +128,7 @@ void move_title_cursor(TitleState &state, int delta) noexcept {
   const int rows = title_visible_row_count(state.credits_available);
   int row = std::clamp(state.cursor, 0, rows - 1);
   for (int step = 0; step < rows; ++step) {
-    row = wrap_cursor(row, delta, rows);
+    row = ui::wrap_cursor(row, delta, rows);
     if (title_row_enabled(title_row_at(row, state.credits_available), state.continue_available)) {
       state.cursor = row;
       return;
@@ -141,7 +142,7 @@ void apply_title_pointer(const Engine &engine, TitleState &state, const input::I
     return;
   const TitleLayout layout =
       title_panel_layout(engine.renderer(), engine.render.panel_skin.style, state, core::game_title(engine.config),
-                         screen_viewport(engine), engine.input_mapper.last_device());
+                         engine.screen_viewport(), engine.input_mapper.last_device());
   const core::math::Vec2 cursor = intent_cursor(intent);
   if (pointer_focus(intent)) {
     if (const int hovered = ui::hovered_row(cursor, layout.rows);

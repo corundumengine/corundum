@@ -191,7 +191,7 @@ bool handle_hub_strip_pointer(Engine &engine, Gameplay &gameplay, const input::I
   if (!pointer_active(intent))
     return false;
 
-  const HubTabStrip strip = hub_tab_strip(engine.renderer(), engine.render.panel_skin.style, screen_viewport(engine));
+  const HubTabStrip strip = hub_tab_strip(engine.renderer(), engine.render.panel_skin.style, engine.screen_viewport());
   const int tab = hub_tab_at(strip, intent_cursor(intent));
   if (tab < 0)
     return false;

@@ -24,6 +24,7 @@
 #include <corundum/render/resources.hpp>
 #include <corundum/screen_registry.hpp>
 #include <corundum/settings/user_settings.hpp>
+#include <corundum/ui/choice_cursor.hpp>
 #include <corundum/ui/menu.hpp>
 #include <corundum/ui/prompt_box.hpp>
 #include <corundum/ui/screen_transition.hpp>
@@ -239,13 +240,6 @@ bool pause_menu_blocked(const Engine &engine, world::GameMode mode) noexcept {
   }
 }
 
-/** Modulo wrap of a UI list cursor, matching the dialogue choice cursor: Down past the last
- *  row lands on the first, Up past the first lands on the last. `count` must be > 0.
- */
-int wrap_cursor(int current, int delta, int count) noexcept {
-  return (current + delta + count) % count;
-}
-
 /** Live values the Settings screen shows, read from the engine each frame it renders. */
 ui::SettingsValues settings_values(const Engine &engine) {
   return ui::SettingsValues{
@@ -258,12 +252,6 @@ ui::SettingsValues settings_values(const Engine &engine) {
       .ui_scale = engine.render.ui_scale,
       .window_mode = engine.window().window_mode(),
   };
-}
-
-/** The window's size in logical points, the space panels and the cursor share. */
-core::math::Vec2 screen_viewport(const Engine &engine) noexcept {
-  const auto [width, height] = engine.window().size();
-  return {.x = static_cast<float>(width), .y = static_cast<float>(height)};
 }
 
 /** Re-derive the dialogue style after an edit to ui_scale or text_speed. */
@@ -343,13 +331,13 @@ void apply_menu_pointer(Engine &engine, const input::InputIntent &intent) {
 
   if (intent.mouse_moved || intent.cursor_clicked) {
     const ui::MenuLayout layout = ui::menu_panel_layout(engine.renderer(), engine.render.panel_skin.style,
-                                                        screen_viewport(engine), engine.input_mapper.last_device());
+                                                        engine.screen_viewport(), engine.input_mapper.last_device());
     const core::math::Vec2 cursor{.x = intent.cursor_x, .y = intent.cursor_y};
     if (const int hovered = ui::hovered_row(cursor, layout.rows); hovered >= 0)
       engine.menu.cursor = hovered;
   }
   if (const int steps = ui::scroll_row_delta(intent.scroll_y); steps != 0)
-    engine.menu.cursor = wrap_cursor(engine.menu.cursor, steps, ui::k_menu_command_count);
+    engine.menu.cursor = ui::wrap_cursor(engine.menu.cursor, steps, ui::k_menu_command_count);
 }
 
 /** Run the highlighted pause-menu command. */
@@ -390,7 +378,7 @@ void update_pause_menu(Engine &engine, const input::InputIntent &intent) {
   apply_menu_pointer(engine, intent);
 
   if (intent.navigate_y != 0)
-    engine.menu.cursor = wrap_cursor(engine.menu.cursor, intent.navigate_y, ui::k_menu_command_count);
+    engine.menu.cursor = ui::wrap_cursor(engine.menu.cursor, intent.navigate_y, ui::k_menu_command_count);
   if (intent.activate)
     activate_menu_command(engine);
 }
@@ -419,7 +407,7 @@ bool apply_settings_pointer(const Engine &engine, ui::SettingsState &state, cons
 
   const ui::SettingsLayout layout = ui::settings_panel_layout(
       engine.renderer(), engine.render.panel_skin.style, state, settings_values(engine), engine.input_mapper.bindings(),
-      screen_viewport(engine), engine.input_mapper.last_device());
+      engine.screen_viewport(), engine.input_mapper.last_device());
   const core::math::Vec2 cursor{.x = intent.cursor_x, .y = intent.cursor_y};
 
   if (const int hovered_tab = ui::hovered_row(cursor, layout.tabs); hovered_tab >= 0) {
@@ -439,7 +427,7 @@ bool apply_settings_pointer(const Engine &engine, ui::SettingsState &state, cons
   }
   if (const int steps = ui::scroll_row_delta(intent.scroll_y); steps != 0) {
     const int row_count = ui::settings_row_count(state.tab);
-    state.cursor = wrap_cursor(state.cursor, steps, row_count);
+    state.cursor = ui::wrap_cursor(state.cursor, steps, row_count);
     ui::settings_scroll_to_cursor(state, row_count, std::min(row_count, ui::k_settings_max_visible_rows));
   }
   return false;
@@ -516,7 +504,7 @@ void update_settings(Engine &engine, const input::InputIntent &intent) {
   const int row_count = ui::settings_row_count(state.tab);
   const int visible_rows = std::min(row_count, ui::k_settings_max_visible_rows);
   if (intent.navigate_y != 0) {
-    state.cursor = wrap_cursor(state.cursor, intent.navigate_y, row_count);
+    state.cursor = ui::wrap_cursor(state.cursor, intent.navigate_y, row_count);
     ui::settings_scroll_to_cursor(state, row_count, visible_rows);
     return;
   }

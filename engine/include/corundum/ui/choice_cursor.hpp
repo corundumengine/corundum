@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #pragma once
+#include <cassert>
 #include <string_view>
 
 namespace corundum::ui {
@@ -16,5 +17,17 @@ inline constexpr std::string_view k_choice_cursor = "> ";
  *  wrapped continuation line, keeping every label in the same column.
  */
 inline constexpr std::string_view k_cursor_unselected = "  ";
+
+/** Row a list cursor lands on after moving `delta` rows from `current`, wrapping at both ends.
+ *
+ *  Down past the last row lands on the first, and up past the first lands on the last.
+ *
+ *  @pre `count` > 0.
+ *  @note Wraps upward once only: a `delta` below `-(current + count)` can give a negative row.
+ */
+[[nodiscard]] constexpr int wrap_cursor(int current, int delta, int count) noexcept {
+  assert(count > 0);
+  return (current + delta + count) % count;
+}
 
 } // namespace corundum::ui

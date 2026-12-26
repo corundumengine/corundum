@@ -18,6 +18,7 @@
 #include <corundum/input/physical_input.hpp>
 #include <corundum/platform/renderer.hpp>
 #include <corundum/platform/resource_ids.hpp>
+#include <corundum/ui/choice_cursor.hpp>
 #include <corundum/ui/font_family.hpp>
 #include <corundum/ui/input_glyph.hpp>
 #include <corundum/ui/nine_patch.hpp>
@@ -175,10 +176,10 @@ int character_section_row_count(const CharacterInfo &info, int section) noexcept
 void move_character_cursor(CharacterSheetState &state, const CharacterInfo &info, int dx, int dy) noexcept {
   constexpr int k_section_count = 3;
   if (dx != 0)
-    state.section = (state.section + dx + k_section_count) % k_section_count;
+    state.section = ui::wrap_cursor(state.section, dx, k_section_count);
   const int rows = character_section_row_count(info, state.section);
   if (dy != 0)
-    state.row = (state.row + dy + rows) % rows;
+    state.row = ui::wrap_cursor(state.row, dy, rows);
   else
     state.row = std::clamp(state.row, 0, rows - 1);
 }

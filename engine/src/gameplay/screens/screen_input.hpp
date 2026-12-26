@@ -5,25 +5,10 @@
 // Cursor and pointer helpers shared by the gameplay screens' update handlers.
 
 #include <corundum/core/math/vec.hpp>
-#include <corundum/engine.hpp>
 #include <corundum/input/input_intent.hpp>
-#include <corundum/platform/window.hpp>
 #include <corundum/ui/ui_draw.hpp>
 
 namespace corundum::gameplay::screens {
-
-/** Modulo wrap of a UI list cursor, matching the dialogue choice cursor: Down past the last
- *  row lands on the first, Up past the first lands on the last. `count` must be > 0.
- */
-inline int wrap_cursor(int current, int delta, int count) noexcept {
-  return (current + delta + count) % count;
-}
-
-/** The window's size in logical points, the space panels and the cursor share. */
-inline core::math::Vec2 screen_viewport(const Engine &engine) noexcept {
-  const auto [width, height] = engine.window().size();
-  return {.x = static_cast<float>(width), .y = static_cast<float>(height)};
-}
 
 /** Whether `cursor` lies inside the half-open screen-space `rect`. */
 inline bool cursor_in(core::math::Vec2 cursor, const ui::RowRect &rect) noexcept {

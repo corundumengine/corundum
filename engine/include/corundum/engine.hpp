@@ -487,6 +487,18 @@ public:
   /** Live window height in logical screen coordinates (0 before the first frame). */
   [[nodiscard]] int window_height() const noexcept { return window_height_; }
 
+  /** The window's size in logical points, the space panels and the cursor share.
+   *
+   *  Reads the window itself, not the per-frame cache behind window_width(), so it is also right
+   *  before the first frame.
+   *
+   *  @pre adopt_platform() has run (make_engine() runs it).
+   */
+  [[nodiscard]] core::math::Vec2 screen_viewport() const noexcept {
+    const auto [width, height] = window().size();
+    return {.x = static_cast<float>(width), .y = static_cast<float>(height)};
+  }
+
 private:
   /** Reveal the window once the first frame is on screen, then apply the configured mode.
    *

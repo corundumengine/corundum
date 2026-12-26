@@ -19,6 +19,7 @@
 #include <corundum/input/physical_input.hpp>
 #include <corundum/platform/renderer.hpp>
 #include <corundum/platform/resource_ids.hpp>
+#include <corundum/ui/choice_cursor.hpp>
 #include <corundum/ui/input_glyph.hpp>
 #include <corundum/ui/nine_patch.hpp>
 #include <corundum/ui/panel_style.hpp>
@@ -193,13 +194,13 @@ void apply_barter_pointer(const Engine &engine, BarterState &state, const input:
 
   const BarterLayout layout = barter_panel_layout(engine.renderer(), engine.render.panel_skin.style, shop.name,
                                                   world::visit_count(engine.flags, k_gold_flag), lines,
-                                                  screen_viewport(engine), engine.input_mapper.last_device());
+                                                  engine.screen_viewport(), engine.input_mapper.last_device());
   if (pointer_focus(intent)) {
     if (const int hovered = ui::hovered_row(intent_cursor(intent), layout.rows); hovered >= 0)
       state.cursor = hovered;
   }
   if (const int steps = ui::scroll_row_delta(intent.scroll_y); steps != 0 && !lines.empty())
-    state.cursor = wrap_cursor(state.cursor, steps, static_cast<int>(lines.size()));
+    state.cursor = ui::wrap_cursor(state.cursor, steps, static_cast<int>(lines.size()));
 }
 
 /** Buy one of the highlighted barter row's item with the player's gold. */
@@ -233,7 +234,7 @@ void update_barter(Engine &engine, Gameplay &gameplay, const input::InputIntent 
   apply_barter_pointer(engine, gameplay.barter_screen, intent, *shop, lines);
 
   if (intent.navigate_y != 0 && rows > 0)
-    gameplay.barter_screen.cursor = wrap_cursor(gameplay.barter_screen.cursor, intent.navigate_y, rows);
+    gameplay.barter_screen.cursor = ui::wrap_cursor(gameplay.barter_screen.cursor, intent.navigate_y, rows);
   if (!intent.activate || rows == 0)
     return;
 
