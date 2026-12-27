@@ -74,6 +74,27 @@ struct EquipmentLine {
   std::string item_id{};
 };
 
+/** Inventory-tab state: the highlighted row, the scroll position and the rows the tab shows.
+ *
+ *  The rows are rebuilt when the tab is opened or switched to, never per frame: the simulation is
+ *  paused while the tab is open, and equipping an item there changes only `equipment`.
+ */
+struct InventoryState {
+  /** Highlighted row of `lines`. */
+  int cursor{};
+
+  /** Equipment-slot rows of the left column. The game owns the `equip.<slot>.<item id>` flags;
+   *  these rows only display them.
+   */
+  std::vector<EquipmentLine> equipment{};
+
+  /** Held-item rows. */
+  std::vector<InventoryLine> lines{};
+
+  /** First visible row of `lines`; kept so the highlighted row stays inside the list window. */
+  int scroll{};
+};
+
 /** Collect the player's equipment slots from the FlagStore.
  *
  *  Scans held items, keeps those with an apparel slot or a weapon payload, and for each

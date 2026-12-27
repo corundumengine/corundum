@@ -70,7 +70,6 @@ class Registry;
 
 namespace corundum::gameplay::screens {
 
-struct CharacterInfo;
 struct CharacterSheetState;
 struct CodexState;
 struct ConfirmState;
@@ -144,8 +143,8 @@ bool handle_character_input(Engine &engine, Gameplay &gameplay);
  */
 void update_character(Engine &engine, Gameplay &gameplay, const input::InputIntent &intent);
 
-void render_character(const Engine &engine, const CharacterSheetState &state, const CharacterInfo &info,
-                      platform::Renderer &renderer, core::math::Vec2 viewport);
+void render_character(const Engine &engine, const CharacterSheetState &state, platform::Renderer &renderer,
+                      core::math::Vec2 viewport);
 
 // Journal (screens/journal.cpp)
 

@@ -278,8 +278,7 @@ void register_hub_screens(Gameplay &gameplay, Engine &engine) {
                                 const input::InputIntent &intent) { screens::update_character(e, gameplay, intent); },
           .render =
               [&gameplay](Engine &e, platform::Renderer &renderer, core::math::Vec2 viewport) {
-                screens::render_character(e, gameplay.character_sheet_state, gameplay.character_sheet_info, renderer,
-                                          viewport);
+                screens::render_character(e, gameplay.character_sheet_screen, renderer, viewport);
               },
       });
   engine.screens.add(screens::Journal,
@@ -697,8 +696,7 @@ void Gameplay::stop_title_music() noexcept {
 }
 
 void Gameplay::open_character_sheet() {
-  character_sheet_info = screens::build_character_info(engine_->flags, items, ruleset);
-  character_sheet_state = {};
+  character_sheet_screen = {.info = screens::build_character_info(engine_->flags, items, ruleset)};
   engine_->scene.ui.push(screens::Character);
 }
 
@@ -859,12 +857,8 @@ void Gameplay::reset_session_state() {
   pending_encounter.reset();
   active_container_id.clear();
   active_shop_id.clear();
-  inventory_cursor = 0;
-  inventory_scroll = 0;
-  inventory_lines.clear();
-  inventory_equipment.clear();
-  character_sheet_info = {};
-  character_sheet_state = {};
+  inventory_screen = {};
+  character_sheet_screen = {};
   journal_screen = {};
   codex_screen = {};
   map_screen = {};

@@ -173,15 +173,15 @@ int character_section_row_count(const CharacterInfo &info, int section) noexcept
   }
 }
 
-void move_character_cursor(CharacterSheetState &state, const CharacterInfo &info, int dx, int dy) noexcept {
+void move_character_cursor(CharacterSheetCursor &cursor, const CharacterInfo &info, int dx, int dy) noexcept {
   constexpr int k_section_count = 3;
   if (dx != 0)
-    state.section = ui::wrap_cursor(state.section, dx, k_section_count);
-  const int rows = character_section_row_count(info, state.section);
+    cursor.section = ui::wrap_cursor(cursor.section, dx, k_section_count);
+  const int rows = character_section_row_count(info, cursor.section);
   if (dy != 0)
-    state.row = ui::wrap_cursor(state.row, dy, rows);
+    cursor.row = ui::wrap_cursor(cursor.row, dy, rows);
   else
-    state.row = std::clamp(state.row, 0, rows - 1);
+    cursor.row = std::clamp(cursor.row, 0, rows - 1);
 }
 
 CharacterSheetLayout character_sheet_layout(const ui::PanelStyle &style, core::math::Vec2 viewport) {
@@ -198,7 +198,7 @@ CharacterSheetLayout character_sheet_layout(const ui::PanelStyle &style, core::m
 
 void character_sheet_render(platform::Renderer &renderer, const ui::PanelStyle &style,
                             const ui::NinePatchBorder &border, const CharacterInfo &info, core::math::Vec2 viewport,
-                            input::InputDevice last_device, const CharacterSheetState &state) {
+                            input::InputDevice last_device, const CharacterSheetCursor &cursor) {
   const ui::PanelRect panel = ui::screen_panel_rect(viewport, style);
   const SectionGeometry sections = compute_sections(style, panel);
 
@@ -212,7 +212,7 @@ void character_sheet_render(platform::Renderer &renderer, const ui::PanelStyle &
 
   draw_section_header(renderer, style, "Stats", sections.stats);
   draw_section_rows(renderer, style, sections.stats, sections.stats.pos.y + header_line_height(style),
-                    build_stats_rows(info), state.section == 0 ? state.row : -1);
+                    build_stats_rows(info), cursor.section == 0 ? cursor.row : -1);
 
   draw_section_header(renderer, style, "Equipment", sections.equipment);
   std::vector<std::string> equipment_rows;
@@ -225,7 +225,7 @@ void character_sheet_render(platform::Renderer &renderer, const ui::PanelStyle &
     }
   }
   draw_section_rows(renderer, style, sections.equipment, sections.equipment.pos.y + header_line_height(style),
-                    equipment_rows, state.section == 1 ? state.row : -1);
+                    equipment_rows, cursor.section == 1 ? cursor.row : -1);
 
   draw_section_header(renderer, style, "Inventory", sections.inventory);
   float y = sections.inventory.pos.y + header_line_height(style);
@@ -238,7 +238,7 @@ void character_sheet_render(platform::Renderer &renderer, const ui::PanelStyle &
   for (const InventoryLine &line : info.inventory) {
     inventory_rows.push_back(line.count > 1 ? std::format("{} x{}", line.name, line.count) : line.name);
   }
-  draw_section_rows(renderer, style, sections.inventory, y, inventory_rows, state.section == 2 ? state.row : -1);
+  draw_section_rows(renderer, style, sections.inventory, y, inventory_rows, cursor.section == 2 ? cursor.row : -1);
 
   const std::string footer = std::format(
       "{} Navigate   {} Section   {} Select   {} Close", ui::input_glyph(input::Action::MoveUp, last_device),
@@ -253,10 +253,11 @@ namespace {
 
 /** Read the sheet's values again after a change, keeping the cursor on a row that still exists. */
 void resample_character_sheet(const world::FlagStore &flags, Gameplay &gameplay) {
-  const int row = gameplay.character_sheet_state.row;
-  gameplay.character_sheet_info = build_character_info(flags, gameplay.items, gameplay.ruleset);
-  const int rows = character_section_row_count(gameplay.character_sheet_info, gameplay.character_sheet_state.section);
-  gameplay.character_sheet_state.row = std::clamp(row, 0, rows - 1);
+  CharacterSheetState &state = gameplay.character_sheet_screen;
+  const int row = state.cursor.row;
+  state.info = build_character_info(flags, gameplay.items, gameplay.ruleset);
+  const int rows = character_section_row_count(state.info, state.cursor.section);
+  state.cursor.row = std::clamp(row, 0, rows - 1);
 }
 
 /** Run the highlighted character-sheet row: an equipment row unequips its item and an inventory
@@ -264,13 +265,13 @@ void resample_character_sheet(const world::FlagStore &flags, Gameplay &gameplay)
  *  values so every column reflects the change.
  */
 void activate_character_row(Engine &engine, Gameplay &gameplay) {
-  const CharacterSheetState state = gameplay.character_sheet_state;
-  const CharacterInfo &info = gameplay.character_sheet_info;
+  const CharacterSheetCursor cursor = gameplay.character_sheet_screen.cursor;
+  const CharacterInfo &info = gameplay.character_sheet_screen.info;
   std::string_view item_id;
-  if (state.section == 1 && std::cmp_less(state.row, info.equipment.size()))
-    item_id = info.equipment[static_cast<std::size_t>(state.row)].item_id;
-  else if (state.section == 2 && std::cmp_less(state.row, info.inventory.size()))
-    item_id = info.inventory[static_cast<std::size_t>(state.row)].id;
+  if (cursor.section == 1 && std::cmp_less(cursor.row, info.equipment.size()))
+    item_id = info.equipment[static_cast<std::size_t>(cursor.row)].item_id;
+  else if (cursor.section == 2 && std::cmp_less(cursor.row, info.inventory.size()))
+    item_id = info.inventory[static_cast<std::size_t>(cursor.row)].id;
   if (item_id.empty())
     return;
   if (const auto result = item::toggle_equip(engine.flags, gameplay.items, item_id); !result) {
@@ -302,16 +303,16 @@ void update_character(Engine &engine, Gameplay &gameplay, const input::InputInte
     return;
   }
   if (intent.navigate_x != 0 || intent.navigate_y != 0)
-    move_character_cursor(gameplay.character_sheet_state, gameplay.character_sheet_info, intent.navigate_x,
-                          intent.navigate_y);
+    move_character_cursor(gameplay.character_sheet_screen.cursor, gameplay.character_sheet_screen.info,
+                          intent.navigate_x, intent.navigate_y);
   if (intent.activate)
     activate_character_row(engine, gameplay);
 }
 
-void render_character(const Engine &engine, const CharacterSheetState &state, const CharacterInfo &info,
-                      platform::Renderer &renderer, core::math::Vec2 viewport) {
-  character_sheet_render(renderer, engine.render.panel_skin.style, engine.render.panel_skin.border, info, viewport,
-                         engine.input_mapper.last_device(), state);
+void render_character(const Engine &engine, const CharacterSheetState &state, platform::Renderer &renderer,
+                      core::math::Vec2 viewport) {
+  character_sheet_render(renderer, engine.render.panel_skin.style, engine.render.panel_skin.border, state.info,
+                         viewport, engine.input_mapper.last_device(), state.cursor);
 }
 
 } // namespace corundum::gameplay::screens

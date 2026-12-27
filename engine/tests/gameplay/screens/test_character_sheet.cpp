@@ -237,26 +237,26 @@ TEST_CASE("character sheet: section row counts always expose a highlightable row
 TEST_CASE("character sheet: cursor moves between sections and wraps within a section") {
   CharacterInfo info;
   info.rule_rows = {{.label = "Health", .value = "7 / 10"}}; // two stats rows: Health, Gold
-  screens::CharacterSheetState state{};
+  screens::CharacterSheetCursor cursor{};
 
-  screens::move_character_cursor(state, info, /*dx=*/1, /*dy=*/0);
-  CHECK(state.section == 1);
-  CHECK(state.row == 0);
+  screens::move_character_cursor(cursor, info, /*dx=*/1, /*dy=*/0);
+  CHECK(cursor.section == 1);
+  CHECK(cursor.row == 0);
 
-  screens::move_character_cursor(state, info, /*dx=*/-1, /*dy=*/0);
-  CHECK(state.section == 0);
+  screens::move_character_cursor(cursor, info, /*dx=*/-1, /*dy=*/0);
+  CHECK(cursor.section == 0);
 
   // Up from the first row wraps to the last of the new section.
-  state.row = 0;
-  screens::move_character_cursor(state, info, /*dx=*/0, /*dy=*/-1);
-  CHECK(state.section == 0);
-  CHECK(state.row == 1);
+  cursor.row = 0;
+  screens::move_character_cursor(cursor, info, /*dx=*/0, /*dy=*/-1);
+  CHECK(cursor.section == 0);
+  CHECK(cursor.row == 1);
 
   // A section with fewer rows clamps the carried row rather than leaving it out of range.
-  state = {.section = 0, .row = 1};
-  screens::move_character_cursor(state, info, /*dx=*/1, /*dy=*/0);
-  CHECK(state.section == 1);
-  CHECK(state.row == 0);
+  cursor = {.section = 0, .row = 1};
+  screens::move_character_cursor(cursor, info, /*dx=*/1, /*dy=*/0);
+  CHECK(cursor.section == 1);
+  CHECK(cursor.row == 0);
 }
 
 TEST_CASE("character sheet: GameMode::Character is a distinct extension mode") {

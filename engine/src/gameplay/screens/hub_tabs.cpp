@@ -154,12 +154,12 @@ void open_hub_tab(const world::FlagStore &flags, Gameplay &gameplay, world::Game
   gameplay.last_hub_mode = mode;
   switch (mode) {
     case Inventory:
-      gameplay.inventory_cursor = 0;
-      gameplay.inventory_scroll = 0;
-      // Built once here rather than every render frame: the inventory is read-only and the
-      // simulation is paused while it is open, so there is no mutation to invalidate it.
-      gameplay.inventory_lines = build_inventory_lines(flags, gameplay.items);
-      gameplay.inventory_equipment = build_equipment_lines(flags, gameplay.items);
+      // Built once here rather than every render frame: the simulation is paused while the tab is
+      // open, and activate_inventory_row() rebuilds the equipment rows it changes.
+      gameplay.inventory_screen = {
+          .equipment = build_equipment_lines(flags, gameplay.items),
+          .lines = build_inventory_lines(flags, gameplay.items),
+      };
       break;
     case Journal:
       gameplay.journal_screen.cursor = 0;

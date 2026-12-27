@@ -55,10 +55,23 @@ struct CharacterInfo {
  *  highlightable row, so the cursor always has a valid target. Equipment and Inventory rows are
  *  actionable; Stats rows only highlight.
  */
-struct CharacterSheetState {
+struct CharacterSheetCursor {
   int section{};
 
   int row{};
+};
+
+/** Character-sheet state, replaced whole each time the sheet opens, so the cursor never starts on
+ *  a row that has since disappeared.
+ */
+struct CharacterSheetState {
+  CharacterSheetCursor cursor{};
+
+  /** Values sampled from the FlagStore and the ruleset when the sheet opens, and again after a row
+   *  equips or unequips an item. The simulation is paused while the sheet is open, so there is no
+   *  per-frame rebuild.
+   */
+  CharacterInfo info{};
 };
 
 /** Number of highlightable rows in `section`, always at least 1.
@@ -71,17 +84,17 @@ struct CharacterSheetState {
  */
 [[nodiscard]] int character_section_row_count(const CharacterInfo &info, int section) noexcept;
 
-/** Apply one navigation step to `state`.
+/** Apply one navigation step to `cursor`.
  *
  *  `dx` moves between sections (wrapping), clamping the row into the new section; `dy` moves
  *  within the current section, wrapping past either end. Pass 0 to leave an axis untouched.
  *
- *  @param state Cursor to move.
- *  @param info  Values deciding each section's row count.
- *  @param dx    Section step, -1/0/+1.
- *  @param dy    Row step, -1/0/+1.
+ *  @param cursor Cursor to move.
+ *  @param info   Values deciding each section's row count.
+ *  @param dx     Section step, -1/0/+1.
+ *  @param dy     Row step, -1/0/+1.
  */
-void move_character_cursor(CharacterSheetState &state, const CharacterInfo &info, int dx, int dy) noexcept;
+void move_character_cursor(CharacterSheetCursor &cursor, const CharacterInfo &info, int dx, int dy) noexcept;
 
 /** Read the character sheet's values from `flags` and `ruleset`.
  *
@@ -139,11 +152,11 @@ struct CharacterSheetLayout {
  *  @param info        Display values to render, as build_character_info() produces.
  *  @param viewport    Screen size in logical pixels; the panel is centered within it.
  *  @param last_device Device of the player's most recent press; picks the footer glyphs.
- *  @param state       Highlighted section/row; the current section's row is drawn selected.
+ *  @param cursor      Highlighted section/row; the current section's row is drawn selected.
  */
 void character_sheet_render(platform::Renderer &renderer, const ui::PanelStyle &style,
                             const ui::NinePatchBorder &border, const CharacterInfo &info, core::math::Vec2 viewport,
                             input::InputDevice last_device = input::InputDevice::Keyboard,
-                            const CharacterSheetState &state = {});
+                            const CharacterSheetCursor &cursor = {});
 
 } // namespace corundum::gameplay::screens

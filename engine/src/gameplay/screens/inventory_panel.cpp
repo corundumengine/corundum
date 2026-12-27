@@ -442,26 +442,27 @@ namespace {
 void apply_inventory_pointer(const Engine &engine, Gameplay &gameplay, const input::InputIntent &intent, int rows) {
   if (!pointer_active(intent))
     return;
-  const InventoryLayout layout = inventory_panel_layout(
-      engine.renderer(), engine.render.panel_skin.style, gameplay.inventory_lines, gameplay.inventory_equipment,
-      gameplay.inventory_cursor, gameplay.inventory_scroll, engine.screen_viewport());
+  const InventoryLayout layout =
+      inventory_panel_layout(engine.renderer(), engine.render.panel_skin.style, gameplay.inventory_screen.lines,
+                             gameplay.inventory_screen.equipment, gameplay.inventory_screen.cursor,
+                             gameplay.inventory_screen.scroll, engine.screen_viewport());
   const core::math::Vec2 cursor = intent_cursor(intent);
   if (pointer_focus(intent)) {
     if (const int hovered = ui::hovered_row(cursor, layout.rows); hovered >= 0)
-      gameplay.inventory_cursor = layout.first_row + hovered;
+      gameplay.inventory_screen.cursor = layout.first_row + hovered;
   }
   if (const int steps = ui::scroll_row_delta(intent.scroll_y); steps != 0 && rows > 0)
-    gameplay.inventory_cursor = ui::wrap_cursor(gameplay.inventory_cursor, steps, rows);
+    gameplay.inventory_screen.cursor = ui::wrap_cursor(gameplay.inventory_screen.cursor, steps, rows);
 }
 
 /** Equip or unequip the highlighted inventory row, rebuilding the equipment column on success. */
 void activate_inventory_row(Engine &engine, Gameplay &gameplay, int rows) {
-  const std::size_t index = static_cast<std::size_t>(std::clamp(gameplay.inventory_cursor, 0, rows - 1));
-  const InventoryLine &selected = gameplay.inventory_lines[index];
+  const std::size_t index = static_cast<std::size_t>(std::clamp(gameplay.inventory_screen.cursor, 0, rows - 1));
+  const InventoryLine &selected = gameplay.inventory_screen.lines[index];
   if (const auto result = item::toggle_equip(engine.flags, gameplay.items, selected.id); !result)
     engine.notify(result.error());
   else
-    gameplay.inventory_equipment = build_equipment_lines(engine.flags, gameplay.items);
+    gameplay.inventory_screen.equipment = build_equipment_lines(engine.flags, gameplay.items);
 }
 
 } // namespace
@@ -471,15 +472,15 @@ void update_inventory(Engine &engine, Gameplay &gameplay, const input::InputInte
     engine.scene.ui.pop();
     return;
   }
-  const int rows = static_cast<int>(gameplay.inventory_lines.size());
+  const int rows = static_cast<int>(gameplay.inventory_screen.lines.size());
 
   apply_inventory_pointer(engine, gameplay, intent, rows);
 
   if (intent.navigate_y != 0) {
     if (rows <= 0)
-      gameplay.inventory_cursor = 0;
+      gameplay.inventory_screen.cursor = 0;
     else
-      gameplay.inventory_cursor = ui::wrap_cursor(gameplay.inventory_cursor, intent.navigate_y, rows);
+      gameplay.inventory_screen.cursor = ui::wrap_cursor(gameplay.inventory_screen.cursor, intent.navigate_y, rows);
   }
 
   // Activate equips or unequips the highlighted row. The equipment column is cached with
@@ -488,17 +489,18 @@ void update_inventory(Engine &engine, Gameplay &gameplay, const input::InputInte
   if (intent.activate && rows > 0)
     activate_inventory_row(engine, gameplay, rows);
 
-  const InventoryLayout visible = inventory_panel_layout(
-      engine.renderer(), engine.render.panel_skin.style, gameplay.inventory_lines, gameplay.inventory_equipment,
-      gameplay.inventory_cursor, gameplay.inventory_scroll, engine.screen_viewport());
-  gameplay.inventory_scroll = visible.first_row;
+  const InventoryLayout visible =
+      inventory_panel_layout(engine.renderer(), engine.render.panel_skin.style, gameplay.inventory_screen.lines,
+                             gameplay.inventory_screen.equipment, gameplay.inventory_screen.cursor,
+                             gameplay.inventory_screen.scroll, engine.screen_viewport());
+  gameplay.inventory_screen.scroll = visible.first_row;
 }
 
 void render_inventory(const Engine &engine, const Gameplay &gameplay, platform::Renderer &renderer,
                       core::math::Vec2 viewport) {
   inventory_panel_render(renderer, engine.render.panel_skin.style, engine.render.panel_skin.border,
-                         gameplay.inventory_lines, gameplay.inventory_equipment, gameplay.inventory_cursor,
-                         gameplay.inventory_scroll, viewport);
+                         gameplay.inventory_screen.lines, gameplay.inventory_screen.equipment,
+                         gameplay.inventory_screen.cursor, gameplay.inventory_screen.scroll, viewport);
 }
 
 } // namespace corundum::gameplay::screens

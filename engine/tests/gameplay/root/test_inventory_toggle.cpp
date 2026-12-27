@@ -51,7 +51,7 @@ TEST_CASE("inventory - I toggles the panel and freezes the player, arrows move t
   // NOLINTNEXTLINE(misc-const-correctness)
   corundum::gameplay::Gameplay gameplay{engine};
   REQUIRE(engine.scene.mode() == GameMode::Exploring);
-  REQUIRE(gameplay.inventory_cursor == 0);
+  REQUIRE(gameplay.inventory_screen.cursor == 0);
 
   // Three held items → three rows to wrap within.
   engine.flags["item.a"] = 1;
@@ -61,24 +61,24 @@ TEST_CASE("inventory - I toggles the panel and freezes the player, arrows move t
   // Press I: Exploring → Inventory, cursor reset.
   press(engine, corundum::input::Action::Inventory);
   CHECK(engine.scene.mode() == screens::Inventory);
-  CHECK(gameplay.inventory_cursor == 0);
+  CHECK(gameplay.inventory_screen.cursor == 0);
 
   // Arrows move the highlight while paused.
   press(engine, corundum::input::Action::MoveDown);
   CHECK(engine.scene.mode() == screens::Inventory);
-  CHECK(gameplay.inventory_cursor == 1);
+  CHECK(gameplay.inventory_screen.cursor == 1);
   press(engine, corundum::input::Action::MoveUp);
-  CHECK(gameplay.inventory_cursor == 0);
+  CHECK(gameplay.inventory_screen.cursor == 0);
 
   // Down past the last row wraps to the first (dialogue choice-list behaviour).
   press(engine, corundum::input::Action::MoveDown);
   press(engine, corundum::input::Action::MoveDown);
   press(engine, corundum::input::Action::MoveDown);
-  CHECK(gameplay.inventory_cursor == 0);
+  CHECK(gameplay.inventory_screen.cursor == 0);
 
   // Up past the first row wraps to the last.
   press(engine, corundum::input::Action::MoveUp);
-  CHECK(gameplay.inventory_cursor == 2);
+  CHECK(gameplay.inventory_screen.cursor == 2);
 
   // Press I again: Inventory → Exploring.
   press(engine, corundum::input::Action::Inventory);
@@ -94,7 +94,7 @@ TEST_CASE("inventory - I toggles the panel and freezes the player, arrows move t
   press(engine, corundum::input::Action::MoveDown);
   press(engine, corundum::input::Action::Inventory);
   CHECK(engine.scene.mode() == screens::Inventory);
-  CHECK(gameplay.inventory_cursor == 0);
+  CHECK(gameplay.inventory_screen.cursor == 0);
 
   engine.cleanup();
 }
@@ -117,22 +117,22 @@ TEST_CASE("inventory - Activate equips the highlighted item and Activate again u
 
   press(engine, corundum::input::Action::Inventory);
   REQUIRE(engine.scene.mode() == screens::Inventory);
-  REQUIRE(gameplay.inventory_lines.size() == 1);
+  REQUIRE(gameplay.inventory_screen.lines.size() == 1);
 
   // Equip: the slot flag is set and the cached equipment column rebuilt.
   press(engine, corundum::input::Action::Activate);
   CHECK(engine.flags["equip.weapon.sword"] == 1);
-  REQUIRE(gameplay.inventory_equipment.size() == 1);
-  CHECK(gameplay.inventory_equipment[0].slot == "weapon");
-  CHECK(gameplay.inventory_equipment[0].item_name == "Sword");
+  REQUIRE(gameplay.inventory_screen.equipment.size() == 1);
+  CHECK(gameplay.inventory_screen.equipment[0].slot == "weapon");
+  CHECK(gameplay.inventory_screen.equipment[0].item_name == "Sword");
 
   // The character sheet shows the equipped item when opened.
   press(engine, corundum::input::Action::Cancel);
   press(engine, corundum::input::Action::Character);
   REQUIRE(engine.scene.mode() == screens::Character);
-  REQUIRE(gameplay.character_sheet_info.equipment.size() == 1);
-  CHECK(gameplay.character_sheet_info.equipment[0].slot == "weapon");
-  CHECK(gameplay.character_sheet_info.equipment[0].item_name == "Sword");
+  REQUIRE(gameplay.character_sheet_screen.info.equipment.size() == 1);
+  CHECK(gameplay.character_sheet_screen.info.equipment[0].slot == "weapon");
+  CHECK(gameplay.character_sheet_screen.info.equipment[0].item_name == "Sword");
 
   // Unequip: the flag is cleared and the slot empties on the next inventory rebuild.
   press(engine, corundum::input::Action::Cancel);
@@ -140,8 +140,8 @@ TEST_CASE("inventory - Activate equips the highlighted item and Activate again u
   REQUIRE(engine.scene.mode() == screens::Inventory);
   press(engine, corundum::input::Action::Activate);
   CHECK_FALSE(corundum::world::has_flag(engine.flags, "equip.weapon.sword"));
-  REQUIRE(gameplay.inventory_equipment.size() == 1);
-  CHECK(gameplay.inventory_equipment[0].item_name.empty());
+  REQUIRE(gameplay.inventory_screen.equipment.size() == 1);
+  CHECK(gameplay.inventory_screen.equipment[0].item_name.empty());
 
   engine.cleanup();
 }
@@ -160,25 +160,25 @@ TEST_CASE("inventory - rows are built once on open and not rebuilt while it stay
 
   press(engine, corundum::input::Action::Inventory);
   REQUIRE(engine.scene.mode() == screens::Inventory);
-  REQUIRE(gameplay.inventory_lines.size() == 2);
+  REQUIRE(gameplay.inventory_screen.lines.size() == 2);
 
   // Run two real fixed steps with the tab open. The cached vector must be the same object
   // (same address) after stepping, not merely the same size: the step path never rebuilds it.
-  const auto *const cached_lines = &gameplay.inventory_lines;
+  const auto *const cached_lines = gameplay.inventory_screen.lines.data();
   engine.timer.accumulator = 2.f * engine.timer.target_dt;
   REQUIRE(engine.run_frame(k_frame_time));
-  CHECK(&gameplay.inventory_lines == cached_lines);
+  CHECK(gameplay.inventory_screen.lines.data() == cached_lines);
 
   // The inventory is read-only while open: a flag mutated from outside must not change the
   // cached rows until the tab is reopened (the whole point of building once on open).
   engine.flags["item.c"] = 1;
   press(engine, corundum::input::Action::MoveDown);
-  CHECK(gameplay.inventory_lines.size() == 2);
+  CHECK(gameplay.inventory_screen.lines.size() == 2);
 
   // Reopening rebuilds from the current flags.
   press(engine, corundum::input::Action::Cancel);
   press(engine, corundum::input::Action::Inventory);
-  CHECK(gameplay.inventory_lines.size() == 3);
+  CHECK(gameplay.inventory_screen.lines.size() == 3);
 
   engine.cleanup();
 }

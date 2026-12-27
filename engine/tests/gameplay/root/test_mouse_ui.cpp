@@ -159,16 +159,17 @@ TEST_CASE("mouse: hovering an inventory row moves focus, and the wheel steps the
   REQUIRE(press(engine, corundum::input::Action::Inventory));
 
   // The fixture inventory is empty; supply three rows so there is something to hover.
-  gameplay.inventory_lines = {
+  gameplay.inventory_screen.lines = {
       {.count = 1, .name = "Sword", .id = "sword"},
       {.count = 1, .name = "Shield", .id = "shield"},
       {.count = 1, .name = "Potion", .id = "potion"},
   };
-  gameplay.inventory_cursor = 0;
+  gameplay.inventory_screen.cursor = 0;
 
   const screens::InventoryLayout layout = screens::inventory_panel_layout(
-      engine.renderer(), engine.render.panel_skin.style, gameplay.inventory_lines, gameplay.inventory_equipment,
-      gameplay.inventory_cursor, gameplay.inventory_scroll, viewport(engine));
+      engine.renderer(), engine.render.panel_skin.style, gameplay.inventory_screen.lines,
+      gameplay.inventory_screen.equipment, gameplay.inventory_screen.cursor, gameplay.inventory_screen.scroll,
+      viewport(engine));
   REQUIRE(layout.rows.size() == 3);
   const corundum::core::math::Vec2 row2{
       .x = layout.rows[2].pos.x + 5.f,
@@ -176,11 +177,11 @@ TEST_CASE("mouse: hovering an inventory row moves focus, and the wheel steps the
   };
 
   step_mouse(engine, row2, {.x = row2.x - 10.f, .y = row2.y});
-  CHECK(gameplay.inventory_cursor == 2);
+  CHECK(gameplay.inventory_screen.cursor == 2);
 
   // A stationary pointer does not re-focus; the wheel moves one row up (wrapping to 1).
   step_mouse(engine, row2, row2, /*clicked=*/false, /*scroll=*/1.f);
-  CHECK(gameplay.inventory_cursor == 1);
+  CHECK(gameplay.inventory_screen.cursor == 1);
 
   engine.cleanup();
 }

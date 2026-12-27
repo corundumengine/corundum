@@ -76,11 +76,11 @@ TEST_CASE("character sheet - P toggles the sheet, values are sampled on open, Es
   press(engine, corundum::input::Action::Character);
   CHECK(engine.scene.mode() == screens::Character);
   const std::vector<StatRow> sampled{{.label = "Stance", .value = "10"}};
-  CHECK_EQ(gameplay.character_sheet_info.rule_rows, sampled);
+  CHECK_EQ(gameplay.character_sheet_screen.info.rule_rows, sampled);
 
   // The values are sampled on open: a flag change while open does not retint the panel.
   engine.flags["test.stance"] = 99;
-  CHECK_EQ(gameplay.character_sheet_info.rule_rows, sampled);
+  CHECK_EQ(gameplay.character_sheet_screen.info.rule_rows, sampled);
 
   // P again closes it.
   press(engine, corundum::input::Action::Character);
@@ -90,7 +90,7 @@ TEST_CASE("character sheet - P toggles the sheet, values are sampled on open, Es
   press(engine, corundum::input::Action::Character);
   REQUIRE(engine.scene.mode() == screens::Character);
   const std::vector<StatRow> resampled{{.label = "Stance", .value = "99"}};
-  CHECK_EQ(gameplay.character_sheet_info.rule_rows, resampled);
+  CHECK_EQ(gameplay.character_sheet_screen.info.rule_rows, resampled);
 
   // Esc closes an open sheet.
   press(engine, corundum::input::Action::Cancel);
@@ -114,7 +114,7 @@ TEST_CASE("character sheet - opening samples the installed ruleset's rows") {
   REQUIRE(engine.scene.mode() == screens::Character);
 
   const std::vector<StatRow> expected{{.label = "Health", .value = "4 / 9"}};
-  CHECK_EQ(gameplay.character_sheet_info.rule_rows, expected);
+  CHECK_EQ(gameplay.character_sheet_screen.info.rule_rows, expected);
 
   engine.cleanup();
 }
@@ -144,7 +144,7 @@ TEST_CASE("character sheet - equipping an item re-samples the ruleset's rows") {
   REQUIRE(engine.flags["equip.weapon.sword"] == 1);
 
   const std::vector<StatRow> expected{{.label = "Health", .value = "3 / 9"}};
-  CHECK_EQ(gameplay.character_sheet_info.rule_rows, expected);
+  CHECK_EQ(gameplay.character_sheet_screen.info.rule_rows, expected);
 
   engine.cleanup();
 }
@@ -184,23 +184,23 @@ TEST_CASE("character sheet - navigation and Activate equip then unequip the high
 
   press(engine, corundum::input::Action::Character);
   REQUIRE(engine.scene.mode() == screens::Character);
-  REQUIRE(gameplay.character_sheet_state.section == 0);
+  REQUIRE(gameplay.character_sheet_screen.cursor.section == 0);
 
   // Right twice moves from Stats to the Inventory column; the single held item is the only row.
   press(engine, corundum::input::Action::MoveRight);
   press(engine, corundum::input::Action::MoveRight);
-  CHECK(gameplay.character_sheet_state.section == 2);
-  CHECK(gameplay.character_sheet_info.inventory.size() == 1);
+  CHECK(gameplay.character_sheet_screen.cursor.section == 2);
+  CHECK(gameplay.character_sheet_screen.info.inventory.size() == 1);
 
   // Activate equips the highlighted item and re-samples the sheet's equipment column.
   press(engine, corundum::input::Action::Activate);
   CHECK(engine.flags["equip.weapon.sword"] == 1);
-  REQUIRE(gameplay.character_sheet_info.equipment.size() == 1);
-  CHECK(gameplay.character_sheet_info.equipment[0].item_id == "sword");
+  REQUIRE(gameplay.character_sheet_screen.info.equipment.size() == 1);
+  CHECK(gameplay.character_sheet_screen.info.equipment[0].item_id == "sword");
 
   // Left to the Equipment column; Activate unequips the equipped item there.
   press(engine, corundum::input::Action::MoveLeft);
-  CHECK(gameplay.character_sheet_state.section == 1);
+  CHECK(gameplay.character_sheet_screen.cursor.section == 1);
   press(engine, corundum::input::Action::Activate);
   CHECK_FALSE(corundum::world::has_flag(engine.flags, "equip.weapon.sword"));
 

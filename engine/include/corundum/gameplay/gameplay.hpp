@@ -156,15 +156,8 @@ public:
   /** Save/Load screen state: mode, highlighted row and the buffered slot rows. */
   screens::SaveLoadState save_load_screen;
 
-  /** Character-sheet values, sampled from the FlagStore and the ruleset when the sheet
-   *  opens. The simulation is paused while it is open, so there is no per-frame rebuild.
-   */
-  screens::CharacterInfo character_sheet_info;
-
-  /** Character-sheet cursor: the highlighted section and row within it. Reset each time
-   *  the sheet opens so it never lands on a row that has since disappeared.
-   */
-  screens::CharacterSheetState character_sheet_state;
+  /** Character-sheet state: the highlighted cell and the values the sheet shows. */
+  screens::CharacterSheetState character_sheet_screen;
 
   /** Dialogue-box reveal/layout state; stepped by the gameplay fixed-step system. */
   screens::DialogBoxState dialog_box;
@@ -195,24 +188,8 @@ public:
    */
   std::optional<combat::EncounterRequest> pending_encounter;
 
-  /** Highlighted row while the Inventory hub tab is open; wrapped against inventory_lines. */
-  int inventory_cursor{};
-
-  /** First visible item row while the Inventory hub tab is open; kept so the highlighted
-   *  row stays inside the list window.
-   */
-  int inventory_scroll{};
-
-  /** Held-item rows of the Inventory hub tab, rebuilt when the tab is opened or switched
-   *  to. The inventory is read-only and the simulation is paused while it is open, so there is
-   *  no per-frame rebuild.
-   */
-  std::vector<screens::InventoryLine> inventory_lines;
-
-  /** Equipment-slot rows of the Inventory hub tab's left column, rebuilt alongside
-   *  inventory_lines. The game owns the `equip.<slot>.<item id>` flags; this only displays them.
-   */
-  std::vector<screens::EquipmentLine> inventory_equipment;
+  /** Inventory hub tab state: highlighted row, scroll position and the rows it shows. */
+  screens::InventoryState inventory_screen;
 
   /** State of the Journal hub tab: its active sub-tab and highlighted row. The cursor
    *  wraps against the rows of the active sub-tab.
