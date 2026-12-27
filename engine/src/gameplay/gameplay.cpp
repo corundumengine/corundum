@@ -614,6 +614,21 @@ void Gameplay::open_confirm(std::string question, std::function<void(Gameplay &)
   engine_->scene.ui.push(screens::Confirm);
 }
 
+void Gameplay::open_container(std::string container_id) {
+  active_container_id = std::move(container_id);
+  loot_screen = {};
+  engine_->scene.ui.push(screens::Loot);
+}
+
+std::expected<void, std::string> Gameplay::open_shop(std::string_view shop_id) {
+  if (shops.find(shop_id) == nullptr)
+    return std::unexpected(std::format("unknown shop '{}'", shop_id));
+  active_shop_id = shop_id;
+  barter_screen = {};
+  engine_->scene.ui.push(screens::Barter);
+  return {};
+}
+
 void Gameplay::open_title() {
   title_screen = {};
   if (engine_->user_storage) {

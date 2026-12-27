@@ -20,7 +20,9 @@
 #include "world_transition_fixtures.hpp"
 
 #include <cstddef>
+#include <expected>
 #include <filesystem>
+#include <memory>
 #include <string>
 
 namespace {
@@ -114,6 +116,51 @@ TEST_CASE("loot: Activate moves one unit from the container to the player") {
   CHECK(corundum::world::visit_count(engine.flags, "item.salt") == 0);
 
   engine.cleanup();
+}
+
+TEST_CASE("open_shop: a known shop opens the barter screen on it") {
+  const auto engine = std::make_unique<corundum::Engine>();
+  init_engine(*engine);
+  corundum::gameplay::Gameplay gameplay{*engine};
+  gameplay.shops.add({.id = "corvin", .name = "Corvin's Salt"});
+
+  const std::expected<void, std::string> opened = gameplay.open_shop("corvin");
+
+  CHECK(opened.has_value());
+  CHECK_EQ(engine->scene.mode(), screens::Barter);
+  CHECK_EQ(gameplay.active_shop_id, "corvin");
+}
+
+TEST_CASE("open_shop: an unknown shop returns an error and leaves the open shop alone") {
+  const auto engine = std::make_unique<corundum::Engine>();
+  init_engine(*engine);
+  corundum::gameplay::Gameplay gameplay{*engine};
+  gameplay.shops.add({.id = "corvin", .name = "Corvin's Salt"});
+  REQUIRE(gameplay.open_shop("corvin").has_value());
+  gameplay.barter_screen.cursor = 7;
+  const std::size_t open_screens = engine->scene.ui.size();
+
+  const std::expected<void, std::string> opened = gameplay.open_shop("no-such-shop");
+
+  REQUIRE_FALSE(opened.has_value());
+  CHECK_EQ(opened.error(), "unknown shop 'no-such-shop'");
+  CHECK_EQ(engine->scene.ui.size(), open_screens);
+  CHECK_EQ(gameplay.active_shop_id, "corvin");
+  CHECK_EQ(gameplay.barter_screen.cursor, 7);
+}
+
+TEST_CASE("open_container: closing the loot screen returns to the screen beneath") {
+  const auto engine = std::make_unique<corundum::Engine>();
+  init_engine(*engine);
+  corundum::gameplay::Gameplay gameplay{*engine};
+  engine->scene.ui.push(screens::Dialogue);
+
+  gameplay.open_container("chest");
+  REQUIRE_EQ(engine->scene.mode(), screens::Loot);
+  REQUIRE_EQ(gameplay.active_container_id, "chest");
+  press(*engine, corundum::input::Action::Cancel);
+
+  CHECK_EQ(engine->scene.mode(), screens::Dialogue);
 }
 
 TEST_CASE("barter: buying spends gold and grants the item") {

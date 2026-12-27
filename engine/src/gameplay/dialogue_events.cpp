@@ -226,24 +226,10 @@ void handle_discover_location(Engine &engine, const location::Registry &location
     engine.notify(std::format("Location discovered: {}", location->name), ui::k_toast_default_colour);
 }
 
-/** Open a container's two-pane loot screen (`open_container('id')`). The screen is pushed onto
- *  the UI stack so closing it returns to whatever was beneath (dialogue included).
- */
-void handle_open_container(world::UIStack &ui, Gameplay &gameplay, const dialogue::EventAction &event) {
-  gameplay.active_container_id = event.args[0];
-  gameplay.loot_screen = {};
-  ui.push(screens::Loot);
-}
-
 /** Open a merchant's barter screen (`open_shop('id')`). Unknown ids warn and are ignored. */
-void handle_open_shop(world::UIStack &ui, Gameplay &gameplay, const dialogue::EventAction &event) {
-  if (gameplay.shops.find(event.args[0]) == nullptr) {
-    warn_log("[gameplay] WARN: open_shop unknown shop '{}'", event.args[0]);
-    return;
-  }
-  gameplay.active_shop_id = event.args[0];
-  gameplay.barter_screen = {};
-  ui.push(screens::Barter);
+void handle_open_shop(Gameplay &gameplay, const dialogue::EventAction &event) {
+  if (const std::expected<void, std::string> opened = gameplay.open_shop(event.args[0]); !opened)
+    warn_log("[gameplay] WARN: open_shop {}", opened.error());
 }
 
 /** Add the event's item count to its `item.<id>` flag (`give_item('id', n)`). */
@@ -316,14 +302,14 @@ constexpr auto k_builtin_events = std::to_array<BuiltinEvent>({
     {
         .name = "open_container",
         .min_args = 1,
-        .handle = [](Engine &engine, Gameplay &gameplay, quest::Runner &,
-                     const dialogue::EventAction &event) { handle_open_container(engine.scene.ui, gameplay, event); },
+        .handle = [](Engine &, Gameplay &gameplay, quest::Runner &,
+                     const dialogue::EventAction &event) { gameplay.open_container(event.args[0]); },
     },
     {
         .name = "open_shop",
         .min_args = 1,
-        .handle = [](Engine &engine, Gameplay &gameplay, quest::Runner &,
-                     const dialogue::EventAction &event) { handle_open_shop(engine.scene.ui, gameplay, event); },
+        .handle = [](Engine &, Gameplay &gameplay, quest::Runner &,
+                     const dialogue::EventAction &event) { handle_open_shop(gameplay, event); },
     },
     {
         .name = "reputation",

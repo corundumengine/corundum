@@ -12,6 +12,7 @@
 #include <corundum/gameplay/quest/quest.hpp>
 #include <corundum/gameplay/quest/registry.hpp>
 #include <corundum/gameplay/quest/system.hpp>
+#include <corundum/gameplay/screens/loot.hpp>
 #include <corundum/gameplay/screens/modes.hpp>
 #include <corundum/ui/toast.hpp>
 #include <corundum/world/flags.hpp>
@@ -370,6 +371,51 @@ TEST_CASE("engine events: give_item and take_item ignore a count below 1") {
 
     CHECK(engine->flags == before);
   }
+}
+
+// Characterization: recorded before moving the open_container and open_shop handlers into Gameplay.
+TEST_CASE("engine events: open_container opens the loot screen at the container's first row") {
+  const auto engine = std::make_unique<corundum::Engine>();
+  adopt_null_platform(*engine);
+  corundum::gameplay::Gameplay gameplay{*engine};
+  gameplay.loot_screen = {.cursor = 6, .pane = screens::LootPane::Player};
+  gameplay.pending_dialogue_events.push_back(dialogue::EventAction{.name = "open_container", .args = {"chest"}});
+
+  gameplay.process_events();
+
+  CHECK_EQ(engine->scene.mode(), screens::Loot);
+  CHECK_EQ(gameplay.active_container_id, "chest");
+  CHECK_EQ(gameplay.loot_screen.cursor, 0);
+  CHECK_EQ(gameplay.loot_screen.pane, screens::LootPane::Container);
+}
+
+// Characterization: recorded before moving the open_container and open_shop handlers into Gameplay.
+TEST_CASE("engine events: open_shop opens the barter screen at the shop's first row") {
+  const auto engine = std::make_unique<corundum::Engine>();
+  adopt_null_platform(*engine);
+  corundum::gameplay::Gameplay gameplay{*engine};
+  gameplay.shops.add({.id = "corvin", .name = "Corvin's Salt"});
+  gameplay.barter_screen.cursor = 7;
+  gameplay.pending_dialogue_events.push_back(dialogue::EventAction{.name = "open_shop", .args = {"corvin"}});
+
+  gameplay.process_events();
+
+  CHECK_EQ(engine->scene.mode(), screens::Barter);
+  CHECK_EQ(gameplay.active_shop_id, "corvin");
+  CHECK_EQ(gameplay.barter_screen.cursor, 0);
+}
+
+// Characterization: recorded before moving the open_container and open_shop handlers into Gameplay.
+TEST_CASE("engine events: open_shop with an unknown shop leaves the current screen open") {
+  const auto engine = std::make_unique<corundum::Engine>();
+  adopt_null_platform(*engine);
+  corundum::gameplay::Gameplay gameplay{*engine};
+  gameplay.pending_dialogue_events.push_back(dialogue::EventAction{.name = "open_shop", .args = {"no-such-shop"}});
+
+  gameplay.process_events();
+
+  CHECK_EQ(engine->scene.mode(), screens::Title);
+  CHECK(gameplay.active_shop_id.empty());
 }
 
 TEST_CASE("engine events: reputation accumulates rep.<faction> and can go negative") {

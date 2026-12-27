@@ -288,6 +288,25 @@ public:
    */
   void open_confirm(std::string question, std::function<void(Gameplay &)> on_yes);
 
+  /** Open the two-pane loot screen on a container's contents.
+   *
+   *  Pushed over whatever is open (a dialogue included), so closing it returns there.
+   *
+   *  @param container_id Names the `container.<id>.item.<item id>` flags to list. There is no
+   *                      container registry, so an unknown id opens an empty container.
+   *  @post scene.ui.top() is screens::Loot.
+   */
+  void open_container(std::string container_id);
+
+  /** Open the barter screen on a loaded shop.
+   *
+   *  Pushed over whatever is open (a dialogue included), so closing it returns there.
+   *
+   *  @return ok, or `unknown shop '<id>'` with no screen opened and no state changed.
+   *  @post On success scene.ui.top() is screens::Barter.
+   */
+  [[nodiscard]] std::expected<void, std::string> open_shop(std::string_view shop_id);
+
   /** Queue `work` behind the Loading overlay and push GameMode Loading.
    *
    *  Loads are synchronous, so the work is run only after the Loading screen has drawn once:
