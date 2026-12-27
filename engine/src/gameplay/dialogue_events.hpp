@@ -33,7 +33,7 @@ class Runner;
 
 namespace corundum::gameplay {
 
-void dispatch_dialogue_event(Gameplay &gameplay, Engine &engine, quest::Runner &quest_runner,
+void dispatch_dialogue_event(Engine &engine, Gameplay &gameplay, quest::Runner &quest_runner,
                              const dialogue::EventAction &event) noexcept;
 
 /** Start the fight `start_encounter` asked for, once the dialogue that asked has closed. */

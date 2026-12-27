@@ -329,7 +329,7 @@ constexpr auto k_builtin_events = std::to_array<BuiltinEvent>({
 
 } // namespace
 
-void dispatch_dialogue_event(Gameplay &gameplay, Engine &engine, quest::Runner &quest_runner,
+void dispatch_dialogue_event(Engine &engine, Gameplay &gameplay, quest::Runner &quest_runner,
                              const dialogue::EventAction &event) noexcept {
   try {
     const BuiltinEvent *builtin = nullptr;

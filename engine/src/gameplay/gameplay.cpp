@@ -109,7 +109,7 @@ constexpr float k_title_music_fade_in_seconds = 1.f;
  */
 constexpr float k_title_music_fade_out_seconds = 0.5f;
 
-void load_content(Gameplay &gameplay, Engine &engine) {
+void load_content(Engine &engine, Gameplay &gameplay) {
   int dialogue_loaded{0};
   if (!engine.config.paths.dialogue_dir.empty())
     dialogue_loaded = gameplay.graphs.load_all(engine.content_source(), engine.config.paths.dialogue_dir);
@@ -234,239 +234,247 @@ void drop_orphaned_conversation(Gameplay &gameplay, const world::UIStack &ui) no
 /** Register the hub tab screens and the in-world screens: dialogue, combat, inventory, character,
  *  journal, codex and map.
  */
-void register_hub_screens(Gameplay &gameplay, Engine &engine) {
-  engine.screens.add(screens::Dialogue, ScreenSpec{.owns_step = false});
-  engine.screens.add(screens::Combat,
-                     ScreenSpec{
-                         .handles_back = false,
-                         .owns_step = false,
-                         .world_step = world::WorldStep::Runs,
-                         .render =
-                             [&gameplay](Engine &e, platform::Renderer &renderer, core::math::Vec2 viewport) {
-                               if (gameplay.battle)
-                                 screens::render_combat(e, *gameplay.battle, renderer, viewport, "");
-                             },
-                     });
-  engine.screens.add(screens::CombatPaused,
-                     ScreenSpec{
-                         .handles_back = false,
-                         .owns_step = false,
-                         .render =
-                             [&gameplay](Engine &e, platform::Renderer &renderer, core::math::Vec2 viewport) {
-                               if (!gameplay.battle)
-                                 return;
-                               const std::string banner = screens::paused_banner(e.input_mapper.last_device());
-                               screens::render_combat(e, *gameplay.battle, renderer, viewport, banner);
-                             },
-                     });
-  engine.screens.add(
-      screens::Inventory,
-      ScreenSpec{
-          .owns_step = true,
-          .update = [&gameplay](Engine &e,
-                                const input::InputIntent &intent) { screens::update_inventory(e, gameplay, intent); },
-          .render =
-              [&gameplay](Engine &e, platform::Renderer &renderer, core::math::Vec2 viewport) {
-                screens::render_inventory(e, gameplay, renderer, viewport);
-              },
-      });
-  engine.screens.add(
-      screens::Character,
-      ScreenSpec{
-          .owns_step = true,
-          .update = [&gameplay](Engine &e,
-                                const input::InputIntent &intent) { screens::update_character(e, gameplay, intent); },
-          .render =
-              [&gameplay](Engine &e, platform::Renderer &renderer, core::math::Vec2 viewport) {
-                screens::render_character(e, gameplay.character_sheet_screen, renderer, viewport);
-              },
-      });
-  engine.screens.add(screens::Journal,
-                     ScreenSpec{
-                         .owns_step = true,
-                         .update =
-                             [&gameplay](Engine &e, const input::InputIntent &intent) {
-                               screens::update_journal(e, gameplay.journal_screen, gameplay.quests, intent);
-                             },
-                         .render =
-                             [&gameplay](Engine &e, platform::Renderer &renderer, core::math::Vec2 viewport) {
-                               screens::render_journal(e, gameplay.journal_screen, gameplay.quests, renderer, viewport);
-                             },
-                     });
-  engine.screens.add(screens::Codex, ScreenSpec{
-                                         .owns_step = true,
-                                         .update =
-                                             [&gameplay](Engine &e, const input::InputIntent &intent) {
-                                               screens::update_codex(e, gameplay.codex_screen, gameplay.codex, intent);
-                                             },
-                                     });
-  engine.screens.add(screens::Map, ScreenSpec{
-                                       .owns_step = true,
-                                       .update =
-                                           [&gameplay](Engine &e, const input::InputIntent &intent) {
-                                             screens::update_map(e, gameplay.map_screen, gameplay.locations, intent);
-                                           },
-                                   });
+void register_hub_screens(ScreenRegistry &registry, Gameplay &gameplay) {
+  registry.add(screens::Dialogue, ScreenSpec{.owns_step = false});
+  registry.add(screens::Combat,
+               ScreenSpec{
+                   .handles_back = false,
+                   .owns_step = false,
+                   .world_step = world::WorldStep::Runs,
+                   .render =
+                       [&gameplay](Engine &engine, platform::Renderer &renderer, core::math::Vec2 viewport) {
+                         if (gameplay.battle)
+                           screens::render_combat(engine, *gameplay.battle, renderer, viewport, "");
+                       },
+               });
+  registry.add(screens::CombatPaused,
+               ScreenSpec{
+                   .handles_back = false,
+                   .owns_step = false,
+                   .render =
+                       [&gameplay](Engine &engine, platform::Renderer &renderer, core::math::Vec2 viewport) {
+                         if (!gameplay.battle)
+                           return;
+                         const std::string banner = screens::paused_banner(engine.input_mapper.last_device());
+                         screens::render_combat(engine, *gameplay.battle, renderer, viewport, banner);
+                       },
+               });
+  registry.add(screens::Inventory,
+               ScreenSpec{
+                   .owns_step = true,
+                   .update =
+                       [&gameplay](Engine &engine, const input::InputIntent &intent) {
+                         screens::update_inventory(engine, gameplay, intent);
+                       },
+                   .render =
+                       [&gameplay](Engine &engine, platform::Renderer &renderer, core::math::Vec2 viewport) {
+                         screens::render_inventory(engine, gameplay, renderer, viewport);
+                       },
+               });
+  registry.add(screens::Character,
+               ScreenSpec{
+                   .owns_step = true,
+                   .update =
+                       [&gameplay](Engine &engine, const input::InputIntent &intent) {
+                         screens::update_character(engine, gameplay, intent);
+                       },
+                   .render =
+                       [&gameplay](Engine &engine, platform::Renderer &renderer, core::math::Vec2 viewport) {
+                         screens::render_character(engine, gameplay.character_sheet_screen, renderer, viewport);
+                       },
+               });
+  registry.add(screens::Journal,
+               ScreenSpec{
+                   .owns_step = true,
+                   .update =
+                       [&gameplay](Engine &engine, const input::InputIntent &intent) {
+                         screens::update_journal(engine, gameplay.journal_screen, gameplay.quests, intent);
+                       },
+                   .render =
+                       [&gameplay](Engine &engine, platform::Renderer &renderer, core::math::Vec2 viewport) {
+                         screens::render_journal(engine, gameplay.journal_screen, gameplay.quests, renderer, viewport);
+                       },
+               });
+  registry.add(screens::Codex, ScreenSpec{
+                                   .owns_step = true,
+                                   .update =
+                                       [&gameplay](Engine &engine, const input::InputIntent &intent) {
+                                         screens::update_codex(engine, gameplay.codex_screen, gameplay.codex, intent);
+                                       },
+                               });
+  registry.add(screens::Map, ScreenSpec{
+                                 .owns_step = true,
+                                 .update =
+                                     [&gameplay](Engine &engine, const input::InputIntent &intent) {
+                                       screens::update_map(engine, gameplay.map_screen, gameplay.locations, intent);
+                                     },
+                             });
 }
 
 /** Register the modal screens: loot, barter and confirm. */
-void register_modal_screens(Gameplay &gameplay, Engine &engine) {
-  engine.screens.add(screens::Loot, ScreenSpec{
-                                        .owns_step = true,
-                                        .update =
-                                            [&gameplay](Engine &e, const input::InputIntent &intent) {
-                                              screens::update_loot(e, gameplay, intent);
-                                            },
-                                    });
-  engine.screens.add(screens::Barter, ScreenSpec{
-                                          .owns_step = true,
-                                          .update =
-                                              [&gameplay](Engine &e, const input::InputIntent &intent) {
-                                                screens::update_barter(e, gameplay, intent);
-                                              },
-                                      });
-  engine.screens.add(
-      screens::Confirm,
-      ScreenSpec{
-          .owns_step = true,
-          .update = [&gameplay](Engine &e,
-                                const input::InputIntent &intent) { screens::update_confirm(e, gameplay, intent); },
-          .render =
-              [&gameplay](Engine &e, platform::Renderer &renderer, core::math::Vec2 viewport) {
-                screens::render_confirm(e, gameplay.confirm, renderer, viewport);
-              },
-      });
+void register_modal_screens(ScreenRegistry &registry, Gameplay &gameplay) {
+  registry.add(screens::Loot, ScreenSpec{
+                                  .owns_step = true,
+                                  .update =
+                                      [&gameplay](Engine &engine, const input::InputIntent &intent) {
+                                        screens::update_loot(engine, gameplay, intent);
+                                      },
+                              });
+  registry.add(screens::Barter, ScreenSpec{
+                                    .owns_step = true,
+                                    .update =
+                                        [&gameplay](Engine &engine, const input::InputIntent &intent) {
+                                          screens::update_barter(engine, gameplay, intent);
+                                        },
+                                });
+  registry.add(screens::Confirm,
+               ScreenSpec{
+                   .owns_step = true,
+                   .update =
+                       [&gameplay](Engine &engine, const input::InputIntent &intent) {
+                         screens::update_confirm(engine, gameplay, intent);
+                       },
+                   .render =
+                       [&gameplay](Engine &engine, platform::Renderer &renderer, core::math::Vec2 viewport) {
+                         screens::render_confirm(engine, gameplay.confirm, renderer, viewport);
+                       },
+               });
 }
 
 /** Register the framing screens: splash, title, save/load, game over, loading and credits. */
-void register_framing_screens(Gameplay &gameplay, Engine &engine) {
-  engine.screens.add(
+void register_framing_screens(ScreenRegistry &registry, Gameplay &gameplay) {
+  registry.add(
       screens::Splash,
       ScreenSpec{
           .owns_step = true,
-          .update = [&gameplay](Engine &e,
-                                const input::InputIntent &intent) { screens::update_splash(e, gameplay, intent); },
+          .update = [&gameplay](Engine &engine,
+                                const input::InputIntent &intent) { screens::update_splash(engine, gameplay, intent); },
           .render =
-              [&gameplay](Engine &e, platform::Renderer &renderer, core::math::Vec2 viewport) {
-                screens::render_splash(e, gameplay.splash_screen, renderer, viewport);
+              [&gameplay](Engine &engine, platform::Renderer &renderer, core::math::Vec2 viewport) {
+                screens::render_splash(engine, gameplay.splash_screen, renderer, viewport);
               },
       });
-  engine.screens.add(
+  registry.add(
       screens::Title,
       ScreenSpec{
           .owns_step = true,
-          .update = [&gameplay](Engine &e,
-                                const input::InputIntent &intent) { screens::update_title(e, gameplay, intent); },
+          .update = [&gameplay](Engine &engine,
+                                const input::InputIntent &intent) { screens::update_title(engine, gameplay, intent); },
           .render =
-              [&gameplay](Engine &e, platform::Renderer &renderer, core::math::Vec2 viewport) {
-                screens::render_title(e, gameplay.title_screen, renderer, viewport);
+              [&gameplay](Engine &engine, platform::Renderer &renderer, core::math::Vec2 viewport) {
+                screens::render_title(engine, gameplay.title_screen, renderer, viewport);
               },
       });
-  engine.screens.add(
-      screens::SaveLoad,
-      ScreenSpec{
-          .owns_step = true,
-          .update = [&gameplay](Engine &e,
-                                const input::InputIntent &intent) { screens::update_save_load(e, gameplay, intent); },
-          .render =
-              [&gameplay](Engine &e, platform::Renderer &renderer, core::math::Vec2 viewport) {
-                screens::render_save_load(e, gameplay.save_load_screen, renderer, viewport);
-              },
-      });
-  engine.screens.add(
-      screens::GameOver,
-      ScreenSpec{
-          .owns_step = true,
-          .update = [&gameplay](Engine &e,
-                                const input::InputIntent &intent) { screens::update_game_over(e, gameplay, intent); },
-          .render =
-              [&gameplay](Engine &e, platform::Renderer &renderer, core::math::Vec2 viewport) {
-                screens::render_game_over(e, gameplay.game_over_screen, renderer, viewport);
-              },
-      });
-  engine.screens.add(screens::Loading,
-                     ScreenSpec{
-                         .owns_step = true,
-                         .update = [&gameplay](Engine &, const input::InputIntent &) { gameplay.advance_loading(); },
-                         .render =
-                             [&gameplay](Engine &e, platform::Renderer &renderer, core::math::Vec2 viewport) {
-                               screens::render_loading(e, gameplay, renderer, viewport);
-                             },
-                     });
-  engine.screens.add(screens::Credits,
-                     ScreenSpec{
-                         .owns_step = true,
-                         .update =
-                             [&gameplay](Engine &e, const input::InputIntent &intent) {
-                               screens::update_credits(e, gameplay.credits_screen, intent);
-                             },
-                         .render =
-                             [&gameplay](Engine &e, platform::Renderer &renderer, core::math::Vec2 viewport) {
-                               screens::render_credits(e, gameplay.credits_screen, renderer, viewport);
-                             },
-                     });
+  registry.add(screens::SaveLoad,
+               ScreenSpec{
+                   .owns_step = true,
+                   .update =
+                       [&gameplay](Engine &engine, const input::InputIntent &intent) {
+                         screens::update_save_load(engine, gameplay, intent);
+                       },
+                   .render =
+                       [&gameplay](Engine &engine, platform::Renderer &renderer, core::math::Vec2 viewport) {
+                         screens::render_save_load(engine, gameplay.save_load_screen, renderer, viewport);
+                       },
+               });
+  registry.add(screens::GameOver,
+               ScreenSpec{
+                   .owns_step = true,
+                   .update =
+                       [&gameplay](Engine &engine, const input::InputIntent &intent) {
+                         screens::update_game_over(engine, gameplay, intent);
+                       },
+                   .render =
+                       [&gameplay](Engine &engine, platform::Renderer &renderer, core::math::Vec2 viewport) {
+                         screens::render_game_over(engine, gameplay.game_over_screen, renderer, viewport);
+                       },
+               });
+  registry.add(screens::Loading,
+               ScreenSpec{
+                   .owns_step = true,
+                   .update = [&gameplay](Engine &, const input::InputIntent &) { gameplay.advance_loading(); },
+                   .render =
+                       [&gameplay](Engine &engine, platform::Renderer &renderer, core::math::Vec2 viewport) {
+                         screens::render_loading(engine, gameplay, renderer, viewport);
+                       },
+               });
+  registry.add(screens::Credits,
+               ScreenSpec{
+                   .owns_step = true,
+                   .update =
+                       [&gameplay](Engine &engine, const input::InputIntent &intent) {
+                         screens::update_credits(engine, gameplay.credits_screen, intent);
+                       },
+                   .render =
+                       [&gameplay](Engine &engine, platform::Renderer &renderer, core::math::Vec2 viewport) {
+                         screens::render_credits(engine, gameplay.credits_screen, renderer, viewport);
+                       },
+               });
 }
 
 /** Install the engine hooks and the fixed-step system that drive the framework. */
-void register_hooks(Gameplay &gameplay, Engine &engine) {
-  engine.hooks.on_menu_quit = [&gameplay](Engine &) {
+void register_hooks(Engine::Hooks &hooks, Gameplay &gameplay) {
+  hooks.on_menu_quit = [&gameplay](Engine &) {
     gameplay.open_confirm("Quit to Title?", [](Gameplay &g) { g.return_to_title(); });
   };
-  engine.hooks.on_menu_save_load = [&gameplay](Engine &, SaveLoadIntent intent) { gameplay.open_save_load(intent); };
+  hooks.on_menu_save_load = [&gameplay](Engine &, SaveLoadIntent intent) { gameplay.open_save_load(intent); };
   // The framing screens replace the world; the pause menu must not open over any of them.
-  engine.hooks.blocks_pause_menu = [](world::GameMode mode) {
+  hooks.blocks_pause_menu = [](world::GameMode mode) {
     return mode == screens::Splash || mode == screens::Title || mode == screens::GameOver || mode == screens::Loading ||
            mode == screens::Credits;
   };
 
-  engine.hooks.fixed_step_systems.emplace_back([&gameplay](Engine &, float dt) { gameplay.fixed_step(dt); });
+  hooks.fixed_step_systems.emplace_back([&gameplay](Engine &, float dt) { gameplay.fixed_step(dt); });
 
-  engine.hooks.screen_input_handlers.emplace_back([&gameplay](Engine &e, const input::InputIntent &intent) {
-    return screens::handle_hub_input(e, gameplay, intent);
+  hooks.screen_input_handlers.emplace_back([&gameplay](Engine &engine, const input::InputIntent &intent) {
+    return screens::handle_hub_input(engine, gameplay, intent);
   });
-  engine.hooks.screen_input_handlers.emplace_back(
-      [&gameplay](Engine &e, const input::InputIntent &) { return screens::handle_character_input(e, gameplay); });
+  hooks.screen_input_handlers.emplace_back([&gameplay](Engine &engine, const input::InputIntent &) {
+    return screens::handle_character_input(engine, gameplay);
+  });
 }
 
 /** Register the gameplay render layers. */
-void register_render_layers(Gameplay &gameplay, Engine &engine) {
-  engine.screens.add_layer(RenderLayer::Hud,
-                           [&gameplay](Engine &e, platform::Renderer &renderer, core::math::Vec2 /*viewport*/) {
-                             screens::render_hud(e, gameplay.quests, renderer);
-                           });
-  engine.screens.add_layer(RenderLayer::Modal,
-                           [&gameplay](Engine &e, platform::Renderer &renderer, core::math::Vec2 v) {
-                             screens::render_dialogue(e, gameplay.dialog_box, gameplay.dialogue, renderer, v);
-                           });
-  engine.screens.add_layer(RenderLayer::HubPanel,
-                           [&gameplay](Engine &e, platform::Renderer &renderer, core::math::Vec2 v) {
-                             screens::render_codex(e, gameplay.codex_screen, renderer, v);
-                             screens::render_map(e, gameplay.map_screen, gameplay.locations, renderer, v);
-                             screens::render_loot(e, gameplay, renderer, v);
-                             screens::render_barter(e, gameplay, renderer, v);
-                           });
-  engine.screens.add_layer(RenderLayer::HubStrip, [](Engine &e, platform::Renderer &renderer, core::math::Vec2 v) {
-    screens::render_hub_strip(e, renderer, v);
-  });
+void register_render_layers(ScreenRegistry &registry, Gameplay &gameplay) {
+  registry.add_layer(RenderLayer::Hud,
+                     [&gameplay](Engine &engine, platform::Renderer &renderer, core::math::Vec2 /*viewport*/) {
+                       screens::render_hud(engine, gameplay.quests, renderer);
+                     });
+  registry.add_layer(RenderLayer::Modal,
+                     [&gameplay](Engine &engine, platform::Renderer &renderer, core::math::Vec2 viewport) {
+                       screens::render_dialogue(engine, gameplay.dialog_box, gameplay.dialogue, renderer, viewport);
+                     });
+  registry.add_layer(RenderLayer::HubPanel,
+                     [&gameplay](Engine &engine, platform::Renderer &renderer, core::math::Vec2 viewport) {
+                       screens::render_codex(engine, gameplay.codex_screen, renderer, viewport);
+                       screens::render_map(engine, gameplay.map_screen, gameplay.locations, renderer, viewport);
+                       screens::render_loot(engine, gameplay, renderer, viewport);
+                       screens::render_barter(engine, gameplay, renderer, viewport);
+                     });
+  registry.add_layer(RenderLayer::HubStrip,
+                     [](Engine &engine, platform::Renderer &renderer, core::math::Vec2 viewport) {
+                       screens::render_hub_strip(engine, renderer, viewport);
+                     });
 }
 
 /** Register the gameplay framework with `engine`: its fixed-step system, hub input hook,
  *  screens and render layers. Every closure captures `gameplay`, which outlives the engine
  *  under the Runtime member-order contract.
  */
-void register_gameplay(Gameplay &gameplay, Engine &engine) {
-  register_hub_screens(gameplay, engine);
-  register_modal_screens(gameplay, engine);
-  register_framing_screens(gameplay, engine);
-  register_hooks(gameplay, engine);
-  register_render_layers(gameplay, engine);
+void register_gameplay(Engine &engine, Gameplay &gameplay) {
+  ScreenRegistry &registry = engine.screens;
+  register_hub_screens(registry, gameplay);
+  register_modal_screens(registry, gameplay);
+  register_framing_screens(registry, gameplay);
+  register_hooks(engine.hooks, gameplay);
+  register_render_layers(registry, gameplay);
 }
 
 } // namespace
 
 Gameplay::Gameplay(Engine &engine) : engine_(&engine) {
-  load_content(*this, engine);
-  register_gameplay(*this, engine);
+  load_content(engine, *this);
+  register_gameplay(engine, *this);
   // Title music starts at boot so it plays under the splash. The splash never touches audio, so
   // skipping its images cannot interrupt the music.
   play_title_music();
@@ -488,7 +496,7 @@ void Gameplay::process_events() noexcept {
     // Events after a session reset belong to the session that just ended.
     if (session_generation_ != batch_generation)
       break;
-    dispatch_dialogue_event(*this, *engine_, quest_runner, event);
+    dispatch_dialogue_event(*engine_, *this, quest_runner, event);
   }
 }
 
