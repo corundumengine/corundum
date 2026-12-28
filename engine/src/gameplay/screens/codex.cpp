@@ -244,8 +244,7 @@ void draw_codex_chrome(platform::Renderer &renderer, const ui::PanelStyle &style
       .colour = style.speaker,
   });
 
-  const std::string footer = std::format("{} Select   {} Close", ui::input_glyph(input::Action::Activate, last_device),
-                                         ui::input_glyph(input::Action::Cancel, last_device));
+  const std::string footer = std::format("{} Close", ui::input_glyph(input::Action::Cancel, last_device));
   const float footer_w = renderer.measure_text(ui_regular, footer, style.font_size_body);
   renderer.draw(platform::DrawText{
       .font_id = ui_regular,

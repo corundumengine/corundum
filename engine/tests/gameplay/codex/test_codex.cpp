@@ -16,6 +16,7 @@
 #include <corundum/ui/panel_style.hpp>
 #include <corundum/world/flags.hpp>
 
+#include <algorithm>
 #include <cstddef>
 #include <filesystem>
 #include <format>
@@ -191,6 +192,21 @@ TEST_CASE("codex_panel_render: title uses UI font, body markup uses Quest family
   CHECK(bold->font_id == quest_fonts.get(corundum::ui::FontStyle::Bold));
   CHECK(regular->font_id == quest_fonts.get(corundum::ui::FontStyle::Regular));
   CHECK(find_text("**quiet**") == nullptr); // markup stripped from the drawn text
+}
+
+TEST_CASE("codex_panel_render: the footer offers only Close, since the cursor already shows an entry") {
+  corundum::test::RecordingRenderer renderer;
+  const corundum::gameplay::screens::CodexState state{
+      .entries = {{.body = "A quiet village.", .id = "village", .title = "Greyhollow"}},
+  };
+
+  corundum::gameplay::screens::codex_panel_render(renderer, {}, corundum::test::make_border(), state,
+                                                  {.x = 1280.f, .y = 720.f});
+
+  CHECK(std::ranges::any_of(renderer.log, [](const auto &call) {
+    const auto *drawn = std::get_if<corundum::platform::DrawText>(&call);
+    return drawn != nullptr && drawn->text == "Esc Close";
+  }));
 }
 
 TEST_CASE("codex_panel_render: a long body stays inside its pane") {

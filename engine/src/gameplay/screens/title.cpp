@@ -43,8 +43,7 @@ constexpr std::array<TitleRow, k_title_row_count - 1> k_title_rows_without_credi
 };
 
 std::string title_footer(input::InputDevice last_device) {
-  return std::format("{} Select   {} Close", ui::input_glyph(input::Action::Activate, last_device),
-                     ui::input_glyph(input::Action::Cancel, last_device));
+  return std::format("{} Select", ui::input_glyph(input::Action::Activate, last_device));
 }
 
 /** The labels of the visible rows, packed to the front of the array; the returned span

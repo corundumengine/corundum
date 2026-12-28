@@ -175,6 +175,26 @@ TEST_CASE("title: opens with no world and draws its rows") {
   engine.cleanup();
 }
 
+TEST_CASE("title and game over: the footer offers only Select, since Cancel does nothing there") {
+  const auto engine = std::make_unique<corundum::Engine>();
+  init_engine(*engine, /*show_title=*/false);
+  const corundum::gameplay::Gameplay gameplay{*engine};
+
+  for (const GameMode mode : {screens::Title, screens::GameOver}) {
+    CAPTURE(static_cast<int>(mode));
+    engine->scene.ui.push(mode);
+    const corundum::ScreenSpec *spec = engine->screens.find(mode);
+    REQUIRE(spec != nullptr);
+    RecordingRenderer renderer;
+    spec->render(*engine, renderer, {.x = 1280.f, .y = 720.f});
+
+    CHECK(rendered_text(renderer, "Enter Select"));
+    CHECK_FALSE(rendered_text_contains(renderer, "Close"));
+  }
+
+  engine->cleanup();
+}
+
 TEST_CASE("title: Continue is disabled with no saves and the cursor starts on New Game") {
   const ScratchUserData user_data;
   corundum::Engine engine{};

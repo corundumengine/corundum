@@ -33,8 +33,7 @@ namespace {
 constexpr std::string_view k_game_over_heading = "Game Over";
 
 std::string game_over_footer(input::InputDevice last_device) {
-  return std::format("{} Select   {} Close", ui::input_glyph(input::Action::Activate, last_device),
-                     ui::input_glyph(input::Action::Cancel, last_device));
+  return std::format("{} Select", ui::input_glyph(input::Action::Activate, last_device));
 }
 
 /** Which rows can be chosen: Reload needs a last slot, and the others always can. */
