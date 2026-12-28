@@ -96,8 +96,7 @@ float codex_row_y(const CodexGeometry &geometry, int index) noexcept {
   return geometry.content_top + (static_cast<float>(index - geometry.first_row) * geometry.line_h);
 }
 
-CodexGeometry compute_codex_geometry(const ui::PanelStyle &style, const std::vector<codex::CodexEntry> &entries,
-                                     int cursor, core::math::Vec2 viewport) {
+CodexGeometry compute_codex_geometry(const ui::PanelStyle &style, const CodexState &state, core::math::Vec2 viewport) {
   constexpr float k_pad = 20.f;
   constexpr float k_split_frac = 0.42f;
 
@@ -116,8 +115,8 @@ CodexGeometry compute_codex_geometry(const ui::PanelStyle &style, const std::vec
   geometry.body_x = geometry.panel_x + geometry.list_w + k_pad;
   geometry.body_w = geometry.panel_w - geometry.list_w - (k_pad * 2.f);
 
-  geometry.clamped_cursor = std::clamp(cursor, 0, std::max(0, static_cast<int>(entries.size()) - 1));
-  geometry.rows = build_codex_rows(entries);
+  geometry.clamped_cursor = std::clamp(state.cursor, 0, std::max(0, static_cast<int>(state.entries.size()) - 1));
+  geometry.rows = build_codex_rows(state.entries);
   if (geometry.rows.empty())
     return geometry;
 
@@ -158,10 +157,9 @@ void refresh_codex(CodexState &state, const codex::Registry &registry, const wor
   state.cursor = std::clamp(state.cursor, 0, std::max(0, static_cast<int>(state.entries.size()) - 1));
 }
 
-CodexLayout codex_panel_layout(const platform::Renderer & /*r*/, const ui::PanelStyle &style,
-                               const std::vector<codex::CodexEntry> &entries, int cursor, core::math::Vec2 viewport,
-                               input::InputDevice /*last_device*/) {
-  const CodexGeometry geometry = compute_codex_geometry(style, entries, cursor, viewport);
+CodexLayout codex_panel_layout(const platform::Renderer & /*r*/, const ui::PanelStyle &style, const CodexState &state,
+                               core::math::Vec2 viewport, input::InputDevice /*last_device*/) {
+  const CodexGeometry geometry = compute_codex_geometry(style, state, viewport);
 
   CodexLayout layout{};
   layout.panel_pos = {.x = geometry.panel_x, .y = geometry.panel_y};
@@ -299,14 +297,14 @@ void draw_codex_body(platform::Renderer &renderer, const ui::PanelStyle &style, 
 } // namespace
 
 void codex_panel_render(platform::Renderer &renderer, const ui::PanelStyle &style, const ui::NinePatchBorder &border,
-                        const std::vector<codex::CodexEntry> &entries, int cursor, float scroll,
-                        core::math::Vec2 viewport, input::InputDevice last_device) {
-  const CodexGeometry geometry = compute_codex_geometry(style, entries, cursor, viewport);
+                        const CodexState &state, core::math::Vec2 viewport, input::InputDevice last_device) {
+  const CodexGeometry geometry = compute_codex_geometry(style, state, viewport);
   draw_codex_chrome(renderer, style, border, geometry, viewport, last_device);
-  draw_codex_list(renderer, style, geometry, entries);
-  if (entries.empty())
+  draw_codex_list(renderer, style, geometry, state.entries);
+  if (state.entries.empty())
     return;
-  draw_codex_body(renderer, style, geometry, entries[static_cast<std::size_t>(geometry.clamped_cursor)], scroll);
+  const codex::CodexEntry &selected = state.entries[static_cast<std::size_t>(geometry.clamped_cursor)];
+  draw_codex_body(renderer, style, geometry, selected, state.body_scroll);
 }
 
 namespace {
@@ -316,7 +314,7 @@ void focus_hovered_codex_row(CodexState &state, const CodexLayout &layout, core:
   for (const CodexListRow &row : layout.list_rows) {
     if (row.entry_index >= 0 && cursor_in(cursor, row.rect)) {
       state.cursor = row.entry_index;
-      state.scroll = 0.f;
+      state.body_scroll = 0.f;
       break;
     }
   }
@@ -328,18 +326,17 @@ void focus_hovered_codex_row(CodexState &state, const CodexLayout &layout, core:
 void apply_codex_pointer(const Engine &engine, CodexState &state, const input::InputIntent &intent, int rows) {
   if (!pointer_active(intent))
     return;
-  const CodexLayout layout =
-      codex_panel_layout(engine.renderer(), engine.render.panel_skin.style, state.entries, state.cursor,
-                         engine.screen_viewport(), engine.input_mapper.last_device());
+  const CodexLayout layout = codex_panel_layout(engine.renderer(), engine.render.panel_skin.style, state,
+                                                engine.screen_viewport(), engine.input_mapper.last_device());
   const core::math::Vec2 cursor = intent_cursor(intent);
   if (pointer_focus(intent))
     focus_hovered_codex_row(state, layout, cursor);
   if (intent.scroll_y != 0.f) {
     if (cursor_in(cursor, layout.body_rect)) {
-      state.scroll = std::max(0.f, state.scroll - intent.scroll_y);
+      state.body_scroll = std::max(0.f, state.body_scroll - intent.scroll_y);
     } else if (const int steps = ui::scroll_row_delta(intent.scroll_y); steps != 0 && rows > 0) {
       state.cursor = ui::wrap_cursor(state.cursor, steps, rows);
-      state.scroll = 0.f;
+      state.body_scroll = 0.f;
     }
   }
 }
@@ -360,7 +357,7 @@ void update_codex(Engine &engine, CodexState &state, const codex::Registry &code
   if (intent.navigate_y != 0) {
     if (rows > 0)
       state.cursor = ui::wrap_cursor(state.cursor, intent.navigate_y, rows);
-    state.scroll = 0.f;
+    state.body_scroll = 0.f;
   }
 }
 
@@ -368,8 +365,8 @@ void render_codex(const Engine &engine, const CodexState &state, platform::Rende
                   core::math::Vec2 viewport) {
   if (engine.scene.mode() != Codex)
     return;
-  codex_panel_render(renderer, engine.render.panel_skin.style, engine.render.panel_skin.border, state.entries,
-                     state.cursor, state.scroll, viewport, engine.input_mapper.last_device());
+  codex_panel_render(renderer, engine.render.panel_skin.style, engine.render.panel_skin.border, state, viewport,
+                     engine.input_mapper.last_device());
 }
 
 } // namespace corundum::gameplay::screens

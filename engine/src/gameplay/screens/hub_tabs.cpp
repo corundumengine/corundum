@@ -167,7 +167,7 @@ void open_hub_tab(const world::FlagStore &flags, Gameplay &gameplay, world::Game
       break;
     case Codex:
       gameplay.codex_screen.cursor = 0;
-      gameplay.codex_screen.scroll = 0.f;
+      gameplay.codex_screen.body_scroll = 0.f;
       codex_mark_dirty(gameplay.codex_screen);
       refresh_codex(gameplay.codex_screen, gameplay.codex, flags);
       break;
