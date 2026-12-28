@@ -5,7 +5,11 @@
 
 #include <corundum/core/math/vec.hpp>
 #include <corundum/engine.hpp>
+#include <corundum/gameplay/codex/codex.hpp>
 #include <corundum/gameplay/gameplay.hpp>
+#include <corundum/gameplay/quest/quest.hpp>
+#include <corundum/gameplay/quest/system.hpp>
+#include <corundum/gameplay/screens/codex.hpp>
 #include <corundum/gameplay/screens/hub_tabs.hpp>
 #include <corundum/gameplay/screens/inventory_panel.hpp>
 #include <corundum/gameplay/screens/journal.hpp>
@@ -15,6 +19,8 @@
 #include <corundum/input/input_intent.hpp>
 #include <corundum/input/physical_input.hpp>
 #include <corundum/ui/menu.hpp>
+#include <corundum/ui/ui_draw.hpp>
+#include <corundum/world/flags.hpp>
 #include <corundum/world/scene.hpp>
 #include <corundum/world/ui_stack.hpp>
 
@@ -23,6 +29,8 @@
 #include <cstddef>
 #include <filesystem>
 #include <format>
+#include <string>
+#include <utility>
 
 namespace {
 
@@ -69,6 +77,31 @@ bool step_mouse(corundum::Engine &engine, corundum::core::math::Vec2 cursor, cor
   }
   const auto intent = corundum::input::make_input_intent(engine.input_state, engine.input_mapper.last_device());
   return engine.update_engine_screens(intent);
+}
+
+/** The centre of `rect`, for aiming the pointer at a row. */
+corundum::core::math::Vec2 centre(const corundum::ui::RowRect &rect) {
+  return {.x = rect.pos.x + (rect.width * 0.5f), .y = rect.pos.y + (rect.height * 0.5f)};
+}
+
+screens::JournalLayout journal_layout(const corundum::Engine &engine, const corundum::gameplay::Gameplay &gameplay) {
+  return screens::journal_panel_layout(
+      engine.renderer(), engine.render.panel_skin.style,
+      screens::build_journal_entries(gameplay.quests, engine.flags, gameplay.journal_screen.tab),
+      gameplay.journal_screen, viewport(engine), engine.input_mapper.last_device());
+}
+
+screens::CodexLayout codex_layout(const corundum::Engine &engine, const corundum::gameplay::Gameplay &gameplay) {
+  return screens::codex_panel_layout(engine.renderer(), engine.render.panel_skin.style, gameplay.codex_screen,
+                                     viewport(engine), engine.input_mapper.last_device());
+}
+
+void unlock_codex_entries(corundum::Engine &engine, corundum::gameplay::Gameplay &gameplay, int count) {
+  for (int i = 0; i < count; ++i) {
+    const std::string id = std::format("entry_{:02}", i);
+    gameplay.codex.add({.id = id, .title = std::format("Entry {:02}", i)});
+    corundum::world::set_flag(engine.flags, corundum::gameplay::codex::flag_key(id));
+  }
 }
 
 /** Simulate a physical right mouse press and route it through the current UI step. */
@@ -228,6 +261,119 @@ TEST_CASE("mouse: clicking a hub tab switches to it and the wheel cycles tabs") 
   // Wheel up over the strip cycles to the previous tab.
   step_mouse(engine, map_tab, map_tab, /*clicked=*/false, /*scroll=*/1.f);
   CHECK(engine.scene.mode() == screens::Codex);
+
+  engine.cleanup();
+}
+
+TEST_CASE("mouse: hovering a row of a scrolled journal leaves the list where it is") {
+  corundum::Engine engine{};
+  init_engine(engine);
+  corundum::gameplay::Gameplay gameplay{engine};
+  for (int i = 0; i < 40; ++i) {
+    corundum::gameplay::quest::Quest quest;
+    quest.quest_id = std::format("quest_{:02}", i);
+    quest.name = std::format("Quest {:02}", i);
+    quest.stages.push_back({.name = "start", .objectives = {{.text = "Do the thing"}}, .sequence = 1});
+    const std::string id = quest.quest_id;
+    gameplay.quests.add(std::move(quest));
+    corundum::gameplay::quest::start(*gameplay.quests.find(id), engine.flags);
+  }
+  REQUIRE(press(engine, corundum::input::Action::Journal));
+  press(engine, corundum::input::Action::MoveUp); // wraps to the last quest
+  REQUIRE_EQ(gameplay.journal_screen.cursor, 39);
+
+  const screens::JournalLayout before = journal_layout(engine, gameplay);
+  REQUIRE(before.first_row > 0);
+  REQUIRE(before.rows.size() >= 2);
+  const corundum::core::math::Vec2 top_row = centre(before.rows[0]);
+  step_mouse(engine, top_row, {.x = top_row.x - 10.f, .y = top_row.y});
+
+  CHECK_EQ(gameplay.journal_screen.cursor, before.first_row);
+  CHECK_EQ(journal_layout(engine, gameplay).first_row, before.first_row);
+
+  engine.cleanup();
+}
+
+TEST_CASE("mouse: hovering a row of a scrolled codex list leaves the list where it is") {
+  corundum::Engine engine{};
+  init_engine(engine);
+  corundum::gameplay::Gameplay gameplay{engine};
+  unlock_codex_entries(engine, gameplay, 40);
+  REQUIRE(press(engine, corundum::input::Action::Codex));
+  press(engine, corundum::input::Action::MoveUp); // wraps to the last entry
+  REQUIRE_EQ(gameplay.codex_screen.cursor, 39);
+
+  const screens::CodexLayout before = codex_layout(engine, gameplay);
+  REQUIRE(before.list_rows.size() >= 2);
+  const screens::CodexListRow &top_row = before.list_rows.front();
+  REQUIRE(top_row.entry_index > 0);
+  const corundum::core::math::Vec2 pointer = centre(top_row.rect);
+  step_mouse(engine, pointer, {.x = pointer.x - 10.f, .y = pointer.y});
+
+  CHECK_EQ(gameplay.codex_screen.cursor, top_row.entry_index);
+  CHECK_EQ(codex_layout(engine, gameplay).list_rows.front().entry_index, top_row.entry_index);
+
+  engine.cleanup();
+}
+
+TEST_CASE("codex: moving back up to the first entry shows its category header") {
+  corundum::Engine engine{};
+  init_engine(engine);
+  corundum::gameplay::Gameplay gameplay{engine};
+  unlock_codex_entries(engine, gameplay, 40);
+  REQUIRE(press(engine, corundum::input::Action::Codex));
+  press(engine, corundum::input::Action::MoveUp); // wraps to the last entry, scrolling the list
+  for (int i = 0; i < 39; ++i)
+    press(engine, corundum::input::Action::MoveUp);
+  REQUIRE_EQ(gameplay.codex_screen.cursor, 0);
+
+  CHECK_EQ(codex_layout(engine, gameplay).list_rows.front().entry_index, -1); // the header row
+
+  engine.cleanup();
+}
+
+TEST_CASE("codex: moving back up to a later category's first entry shows its header") {
+  corundum::Engine engine{};
+  init_engine(engine);
+  corundum::gameplay::Gameplay gameplay{engine};
+  for (int i = 0; i < 40; ++i) {
+    const std::string id = std::format("entry_{:02}", i);
+    gameplay.codex.add({.category = i < 20 ? "Beasts" : "Places", .id = id, .title = std::format("Entry {:02}", i)});
+    corundum::world::set_flag(engine.flags, corundum::gameplay::codex::flag_key(id));
+  }
+  REQUIRE(press(engine, corundum::input::Action::Codex));
+  press(engine, corundum::input::Action::MoveUp); // wraps to the last entry, scrolling the list
+  for (int i = 0; i < 19; ++i)
+    press(engine, corundum::input::Action::MoveUp);
+  REQUIRE_EQ(gameplay.codex_screen.cursor, 20); // the first of Places
+
+  const screens::CodexLayout layout = codex_layout(engine, gameplay);
+  CHECK_EQ(layout.list_rows[0].entry_index, -1); // the Places header
+  CHECK_EQ(layout.list_rows[1].entry_index, 20);
+
+  engine.cleanup();
+}
+
+TEST_CASE("mouse: the wheel over the codex body stops at the end of the text") {
+  corundum::Engine engine{};
+  init_engine(engine);
+  corundum::gameplay::Gameplay gameplay{engine};
+  std::string body;
+  for (int i = 0; i < 400; ++i)
+    body += "salt and iron ";
+  gameplay.codex.add({.body = body, .id = "village", .title = "Greyhollow"});
+  corundum::world::set_flag(engine.flags, corundum::gameplay::codex::flag_key("village"));
+  REQUIRE(press(engine, corundum::input::Action::Codex));
+
+  const screens::CodexLayout layout = codex_layout(engine, gameplay);
+  REQUIRE(layout.max_body_scroll > 0.f);
+  const corundum::core::math::Vec2 pointer = centre(layout.body_rect);
+  step_mouse(engine, pointer, pointer, /*clicked=*/false, /*scroll=*/-1000.f);
+  CHECK_EQ(gameplay.codex_screen.body_scroll, layout.max_body_scroll);
+
+  // One notch back up moves the text at once.
+  step_mouse(engine, pointer, pointer, /*clicked=*/false, /*scroll=*/1.f);
+  CHECK_EQ(gameplay.codex_screen.body_scroll, layout.max_body_scroll - 1.f);
 
   engine.cleanup();
 }

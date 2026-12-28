@@ -110,47 +110,23 @@ struct JournalGeometry {
   std::vector<JournalDrawRow> draw_rows{};
 };
 
-/** The visible slice of the journal list. */
-struct JournalWindow {
-  int first_row{};
-
-  int visible_rows{};
-};
-
-/** Window the journal list to `available` pixels, keeping `cursor` visible. Each entry is an
- *  option line plus either its single objective line or, when highlighted, its full checklist,
- *  so the window is sized by the summed row heights rather than a fixed slot count.
+/** Height of each entry: its option line plus either its single objective line or, for the
+ *  highlighted entry, its full checklist.
  */
-JournalWindow compute_journal_window(int scroll, int cursor, const std::vector<JournalEntry> &entries, float available,
-                                     float body_line_h) {
-  const int entry_count = static_cast<int>(entries.size());
-  const auto entry_height = [&](int i) {
-    const JournalEntry &entry = entries[static_cast<std::size_t>(i)];
-    float height = body_line_h;
-    if (i == cursor && !entry.objectives.empty())
-      height += static_cast<float>(entry.objectives.size()) * body_line_h;
+std::vector<float> journal_entry_heights(const std::vector<JournalEntry> &entries, int cursor, float body_line_h) {
+  std::vector<float> heights;
+  heights.reserve(entries.size());
+  for (std::size_t index = 0; index < entries.size(); ++index) {
+    const JournalEntry &entry = entries[index];
+    const bool highlighted = std::cmp_equal(index, cursor);
+    std::size_t line_count = 1;
+    if (highlighted && !entry.objectives.empty())
+      line_count += entry.objectives.size();
     else if (!entry.objective.empty())
-      height += body_line_h;
-    return height;
-  };
-  const auto window_end = [&](int start) {
-    float used = 0.f;
-    int i = start;
-    while (i < entry_count) {
-      const float height = entry_height(i);
-      if (i > start && used + height > available)
-        break;
-      used += height;
-      ++i;
-    }
-    return i;
-  };
-
-  const int estimate = std::max(1, static_cast<int>(available / body_line_h));
-  int first = ui::clamp_scroll_to_cursor(scroll, cursor, entry_count, estimate);
-  if (entry_count > 0 && cursor >= window_end(first))
-    first = cursor;
-  return JournalWindow{.first_row = first, .visible_rows = window_end(first) - first};
+      ++line_count;
+    heights.push_back(static_cast<float>(line_count) * body_line_h);
+  }
+  return heights;
 }
 
 /** Line heights, the panel rect, and the title/sub-tab/body baselines inside it. */
@@ -209,8 +185,8 @@ void collect_journal_draw_rows(const std::vector<JournalEntry> &entries, const J
   const float footer_y = geometry.panel_y + geometry.panel_h - k_journal_pad_y - geometry.body_line_h;
   const float content_bottom = footer_y - k_journal_footer_gap;
   const float available = std::max(0.f, content_bottom - geometry.body_top);
-  const JournalWindow window =
-      compute_journal_window(state.scroll, geometry.clamped_cursor, entries, available, geometry.body_line_h);
+  const std::vector<float> heights = journal_entry_heights(entries, geometry.clamped_cursor, geometry.body_line_h);
+  const ui::RowWindow window = ui::window_rows(state.scroll, geometry.clamped_cursor, heights, available);
   geometry.first_row = window.first_row;
   geometry.visible_rows = window.visible_rows;
 
@@ -440,6 +416,7 @@ void select_journal_tab(JournalState &state, JournalTab tab) noexcept {
     return;
   state.tab = tab;
   state.cursor = 0;
+  state.scroll = 0;
 }
 
 /** Toggle tracking on `entry`: tracking it clears the flag on every other started quest.
@@ -516,14 +493,13 @@ void update_journal(Engine &engine, JournalState &state, const quest::Registry &
     toggle_journal_track(engine.flags, quests, entries[index]);
   }
 
-  const int delta = intent.navigate_y;
-  if (delta == 0)
-    return;
-  if (rows <= 0) {
-    state.cursor = 0;
-    return;
-  }
-  state.cursor = ui::wrap_cursor(state.cursor, delta, rows);
+  if (intent.navigate_y != 0)
+    state.cursor = rows > 0 ? ui::wrap_cursor(state.cursor, intent.navigate_y, rows) : 0;
+
+  // Remember the window, so the next step scrolls only when the cursor leaves it.
+  const JournalLayout visible = journal_panel_layout(engine.renderer(), engine.render.panel_skin.style, entries, state,
+                                                     engine.screen_viewport(), engine.input_mapper.last_device());
+  state.scroll = visible.first_row;
 }
 
 void render_journal(const Engine &engine, const JournalState &state, const quest::Registry &quests,

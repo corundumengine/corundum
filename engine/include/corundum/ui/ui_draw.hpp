@@ -107,6 +107,29 @@ struct ListHit {
  */
 [[nodiscard]] int clamp_scroll_to_cursor(int scroll, int cursor, int row_count, int visible_rows) noexcept;
 
+/** The visible slice of a list. */
+struct RowWindow {
+  int first_row{};
+
+  int visible_rows{};
+
+  [[nodiscard]] bool operator==(const RowWindow &) const = default;
+};
+
+/** Window a list whose rows differ in height, keeping row `cursor` visible.
+ *
+ *  Moves `scroll` only as far as needed: up or down until `cursor` shows, then back while the
+ *  end of the list leaves room for an earlier row. A row taller than `available` still shows
+ *  alone. Empty for an empty list.
+ *
+ *  @param scroll    Requested first visible row.
+ *  @param cursor    Row that must stay visible.
+ *  @param heights   Height of every row, in pixels.
+ *  @param available Height of the window, in pixels.
+ *  @pre 0 <= `cursor` < `heights.size()`, unless `heights` is empty.
+ */
+[[nodiscard]] RowWindow window_rows(int scroll, int cursor, std::span<const float> heights, float available);
+
 /** Horizontal advance of the choice cursor column — the x-offset at which an
  *  option's label begins.
  *

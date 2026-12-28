@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include <algorithm>
+#include <cassert>
 #include <cmath>
 #include <corundum/core/math/vec.hpp>
 #include <corundum/platform/renderer.hpp>
@@ -14,6 +15,7 @@
 #include <cstddef>
 #include <span>
 #include <string_view>
+#include <utility>
 
 namespace corundum::ui {
 
@@ -66,6 +68,34 @@ int clamp_scroll_to_cursor(int scroll, int cursor, int row_count, int visible_ro
   else if (cursor >= scroll + visible_rows)
     scroll = cursor - visible_rows + 1;
   return std::clamp(scroll, 0, max_first);
+}
+
+RowWindow window_rows(int scroll, int cursor, std::span<const float> heights, float available) {
+  if (heights.empty())
+    return {};
+
+  assert(std::in_range<int>(heights.size()));
+  const int row_count = static_cast<int>(heights.size());
+  assert(0 <= cursor && cursor < row_count);
+  const auto window_end = [&](int first) {
+    float used = heights[static_cast<std::size_t>(first)];
+    int end = first + 1;
+    while (end < row_count && used + heights[static_cast<std::size_t>(end)] <= available) {
+      used += heights[static_cast<std::size_t>(end)];
+      ++end;
+    }
+    return end;
+  };
+
+  int first = std::clamp(scroll, 0, cursor);
+  int end = window_end(first);
+  while (cursor >= end)
+    end = window_end(++first);
+  while (first > 0 && window_end(first - 1) == row_count) {
+    --first;
+    end = row_count;
+  }
+  return RowWindow{.first_row = first, .visible_rows = end - first};
 }
 
 float cursor_advance(const platform::Renderer &renderer, const PanelStyle &style, FontRole role) {

@@ -5,10 +5,12 @@
 
 #include "memory_content_source.hpp"
 #include "temp_dir.hpp"
+#include <corundum/core/math/vec.hpp>
 #include <corundum/gameplay/codex/codex.hpp>
 #include <corundum/gameplay/codex/loader.hpp>
 #include <corundum/gameplay/codex/registry.hpp>
 #include <corundum/gameplay/screens/codex.hpp>
+#include <corundum/input/physical_input.hpp>
 #include <corundum/platform/renderer.hpp>
 #include <corundum/ui/font_family.hpp>
 #include <corundum/ui/panel_style.hpp>
@@ -189,6 +191,37 @@ TEST_CASE("codex_panel_render: title uses UI font, body markup uses Quest family
   CHECK(bold->font_id == quest_fonts.get(corundum::ui::FontStyle::Bold));
   CHECK(regular->font_id == quest_fonts.get(corundum::ui::FontStyle::Regular));
   CHECK(find_text("**quiet**") == nullptr); // markup stripped from the drawn text
+}
+
+TEST_CASE("codex_panel_render: a long body stays inside its pane") {
+  using corundum::platform::DrawText;
+
+  corundum::test::RecordingRenderer renderer;
+  const corundum::ui::PanelStyle style{};
+  const corundum::core::math::Vec2 viewport{.x = 1280.f, .y = 720.f};
+  const std::string word(60, 'x');
+  std::string body;
+  for (int i = 0; i < 40; ++i)
+    body += word + " ";
+  const corundum::gameplay::screens::CodexState state{
+      .entries = {{.body = body, .id = "village", .title = "Greyhollow"}},
+  };
+
+  corundum::gameplay::screens::codex_panel_render(renderer, style, corundum::test::make_border(), state, viewport);
+
+  const corundum::gameplay::screens::CodexLayout layout = corundum::gameplay::screens::codex_panel_layout(
+      renderer, style, state, viewport, corundum::input::InputDevice::Keyboard);
+  int drawn_lines = 0;
+  float last_line_y = 0.f;
+  for (const auto &call : renderer.log) {
+    if (const auto *drawn = std::get_if<DrawText>(&call); drawn != nullptr && drawn->text.starts_with(word)) {
+      ++drawn_lines;
+      last_line_y = drawn->position.y;
+    }
+  }
+  CHECK_EQ(drawn_lines, 14);
+  CHECK_EQ(layout.max_body_scroll, 26.f); // 40 lines, 14 of them visible
+  CHECK(last_line_y + style.line_spacing <= layout.body_rect.pos.y + layout.body_rect.height);
 }
 
 TEST_CASE("codex::Registry: load_all reads entries from an in-memory content source") {

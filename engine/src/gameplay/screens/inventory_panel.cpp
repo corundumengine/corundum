@@ -141,48 +141,27 @@ struct InventoryGeometry {
   std::vector<InventoryDrawRow> draw_rows;
 };
 
-/** Row height of entry `index`: an item line, plus a header line when it starts a group. */
+/** Row height of entry `index`: an item line, plus a header line and the gap above it when it
+ *  starts a group. The first drawn row has no gap, so a window may count one gap too many.
+ */
 float entry_row_height(std::size_t index, const std::vector<InventoryLine> &lines, float body_h, float header_h,
                        bool has_non_misc) {
   float height = body_h;
   const bool starts_group = index == 0 || lines[index].category != lines[index - 1].category;
   if (starts_group && show_group_header(lines[index].category, has_non_misc))
     height += header_h;
+  if (starts_group && index > 0)
+    height += k_group_gap;
   return height;
 }
 
-/** The visible slice of the inventory list. */
-struct RowWindow {
-  int first_row{};
-
-  int visible_rows{};
-};
-
-/** First visible entry: keeps `cursor` inside the window and fits row/header heights. */
-RowWindow compute_row_window(int scroll, int cursor, const std::vector<InventoryLine> &lines, float available,
-                             float body_h, float header_h, bool has_non_misc) {
-  const int entry_count = static_cast<int>(lines.size());
-  if (entry_count <= 0)
-    return {};
-
-  const auto window_end = [&](int start) {
-    float used = 0.f;
-    int i = start;
-    while (i < entry_count) {
-      const float height = entry_row_height(static_cast<std::size_t>(i), lines, body_h, header_h, has_non_misc);
-      if (i > start && used + height > available)
-        break;
-      used += height;
-      ++i;
-    }
-    return i;
-  };
-
-  const int estimate = std::max(1, static_cast<int>(available / body_h));
-  int first = ui::clamp_scroll_to_cursor(scroll, cursor, entry_count, estimate);
-  if (cursor >= window_end(first))
-    first = cursor;
-  return RowWindow{.first_row = first, .visible_rows = window_end(first) - first};
+/** Height of each line, as entry_row_height() gives it. */
+std::vector<float> inventory_row_heights(const std::vector<InventoryLine> &lines, const InventoryGeometry &geometry) {
+  std::vector<float> heights;
+  heights.reserve(lines.size());
+  for (std::size_t i = 0; i < lines.size(); ++i)
+    heights.push_back(entry_row_height(i, lines, geometry.body_line_h, geometry.header_line_h, geometry.has_non_misc));
+  return heights;
 }
 
 /** Line heights, the panel rect and the two columns (equipment list plus item list, or one
@@ -240,8 +219,8 @@ void place_inventory_description(const platform::Renderer &renderer, const ui::P
 /** Window the list, then lay out each visible line's group header (when it starts one) and option. */
 void collect_inventory_draw_rows(const std::vector<InventoryLine> &lines, int scroll, InventoryGeometry &geometry) {
   const float available = std::max(0.f, geometry.content_bottom - geometry.content_top);
-  const RowWindow window = compute_row_window(scroll, std::max(0, geometry.clamped_cursor), lines, available,
-                                              geometry.body_line_h, geometry.header_line_h, geometry.has_non_misc);
+  const ui::RowWindow window =
+      ui::window_rows(scroll, std::max(0, geometry.clamped_cursor), inventory_row_heights(lines, geometry), available);
   geometry.first_row = window.first_row;
   geometry.visible_rows = window.visible_rows;
 

@@ -65,6 +65,10 @@ struct CodexGeometry {
   float list_w{};
   float body_x{};
   float body_w{};
+
+  /** Body lines that fit under the entry's title. */
+  int body_rows{};
+
   int first_row{};
   int visible_rows{};
   int clamped_cursor{};
@@ -114,6 +118,8 @@ CodexGeometry compute_codex_geometry(const ui::PanelStyle &style, const CodexSta
   geometry.list_x = geometry.panel_x + k_pad;
   geometry.body_x = geometry.panel_x + geometry.list_w + k_pad;
   geometry.body_w = geometry.panel_w - geometry.list_w - (k_pad * 2.f);
+  const float content_h = geometry.content_bottom - geometry.content_top;
+  geometry.body_rows = std::max(1, static_cast<int>((content_h - geometry.header_h) / geometry.line_h));
 
   geometry.clamped_cursor = std::clamp(state.cursor, 0, std::max(0, static_cast<int>(state.entries.size()) - 1));
   geometry.rows = build_codex_rows(state.entries);
@@ -126,13 +132,31 @@ CodexGeometry compute_codex_geometry(const ui::PanelStyle &style, const CodexSta
                                               return !row.header && row.entry_index == geometry.clamped_cursor;
                                             }) -
                        geometry.rows.begin());
-  geometry.visible_rows =
-      std::max(1, static_cast<int>((geometry.content_bottom - geometry.content_top) / geometry.line_h));
-  geometry.first_row = std::clamp(cursor_row - geometry.visible_rows + 1, 0,
-                                  std::max(0, static_cast<int>(geometry.rows.size()) - geometry.visible_rows));
-  if (cursor_row < geometry.first_row)
-    geometry.first_row = std::min(cursor_row, geometry.first_row);
+  geometry.visible_rows = std::max(1, static_cast<int>(content_h / geometry.line_h));
+  geometry.first_row = ui::clamp_scroll_to_cursor(state.list_scroll, cursor_row, static_cast<int>(geometry.rows.size()),
+                                                  geometry.visible_rows);
+  // The cursor skips headers, so a category's first entry brings its header into view with it.
+  // Row 0 is always a header, so an entry always has a row above it.
+  const bool header_hidden_above =
+      geometry.first_row == cursor_row && geometry.rows[static_cast<std::size_t>(cursor_row - 1)].header;
+  if (header_hidden_above && geometry.visible_rows > 1)
+    --geometry.first_row;
   return geometry;
+}
+
+/** Word-wrap `selected`'s body to the detail pane, in the Quest family. */
+std::vector<ui::StyledLine> wrap_codex_body(const platform::Renderer &renderer, const ui::PanelStyle &style,
+                                            const CodexGeometry &geometry, const codex::CodexEntry &selected) {
+  const ui::FontFamily &quest_fonts = style.family(ui::FontRole::Quest);
+  const auto measure = [&](std::string_view text, ui::FontStyle font_style) -> float {
+    return renderer.measure_text(quest_fonts.get(font_style), text, style.font_size_body);
+  };
+  return ui::wrap_styled(ui::parse_styled(selected.body), geometry.body_w, measure);
+}
+
+/** First body line that puts the last of `line_count` lines at the bottom of the pane. */
+int last_body_scroll(const CodexGeometry &geometry, std::size_t line_count) noexcept {
+  return std::max(0, static_cast<int>(line_count) - geometry.body_rows);
 }
 
 } // namespace
@@ -157,7 +181,7 @@ void refresh_codex(CodexState &state, const codex::Registry &registry, const wor
   state.cursor = std::clamp(state.cursor, 0, std::max(0, static_cast<int>(state.entries.size()) - 1));
 }
 
-CodexLayout codex_panel_layout(const platform::Renderer & /*r*/, const ui::PanelStyle &style, const CodexState &state,
+CodexLayout codex_panel_layout(const platform::Renderer &renderer, const ui::PanelStyle &style, const CodexState &state,
                                core::math::Vec2 viewport, input::InputDevice /*last_device*/) {
   const CodexGeometry geometry = compute_codex_geometry(style, state, viewport);
 
@@ -169,6 +193,12 @@ CodexLayout codex_panel_layout(const platform::Renderer & /*r*/, const ui::Panel
       .width = geometry.body_w,
       .height = geometry.content_bottom - geometry.content_top,
   };
+  if (!state.entries.empty()) {
+    const codex::CodexEntry &selected = state.entries[static_cast<std::size_t>(geometry.clamped_cursor)];
+    const std::size_t line_count = wrap_codex_body(renderer, style, geometry, selected).size();
+    layout.max_body_scroll = static_cast<float>(last_body_scroll(geometry, line_count));
+  }
+  layout.first_row = geometry.first_row;
   for (int i = geometry.first_row; codex_row_visible(geometry, i); ++i) {
     const CodexRow &row = geometry.rows[static_cast<std::size_t>(i)];
     layout.list_rows.push_back(CodexListRow{
@@ -268,15 +298,8 @@ void draw_codex_list(platform::Renderer &renderer, const ui::PanelStyle &style, 
 void draw_codex_body(platform::Renderer &renderer, const ui::PanelStyle &style, const CodexGeometry &geometry,
                      const codex::CodexEntry &selected, float scroll) {
   const ui::FontFamily &quest_fonts = style.family(ui::FontRole::Quest);
-  const auto measure = [&](std::string_view text, ui::FontStyle font_style) -> float {
-    return renderer.measure_text(quest_fonts.get(font_style), text, style.font_size_body);
-  };
-  const std::vector<ui::StyledLine> body_lines =
-      ui::wrap_styled(ui::parse_styled(selected.body), geometry.body_w, measure);
-
-  const int visible_body = geometry.visible_rows;
-  const float max_scroll = std::max(0.f, static_cast<float>(body_lines.size()) - static_cast<float>(visible_body));
-  const int first_body = std::clamp(static_cast<int>(scroll), 0, static_cast<int>(max_scroll));
+  const std::vector<ui::StyledLine> body_lines = wrap_codex_body(renderer, style, geometry, selected);
+  const int first_body = std::clamp(static_cast<int>(scroll), 0, last_body_scroll(geometry, body_lines.size()));
 
   float body_y = geometry.content_top;
   renderer.draw(platform::DrawText{
@@ -287,7 +310,7 @@ void draw_codex_body(platform::Renderer &renderer, const ui::PanelStyle &style, 
       .colour = style.speaker,
   });
   body_y += geometry.header_h;
-  for (int i = first_body; std::cmp_less(i, body_lines.size()) && i < first_body + visible_body; ++i) {
+  for (int i = first_body; std::cmp_less(i, body_lines.size()) && i < first_body + geometry.body_rows; ++i) {
     ui::draw_styled(renderer, quest_fonts, body_lines[static_cast<std::size_t>(i)].segments, style.font_size_body,
                     style.body, {.x = geometry.body_x, .y = body_y});
     body_y += geometry.line_h;
@@ -333,7 +356,7 @@ void apply_codex_pointer(const Engine &engine, CodexState &state, const input::I
     focus_hovered_codex_row(state, layout, cursor);
   if (intent.scroll_y != 0.f) {
     if (cursor_in(cursor, layout.body_rect)) {
-      state.body_scroll = std::max(0.f, state.body_scroll - intent.scroll_y);
+      state.body_scroll = std::clamp(state.body_scroll - intent.scroll_y, 0.f, layout.max_body_scroll);
     } else if (const int steps = ui::scroll_row_delta(intent.scroll_y); steps != 0 && rows > 0) {
       state.cursor = ui::wrap_cursor(state.cursor, steps, rows);
       state.body_scroll = 0.f;
@@ -359,6 +382,11 @@ void update_codex(Engine &engine, CodexState &state, const codex::Registry &code
       state.cursor = ui::wrap_cursor(state.cursor, intent.navigate_y, rows);
     state.body_scroll = 0.f;
   }
+
+  // Remember the window, so the next step scrolls only when the cursor leaves it.
+  const CodexLayout visible = codex_panel_layout(engine.renderer(), engine.render.panel_skin.style, state,
+                                                 engine.screen_viewport(), engine.input_mapper.last_device());
+  state.list_scroll = visible.first_row;
 }
 
 void render_codex(const Engine &engine, const CodexState &state, platform::Renderer &renderer,

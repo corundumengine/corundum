@@ -113,6 +113,7 @@ set(TEST_SOURCES
     ui/test_styled_text.cpp
     ui/test_toast.cpp
     ui/test_ui_draw.cpp
+    ui/test_window_rows.cpp
     ui/test_word_wrap.cpp
     ui/test_word_wrap_styled.cpp
 

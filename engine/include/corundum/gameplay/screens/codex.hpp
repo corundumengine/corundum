@@ -28,7 +28,8 @@ namespace corundum::gameplay::screens {
 [[nodiscard]] std::vector<codex::CodexEntry> build_codex_entries(const codex::Registry &registry,
                                                                  const world::FlagStore &flags);
 
-/** Codex-screen state: the highlighted row and the cached unlocked-entry list.
+/** Codex-screen state: the highlighted row, body scroll, list scroll, and the cached
+ *  unlocked-entry list.
  *
  *  A stateful class — the cached rows outlive a single call and are
  *  invalidated only by an unlock or an explicit open, mirroring WorldArea::above_z_cache.
@@ -39,6 +40,11 @@ struct CodexState {
 
   /** First wrapped line of the selected entry's body to draw. */
   float body_scroll{};
+
+  /** First visible list row, counting category headers; keeps the list still while the cursor
+   *  moves inside it.
+   */
+  int list_scroll{};
 
   /** True when `entries` no longer reflects the registry + flags; refresh_codex() rebuilds. */
   bool dirty{true};
@@ -72,11 +78,19 @@ struct CodexLayout {
   /** Right-hand detail pane; wheel over it scrolls the body. */
   ui::RowRect body_rect{};
 
+  /** Largest useful `CodexState::body_scroll`: the last body line sits at the pane's bottom. */
+  float max_body_scroll{};
+
+  /** Index of `list_rows.front()` among all list rows, counting category headers. */
+  int first_row{};
+
   /** Only the rows currently visible, in draw order. */
   std::vector<CodexListRow> list_rows{};
 };
 
-/** Compute the codex panel's visible geometry for `viewport`. */
+/** Compute the codex panel's visible geometry for `viewport`. Word-wraps the selected entry's
+ *  body to find `max_body_scroll`.
+ */
 [[nodiscard]] CodexLayout codex_panel_layout(const platform::Renderer &renderer, const ui::PanelStyle &style,
                                              const CodexState &state, core::math::Vec2 viewport,
                                              input::InputDevice last_device);
@@ -89,7 +103,7 @@ struct CodexLayout {
  *  @param renderer    Platform renderer; receives DrawRect, nine-patch DrawSprite, and DrawText commands.
  *  @param style       Dialog text style; reused so the codex matches dialogue.
  *  @param border      Pre-loaded nine-patch frame; the same one the dialogue box uses.
- *  @param state       Entries, highlighted row and body scroll; cursor and body scroll are clamped locally.
+ *  @param state       Entries, highlighted row, body scroll and list scroll; cursor and scrolls are clamped locally.
  *  @param viewport    Screen size in pixels; the panel is centered within this.
  *  @param last_device Device of the player's most recent press; picks the footer glyphs.
  */

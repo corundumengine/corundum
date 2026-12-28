@@ -148,6 +148,48 @@ TEST_CASE("inventory_panel_layout: windows item rows and keeps hit rects inside 
   CHECK(corundum::ui::hovered_row(centre, layout.rows) == 0);
 }
 
+TEST_CASE("journal_panel_layout: highlighting the last quest fills the panel with the quests above it") {
+  const RecordingRenderer renderer;
+  const JournalState state{.cursor = 29};
+
+  const JournalLayout layout = screens::journal_panel_layout(
+      renderer, {}, make_journal_entries(30), state, {.x = 1280.f, .y = 720.f}, corundum::input::InputDevice::Keyboard);
+
+  CHECK_EQ(layout.first_row + layout.visible_rows, 30);
+  CHECK_EQ(layout.visible_rows, 7);
+}
+
+TEST_CASE("inventory_panel_layout: highlighting the last item fills the panel despite group headers") {
+  using corundum::gameplay::item::ItemCategory;
+
+  const RecordingRenderer renderer;
+  std::vector<screens::InventoryLine> lines(28, {.category = ItemCategory::Apparel, .count = 1, .name = "Boots"});
+  lines.push_back({.category = ItemCategory::Potion, .count = 1, .name = "Tonic"});
+  lines.push_back({.category = ItemCategory::Weapon, .count = 1, .name = "Sword"});
+
+  const InventoryLayout layout =
+      screens::inventory_panel_layout(renderer, {}, lines, {}, /*cursor=*/29, /*scroll=*/0, {.x = 1280.f, .y = 720.f});
+
+  CHECK_EQ(layout.first_row + layout.visible_rows, 30);
+  CHECK_EQ(layout.visible_rows, 15);
+}
+
+TEST_CASE("inventory_panel_layout: the gaps between groups count towards the height") {
+  using corundum::gameplay::item::ItemCategory;
+
+  const RecordingRenderer renderer;
+  std::vector<screens::InventoryLine> lines(28, {.category = ItemCategory::Apparel, .count = 1, .name = "Boots"});
+  lines.push_back({.category = ItemCategory::Potion, .count = 1, .name = "Tonic"});
+  lines.push_back({.category = ItemCategory::Weapon, .count = 1, .name = "Sword"});
+
+  // 8 px shorter than above: the 15 rows still fit without their two gaps, but not with them.
+  const InventoryLayout layout =
+      screens::inventory_panel_layout(renderer, {}, lines, {}, /*cursor=*/29, /*scroll=*/0, {.x = 1280.f, .y = 712.f});
+
+  CHECK_EQ(layout.first_row + layout.visible_rows, 30);
+  CHECK_EQ(layout.visible_rows, 14);
+}
+
 TEST_CASE("inventory_panel_layout: a scroll offset moves first_row") {
   RecordingRenderer renderer;
   const corundum::ui::PanelStyle style{};
