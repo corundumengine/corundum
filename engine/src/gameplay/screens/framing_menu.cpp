@@ -6,6 +6,7 @@
 #include <corundum/core/math/vec.hpp>
 #include <corundum/platform/renderer.hpp>
 #include <corundum/platform/resource_ids.hpp>
+#include <corundum/ui/choice_cursor.hpp>
 #include <corundum/ui/font_family.hpp>
 #include <corundum/ui/nine_patch.hpp>
 #include <corundum/ui/panel_style.hpp>
@@ -13,6 +14,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdlib>
 #include <span>
 #include <string_view>
 #include <utility>
@@ -109,6 +111,19 @@ void framing_menu_render(platform::Renderer &renderer, const ui::PanelStyle &sty
                     selected);
     y += line_h;
   }
+}
+
+int move_framing_cursor(int cursor, int delta, std::span<const bool> enabled) noexcept {
+  const int row_count = static_cast<int>(enabled.size());
+  const int direction = delta < 0 ? -1 : 1;
+  int row = std::clamp(cursor, 0, row_count - 1);
+  for (int moved = 0; moved < std::abs(delta); ++moved) {
+    int next = ui::wrap_cursor(row, direction, row_count);
+    while (next != row && !enabled[static_cast<std::size_t>(next)])
+      next = ui::wrap_cursor(next, direction, row_count);
+    row = next;
+  }
+  return row;
 }
 
 } // namespace corundum::gameplay::screens::detail

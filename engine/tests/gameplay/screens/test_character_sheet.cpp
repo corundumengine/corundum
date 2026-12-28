@@ -11,6 +11,7 @@
 #include <corundum/gameplay/screens/modes.hpp>
 #include <corundum/input/physical_input.hpp>
 #include <corundum/platform/renderer.hpp>
+#include <corundum/ui/choice_cursor.hpp>
 #include <corundum/ui/panel_style.hpp>
 #include <corundum/world/flags.hpp>
 #include <corundum/world/ui_stack.hpp>
@@ -189,6 +190,18 @@ TEST_CASE("character sheet: render lists held items with a stack suffix") {
 
   CHECK(find_text(renderer, "Potion x2") != nullptr);
   CHECK(find_text(renderer, "Sword") != nullptr);
+}
+
+TEST_CASE("character sheet: an empty inventory column draws a highlighted (empty) row") {
+  RecordingRenderer renderer;
+  const corundum::ui::PanelStyle style{};
+  const CharacterInfo info{};
+
+  screens::character_sheet_render(renderer, style, make_border(), info, {.x = 800.f, .y = 600.f},
+                                  corundum::input::InputDevice::Keyboard, {.section = 2, .row = 0});
+
+  CHECK(find_text(renderer, "(empty)") != nullptr);
+  CHECK(find_text(renderer, corundum::ui::k_choice_cursor) != nullptr);
 }
 
 TEST_CASE("character sheet: render draws no rule rows and no capacity suffix when unset") {

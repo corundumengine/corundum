@@ -290,6 +290,10 @@ void update_loot(Engine &engine, Gameplay &gameplay, const input::InputIntent &i
     adjust_flag(engine.flags, player_key, -1);
     adjust_flag(engine.flags, container_key, 1);
   }
+
+  // Moving a stack's last unit removes its row, which can leave the cursor past the end.
+  const int rows_left = selected.count == 1 ? rows - 1 : rows;
+  gameplay.loot_screen.cursor = std::clamp(gameplay.loot_screen.cursor, 0, std::max(0, rows_left - 1));
 }
 
 void render_loot(const Engine &engine, const Gameplay &gameplay, platform::Renderer &renderer,

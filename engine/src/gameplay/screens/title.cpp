@@ -14,7 +14,6 @@
 #include <corundum/input/actions.hpp>
 #include <corundum/input/physical_input.hpp>
 #include <corundum/platform/renderer.hpp>
-#include <corundum/ui/choice_cursor.hpp>
 #include <corundum/ui/input_glyph.hpp>
 #include <corundum/ui/nine_patch.hpp>
 #include <corundum/ui/panel_style.hpp>
@@ -56,6 +55,16 @@ std::span<const std::string_view> title_labels(const TitleState &state,
   const int count = title_visible_row_count(state.credits_available);
   for (int row = 0; row < count; ++row)
     storage[static_cast<std::size_t>(row)] = title_row_label(title_row_at(row, state.credits_available));
+  return {storage.data(), static_cast<std::size_t>(count)};
+}
+
+/** Which of the visible rows can be chosen, packed into `storage` like title_labels(). */
+std::span<const bool> title_enabled_rows(const TitleState &state, std::array<bool, k_title_row_count> &storage) {
+  const int count = title_visible_row_count(state.credits_available);
+  for (int row = 0; row < count; ++row) {
+    storage[static_cast<std::size_t>(row)] =
+        title_row_enabled(title_row_at(row, state.credits_available), state.continue_available);
+  }
   return {storage.data(), static_cast<std::size_t>(count)};
 }
 
@@ -104,17 +113,12 @@ void title_panel_render(platform::Renderer &renderer, const ui::PanelStyle &styl
                         input::InputDevice last_device) {
   std::array<std::string_view, k_title_row_count> storage{};
   const std::span<const std::string_view> labels = title_labels(state, storage);
-  std::array<bool, k_title_row_count> enabled{};
-  const int row_count = static_cast<int>(labels.size());
-  for (int row = 0; row < row_count; ++row) {
-    enabled[static_cast<std::size_t>(row)] =
-        title_row_enabled(title_row_at(row, state.credits_available), state.continue_available);
-  }
+  std::array<bool, k_title_row_count> enabled_storage{};
+  const std::span<const bool> enabled = title_enabled_rows(state, enabled_storage);
 
   const detail::FramingMenuLayout framing =
       detail::framing_menu_layout(renderer, style, viewport, labels, title, title_footer(last_device));
-  detail::framing_menu_render(renderer, style, border, framing, labels,
-                              std::span<const bool>(enabled).first(labels.size()), state.cursor, title,
+  detail::framing_menu_render(renderer, style, border, framing, labels, enabled, state.cursor, title,
                               title_footer(last_device), viewport);
 }
 
@@ -125,15 +129,8 @@ namespace {
  *  follows the Credits row's visibility, so the cursor never lands on a hidden row.
  */
 void move_title_cursor(TitleState &state, int delta) noexcept {
-  const int rows = title_visible_row_count(state.credits_available);
-  int row = std::clamp(state.cursor, 0, rows - 1);
-  for (int step = 0; step < rows; ++step) {
-    row = ui::wrap_cursor(row, delta, rows);
-    if (title_row_enabled(title_row_at(row, state.credits_available), state.continue_available)) {
-      state.cursor = row;
-      return;
-    }
-  }
+  std::array<bool, k_title_row_count> storage{};
+  state.cursor = detail::move_framing_cursor(state.cursor, delta, title_enabled_rows(state, storage));
 }
 
 /** Apply mouse intent to the title: a hovered enabled row takes focus and the wheel moves the cursor. */

@@ -10,6 +10,7 @@
 #include <corundum/gameplay/screens/inventory_panel.hpp>
 #include <corundum/gameplay/screens/journal.hpp>
 #include <corundum/gameplay/screens/modes.hpp>
+#include <corundum/gameplay/screens/save_load.hpp>
 #include <corundum/input/actions.hpp>
 #include <corundum/input/input_intent.hpp>
 #include <corundum/input/physical_input.hpp>
@@ -21,6 +22,7 @@
 
 #include <cstddef>
 #include <filesystem>
+#include <format>
 
 namespace {
 
@@ -182,6 +184,30 @@ TEST_CASE("mouse: hovering an inventory row moves focus, and the wheel steps the
   // A stationary pointer does not re-focus; the wheel moves one row up (wrapping to 1).
   step_mouse(engine, row2, row2, /*clicked=*/false, /*scroll=*/1.f);
   CHECK(gameplay.inventory_screen.cursor == 1);
+
+  engine.cleanup();
+}
+
+TEST_CASE("mouse: hovering a row of a scrolled save list highlights the row under the pointer") {
+  corundum::Engine engine{};
+  init_engine(engine);
+  corundum::gameplay::Gameplay gameplay{engine};
+  screens::SaveLoadState &state = gameplay.save_load_screen;
+  for (int i = 0; i < 30; ++i)
+    state.slots.push_back({.slot_id = std::format("slot_{:02}", i)});
+  state.cursor = 20;
+  engine.scene.ui.push(screens::SaveLoad);
+
+  const screens::SaveLoadLayout layout = screens::save_load_panel_layout(
+      engine.renderer(), engine.render.panel_skin.style, state, viewport(engine), engine.input_mapper.last_device());
+  REQUIRE(layout.rows.first_row > 0);
+  const corundum::core::math::Vec2 second_row{
+      .x = layout.rows.row_pos.x + 5.f,
+      .y = layout.rows.row_pos.y + (1.5f * layout.rows.row_height),
+  };
+
+  step_mouse(engine, second_row, {.x = second_row.x - 10.f, .y = second_row.y});
+  CHECK_EQ(state.cursor, layout.rows.first_row + 1);
 
   engine.cleanup();
 }

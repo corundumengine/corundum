@@ -49,4 +49,15 @@ void framing_menu_render(platform::Renderer &renderer, const ui::PanelStyle &sty
                          std::span<const bool> enabled, int cursor, std::string_view heading, std::string_view footer,
                          core::math::Vec2 viewport);
 
+/** Row a framing menu's cursor lands on after moving `delta` enabled rows from `cursor`.
+ *
+ *  Wraps at both ends and passes over disabled rows without counting them. Stays put when no
+ *  other row is enabled.
+ *
+ *  @param cursor  Starting row; clamped into range.
+ *  @param enabled One flag per row.
+ *  @pre `enabled` is not empty.
+ */
+[[nodiscard]] int move_framing_cursor(int cursor, int delta, std::span<const bool> enabled) noexcept;
+
 } // namespace corundum::gameplay::screens::detail

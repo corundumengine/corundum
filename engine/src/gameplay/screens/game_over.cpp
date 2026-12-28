@@ -13,7 +13,6 @@
 #include <corundum/input/actions.hpp>
 #include <corundum/input/physical_input.hpp>
 #include <corundum/platform/renderer.hpp>
-#include <corundum/ui/choice_cursor.hpp>
 #include <corundum/ui/input_glyph.hpp>
 #include <corundum/ui/nine_patch.hpp>
 #include <corundum/ui/panel_style.hpp>
@@ -36,6 +35,14 @@ constexpr std::string_view k_game_over_heading = "Game Over";
 std::string game_over_footer(input::InputDevice last_device) {
   return std::format("{} Select   {} Close", ui::input_glyph(input::Action::Activate, last_device),
                      ui::input_glyph(input::Action::Cancel, last_device));
+}
+
+/** Which rows can be chosen: Reload needs a last slot, and the others always can. */
+std::array<bool, k_game_over_row_count> game_over_enabled_rows(const GameOverState &state) {
+  std::array<bool, k_game_over_row_count> enabled{};
+  for (int row = 0; row < k_game_over_row_count; ++row)
+    enabled[static_cast<std::size_t>(row)] = game_over_row_at(row) != GameOverRow::Reload || state.reload_available;
+  return enabled;
 }
 
 std::array<std::string_view, k_game_over_row_count> game_over_labels() {
@@ -81,11 +88,7 @@ void game_over_panel_render(platform::Renderer &renderer, const ui::PanelStyle &
                             const ui::NinePatchBorder &border, const GameOverState &state, core::math::Vec2 viewport,
                             input::InputDevice last_device) {
   const std::array<std::string_view, k_game_over_row_count> labels = game_over_labels();
-  std::array<bool, k_game_over_row_count> enabled{};
-  for (int row = 0; row < k_game_over_row_count; ++row) {
-    const GameOverRow command = game_over_row_at(row);
-    enabled[static_cast<std::size_t>(row)] = command != GameOverRow::Reload || state.reload_available;
-  }
+  const std::array<bool, k_game_over_row_count> enabled = game_over_enabled_rows(state);
 
   const detail::FramingMenuLayout framing = detail::framing_menu_layout(
       renderer, style, viewport, labels, k_game_over_heading, game_over_footer(last_device));
@@ -102,15 +105,14 @@ void apply_game_over_pointer(const Engine &engine, GameOverState &state, const i
   const GameOverLayout layout = game_over_panel_layout(engine.renderer(), engine.render.panel_skin.style,
                                                        engine.screen_viewport(), engine.input_mapper.last_device());
   const core::math::Vec2 cursor = intent_cursor(intent);
+  const std::array<bool, k_game_over_row_count> enabled = game_over_enabled_rows(state);
   if (pointer_focus(intent)) {
-    if (const int hovered = ui::hovered_row(cursor, layout.rows); hovered >= 0) {
-      const GameOverRow row = game_over_row_at(hovered);
-      if (row != GameOverRow::Reload || state.reload_available)
-        state.cursor = hovered;
-    }
+    if (const int hovered = ui::hovered_row(cursor, layout.rows);
+        hovered >= 0 && enabled[static_cast<std::size_t>(hovered)])
+      state.cursor = hovered;
   }
   if (const int steps = ui::scroll_row_delta(intent.scroll_y); steps != 0)
-    state.cursor = ui::wrap_cursor(state.cursor, steps, k_game_over_row_count);
+    state.cursor = detail::move_framing_cursor(state.cursor, steps, enabled);
 }
 
 /** Run the game-over row the player activated. */
@@ -134,7 +136,7 @@ void update_game_over(Engine &engine, Gameplay &gameplay, const input::InputInte
   apply_game_over_pointer(engine, state, intent);
 
   if (intent.navigate_y != 0)
-    state.cursor = ui::wrap_cursor(state.cursor, intent.navigate_y, k_game_over_row_count);
+    state.cursor = detail::move_framing_cursor(state.cursor, intent.navigate_y, game_over_enabled_rows(state));
   if (!intent.activate)
     return;
 

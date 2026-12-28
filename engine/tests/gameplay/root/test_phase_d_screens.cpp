@@ -118,6 +118,40 @@ TEST_CASE("loot: Activate moves one unit from the container to the player") {
   engine.cleanup();
 }
 
+TEST_CASE("loot: taking the last unit of the bottom row moves the cursor to the new bottom row") {
+  const auto engine = std::make_unique<corundum::Engine>();
+  init_engine(*engine);
+  corundum::gameplay::Gameplay gameplay{*engine};
+  engine->flags[corundum::gameplay::item::container_item_flag_key("chest", "bread")] = 3;
+  engine->flags[corundum::gameplay::item::container_item_flag_key("chest", "salt")] = 1;
+  gameplay.open_container("chest");
+  gameplay.loot_screen.cursor = 1;
+
+  press(*engine, corundum::input::Action::Activate);
+
+  REQUIRE_EQ(corundum::world::visit_count(engine->flags, "item.salt"), 1);
+  CHECK_EQ(gameplay.loot_screen.cursor, 0);
+
+  engine->cleanup();
+}
+
+TEST_CASE("loot: taking one unit of a larger stack leaves the cursor on it") {
+  const auto engine = std::make_unique<corundum::Engine>();
+  init_engine(*engine);
+  corundum::gameplay::Gameplay gameplay{*engine};
+  engine->flags[corundum::gameplay::item::container_item_flag_key("chest", "bread")] = 3;
+  engine->flags[corundum::gameplay::item::container_item_flag_key("chest", "salt")] = 2;
+  gameplay.open_container("chest");
+  gameplay.loot_screen.cursor = 1;
+
+  press(*engine, corundum::input::Action::Activate);
+
+  REQUIRE_EQ(corundum::world::visit_count(engine->flags, "item.salt"), 1);
+  CHECK_EQ(gameplay.loot_screen.cursor, 1);
+
+  engine->cleanup();
+}
+
 TEST_CASE("open_shop: a known shop opens the barter screen on it") {
   const auto engine = std::make_unique<corundum::Engine>();
   init_engine(*engine);

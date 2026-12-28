@@ -238,6 +238,8 @@ void character_sheet_render(platform::Renderer &renderer, const ui::PanelStyle &
   for (const InventoryLine &line : info.inventory) {
     inventory_rows.push_back(line.count > 1 ? std::format("{} x{}", line.name, line.count) : line.name);
   }
+  if (inventory_rows.empty())
+    inventory_rows.emplace_back(k_empty_label);
   draw_section_rows(renderer, style, sections.inventory, y, inventory_rows, cursor.section == 2 ? cursor.row : -1);
 
   const std::string footer = std::format(

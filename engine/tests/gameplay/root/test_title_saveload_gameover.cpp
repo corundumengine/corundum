@@ -69,6 +69,11 @@ void init_engine(corundum::Engine &engine, bool show_title) {
   REQUIRE(engine.initialize(make_config(show_title)).has_value());
 }
 
+/** Turn the wheel `notches` rows down in one step, as a fast flick does. */
+void wheel_down(corundum::Engine &engine, int notches) {
+  static_cast<void>(engine.update_engine_screens({.scroll_y = -static_cast<float>(notches)}));
+}
+
 /** Route one physical action press through the engine's UI step, exactly as the fixed-step
  *  loop does.
  */
@@ -406,6 +411,62 @@ TEST_CASE("game over: Reload is disabled without a last slot and reloads when se
   CHECK(engine.scene.ui.empty());
 
   engine.cleanup();
+}
+
+TEST_CASE("game over: Up from Load skips Reload while it is disabled") {
+  const auto engine = std::make_unique<corundum::Engine>();
+  init_engine(*engine, /*show_title=*/false);
+  corundum::gameplay::Gameplay gameplay{*engine};
+  gameplay.open_game_over();
+  REQUIRE_FALSE(gameplay.game_over_screen.reload_available);
+  REQUIRE_EQ(gameplay.game_over_screen.cursor, 1); // Load
+
+  press(*engine, corundum::input::Action::MoveUp);
+  CHECK_EQ(gameplay.game_over_screen.cursor, 2); // Return to Title
+
+  engine->cleanup();
+}
+
+TEST_CASE("game over: Up from Load reaches Reload while it is enabled") {
+  const auto engine = std::make_unique<corundum::Engine>();
+  init_engine(*engine, /*show_title=*/false);
+  corundum::gameplay::Gameplay gameplay{*engine};
+  gameplay.open_game_over();
+  gameplay.game_over_screen.reload_available = true;
+  REQUIRE_EQ(gameplay.game_over_screen.cursor, 1); // Load
+
+  press(*engine, corundum::input::Action::MoveUp);
+  CHECK_EQ(gameplay.game_over_screen.cursor, 0); // Reload
+
+  engine->cleanup();
+}
+
+TEST_CASE("game over: each wheel notch in a fast flick moves one enabled row") {
+  const auto engine = std::make_unique<corundum::Engine>();
+  init_engine(*engine, /*show_title=*/false);
+  corundum::gameplay::Gameplay gameplay{*engine};
+  gameplay.open_game_over();
+  REQUIRE_FALSE(gameplay.game_over_screen.reload_available);
+  REQUIRE_EQ(gameplay.game_over_screen.cursor, 1); // Load
+
+  wheel_down(*engine, 3);                        // Return to Title, Load, Return to Title
+  CHECK_EQ(gameplay.game_over_screen.cursor, 2); // Return to Title
+
+  engine->cleanup();
+}
+
+TEST_CASE("title: each wheel notch in a fast flick moves one enabled row") {
+  const auto engine = std::make_unique<corundum::Engine>();
+  init_engine(*engine, /*show_title=*/true);
+  corundum::gameplay::Gameplay gameplay{*engine};
+  gameplay.title_screen.continue_available = false;
+  gameplay.title_screen.credits_available = false;
+  gameplay.title_screen.cursor = 4; // Quit
+
+  wheel_down(*engine, 2);                    // New Game (Continue is disabled), Load
+  CHECK_EQ(gameplay.title_screen.cursor, 2); // Load
+
+  engine->cleanup();
 }
 
 TEST_CASE("game over: Return to Title resets the session") {

@@ -77,7 +77,7 @@ struct CharacterSheetState {
 /** Number of highlightable rows in `section`, always at least 1.
  *
  *  Stats holds one row per ruleset row and Gold; Equipment holds one row per known slot (or the
- *  single "(empty)" row); Inventory holds one row per held item.
+ *  single "(empty)" row); Inventory holds one row per held item (or the single "(empty)" row).
  *
  *  @param info    Character sheet values.
  *  @param section Section index; out-of-range values clamp to 0.

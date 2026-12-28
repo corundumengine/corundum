@@ -302,7 +302,7 @@ void apply_save_load_pointer(const Engine &engine, SaveLoadState &state, const i
   const core::math::Vec2 cursor = intent_cursor(intent);
   if (pointer_focus(intent)) {
     if (const int hovered = ui::hovered_row(cursor, layout.rows); hovered >= 0)
-      state.cursor = layout.rows.first_row + hovered;
+      state.cursor = hovered;
   }
   if (const int steps = ui::scroll_row_delta(intent.scroll_y); steps != 0 && rows > 0)
     state.cursor = ui::wrap_cursor(state.cursor, steps, rows);
