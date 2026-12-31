@@ -32,8 +32,7 @@ namespace corundum::platform::glfw {
   desc.height = height;
   desc.num_mipmaps = 1;
   desc.pixel_format = SG_PIXELFORMAT_RGBA8;
-  desc.usage.immutable = true;
-  desc.data.mip_levels[0] = {.ptr = pixels.data(), .size = rgba8_byte_count(width, height)};
+  desc.data = {.ptr = pixels.data(), .size = rgba8_byte_count(width, height)};
   desc.label = label;
 
   const sg_image image = sg_make_image(&desc);

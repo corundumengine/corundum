@@ -92,8 +92,8 @@ FetchContent_MakeAvailable(sdl_gamecontrollerdb)
 
 FetchContent_Declare(
     sokol
-    URL      https://github.com/floooh/sokol/archive/efeb77603e24daea7d1dd6445b9358bb5d82533b.tar.gz # master on 17-Oct-2026
-    URL_HASH SHA256=0500b6bf1e10e35a85c28435ec27bb06dbad0948536e5ea37554453842aa0f0f
+    URL      https://github.com/floooh/sokol/archive/3cfdd911c21bec5cdbc7d404bb46df07415c0605.tar.gz # master on 29-Dec-2026
+    URL_HASH SHA256=fc172a111f03e0fb570aace925f617a810768b3bfca1f30e0f23b38dfb0181b2
 )
 FetchContent_MakeAvailable(sokol)
 
