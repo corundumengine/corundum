@@ -52,8 +52,8 @@ endif()
 
 FetchContent_Declare(
     imgui
-    URL      https://github.com/ocornut/imgui/archive/refs/tags/v1.93.0.tar.gz
-    URL_HASH SHA256=f7bf6bc76e5d79d40d751096663e6c5d18daf08129dd52e7f7b09e4251c8eeee
+    URL      https://github.com/ocornut/imgui/archive/refs/tags/v1.93.1.tar.gz
+    URL_HASH SHA256=ab054563b427b32d3096a1bd975813d355aaabecfeb537f13cfda9d1dedfe2af
 )
 FetchContent_MakeAvailable(imgui)
 
@@ -85,8 +85,8 @@ set_target_properties(glfw freetype PROPERTIES SYSTEM TRUE)
 # only: the repository has no CMakeLists.txt, so MakeAvailable just populates the source tree.
 FetchContent_Declare(
     sdl_gamecontrollerdb
-    URL      https://github.com/mdqinc/SDL_GameControllerDB/archive/ff333823a85ae896e73f4c53670932cf0f728adb.tar.gz # master on 20-Oct-2026
-    URL_HASH SHA256=dea50426cb94a7b0575f25d861997074834bf98b5a696037f66a1913a2d6b8e1
+    URL      https://github.com/mdqinc/SDL_GameControllerDB/archive/ad9777100860e892d4970b7061e0efddd08f9f8a.tar.gz # master on 27-Dec-2026
+    URL_HASH SHA256=0357b7f1c80406c9f46ad581b54e4c44daf8664864c871ae94fc134c870f2a40
 )
 FetchContent_MakeAvailable(sdl_gamecontrollerdb)
 
@@ -99,15 +99,15 @@ FetchContent_MakeAvailable(sokol)
 
 FetchContent_Declare(
     stb
-    URL      https://github.com/nothings/stb/archive/a7d4c2175630e1ea5b6f8dd00ab96fed0b97b96d.tar.gz # master on 20-Oct-2026
-    URL_HASH SHA256=ae498e10fadeba0c2e7aa86c71cc9989c4d895201cd26b8b72061c76cfde4edf
+    URL      https://github.com/nothings/stb/archive/21866938dc8288aec83f31bb02e655a0d3847cd7.tar.gz # master on 11-Dec-2026
+    URL_HASH SHA256=53acae7521c3456309e5ca44a738819040e2c458b1a8e808d2950abbea5e146c
 )
 FetchContent_MakeAvailable(stb)
 
 FetchContent_Declare(
     miniaudio
-    URL      https://github.com/mackron/miniaudio/archive/refs/tags/0.11.25.tar.gz
-    URL_HASH SHA256=b900edcffe979816e2560a0580b9b1216d674b4f17fbadeca8f777a7f8ab0274
+    URL      https://github.com/mackron/miniaudio/archive/refs/tags/0.11.26.tar.gz
+    URL_HASH SHA256=838ba55a21c9142adf7b76bdc4351e5cd8b7ae128f46b25ec25f94ae9969c600
     # Header-only use: a SOURCE_SUBDIR with no CMakeLists.txt makes MakeAvailable only populate the
     # source tree, never configure or build miniaudio's own examples and tests.
     SOURCE_SUBDIR  header-only
