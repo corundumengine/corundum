@@ -31,7 +31,7 @@ jobs:
         os: [macos-15, windows-latest, ubuntu-latest]
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       # brew's auto-update costs every run a full `brew update`; the runner
       # image's formula snapshot is at most about a week old, and the ccache key
