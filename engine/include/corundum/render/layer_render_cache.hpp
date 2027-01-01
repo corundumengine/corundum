@@ -4,8 +4,12 @@
 #pragma once
 #include <corundum/world/tilemap/tilemap.hpp>
 
+#include <concepts>
 #include <cstdint>
 #include <limits>
+#include <ranges>
+#include <span>
+#include <string_view>
 #include <vector>
 
 namespace corundum::render {
@@ -13,7 +17,8 @@ namespace corundum::render {
 /** Flat per-cell lookups the tile pass reads instead of a TilemapLayer's flat_maps.
  *
  *  Built from a loaded layer when its area loads, and owned beside that tilemap (MapData,
- *  ChunkEntry). Render state never mutates a tilemap after load, so the cache cannot go stale.
+ *  ChunkEntry). Render state never mutates a tilemap after load, so the lookups cannot go stale.
+ *  `visible` is the exception: update_layer_visibility() rewrites it as conditions change.
  *  Every vector is indexed by world::tilemap::cell_index().
  */
 struct LayerRenderCache {
@@ -31,9 +36,26 @@ struct LayerRenderCache {
 
   /** Highest elevation in the layer; 0 when the layer has no elevation data. */
   std::uint8_t max_elevation{0};
+
+  /** Whether the layer is drawn. A layer with a `when` condition starts hidden and stays so until
+   *  update_layer_visibility() finds that the condition holds.
+   */
+  bool visible{true};
 };
 
 /** One cache per layer of `tilemap`, in layer order. */
 [[nodiscard]] std::vector<LayerRenderCache> build_layer_render_caches(const world::tilemap::Tilemap &tilemap);
+
+/** Show each conditional layer of `tilemap` whose `when` text `holds`, and hide the others. Layers
+ *  without a condition are left alone.
+ *  @param caches `tilemap`'s caches, parallel to its layers.
+ */
+template <std::predicate<std::string_view> Holds>
+void update_layer_visibility(const world::tilemap::Tilemap &tilemap, std::span<LayerRenderCache> caches,
+                             const Holds &holds) {
+  for (auto &&[layer, cache] : std::views::zip(tilemap.layers, caches))
+    if (!layer.when.empty())
+      cache.visible = holds(layer.when);
+}
 
 } // namespace corundum::render

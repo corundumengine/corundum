@@ -537,6 +537,11 @@ void Gameplay::fixed_step(float dt) {
     screens::dialog_box_advance(dialog_box, *dialogue, dt, engine.render.text_speed);
 
   quest::tick_quests(quests, engine.flags, engine.scene.zone_id);
+
+  // Last, so a flag or quest stage set anywhere in this step shows on the map in the next frame.
+  render::update_layer_visibility(engine.render, [&](std::string_view when) {
+    return layer_conditions_.holds(when, engine.flags, quests, engine.scene.zone_id);
+  });
 }
 
 std::string Gameplay::current_location_name() const {

@@ -54,7 +54,7 @@ void draw_visibility_icon(ImDrawList *dl, const ThemeColors &theme, const ImVec2
     dl->AddCircle(center, radius, color, 0, 2.f);
 }
 
-/** One layer row: background, name (with the depth-sorted marker) and visibility eye. */
+/** One layer row: background, name (with the depth-sorted and conditional markers) and visibility eye. */
 void draw_layer_row(ImDrawList *dl, const EditorState &state, const ThemeColors &theme, int index,
                     const ImVec2 &win_pos) {
   const bool active = (index == state.active_layer);
@@ -70,6 +70,8 @@ void draw_layer_row(ImDrawList *dl, const EditorState &state, const ThemeColors 
   std::string label = state.map.layers[layer_index].name;
   if (state.map.layers[layer_index].depth_sorted)
     label += " [S]";
+  if (!state.map.layers[layer_index].when.empty())
+    label += " [?]";
   text_role(theme, active ? TextRole::Active : TextRole::Muted, label);
 
   const float icon_x = PALETTE_W - 1.f - text_h - 4.f;

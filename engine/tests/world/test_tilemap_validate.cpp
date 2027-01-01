@@ -6,6 +6,8 @@
 #include <corundum/world/tilemap/tilemap.hpp>
 
 #include <cstddef>
+#include <string>
+#include <vector>
 
 namespace ctt = corundum::world::tilemap;
 
@@ -176,4 +178,29 @@ TEST_CASE("validate - layer tile count mismatch is flagged") {
   const auto errors = ctt::validate(tm);
   REQUIRE(errors.size() == 1);
   CHECK(errors[0].find("expected 4") != std::string::npos);
+}
+
+TEST_CASE("validate - a conditional layer with neither elevation nor ramps is valid") {
+  auto tm = make_valid_map();
+  tm.layers[0].when = "hearth_lit";
+
+  CHECK_EQ(ctt::validate(tm), std::vector<std::string>{});
+}
+
+TEST_CASE("validate - a conditional layer with elevation is reported") {
+  auto tm = make_valid_map();
+  tm.layers[0].when = "hearth_lit";
+  tm.layers[0].elevation = {0, 0, 0, 1};
+
+  CHECK_EQ(ctt::validate(tm),
+           std::vector<std::string>{R"(layer "ground" has a "when" condition, so it can't have elevation or ramps)"});
+}
+
+TEST_CASE("validate - a conditional layer with a ramp is reported") {
+  auto tm = make_empty_map(3, 3);
+  tm.layers[0].when = "hearth_lit";
+  tm.layers[0].ramps = {{4, ctt::RampAxis::EastWest}};
+
+  CHECK_EQ(ctt::validate(tm),
+           std::vector<std::string>{R"(layer "ground" has a "when" condition, so it can't have elevation or ramps)"});
 }

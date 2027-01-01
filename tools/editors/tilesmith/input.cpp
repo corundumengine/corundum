@@ -29,7 +29,9 @@
 #include <format>
 #include <imgui.h>
 #include <iterator>
+#include <misc/cpp/imgui_stdlib.h>
 #include <optional>
+#include <string>
 #include <utility>
 
 namespace tools::tilesmith {
@@ -319,6 +321,9 @@ int layer_props_z_index = 0;
 /** Buffer for the layer's depth_sorted flag. */
 bool layer_props_depth_sorted = false;
 
+/** Buffer for the layer's `when` condition. */
+std::string layer_props_when;
+
 /** True when the "+" button was clicked. */
 bool layer_add_popup_requested = false;
 
@@ -374,6 +379,7 @@ void handle_layer_row_click(EditorState &state, int panel_x, int panel_y, int n_
                                                state.map.layers[slot].name);
     layer_props_z_index = state.map.layers[slot].z_index;
     layer_props_depth_sorted = state.map.layers[slot].depth_sorted;
+    layer_props_when = state.map.layers[slot].when;
     return;
   }
   if (panel_x >= PALETTE_W - 24) {
@@ -801,7 +807,7 @@ void show_add_layer_popup(EditorState &state) {
   ImGui::CloseCurrentPopup();
 }
 
-/** The rename picker, which also edits the layer's z-index and depth sorting. */
+/** The rename picker, which also edits the layer's z-index, depth sorting and `when` condition. */
 void show_rename_layer_popup(EditorState &state) {
   if (layer_rename_requested) {
     ImGui::OpenPopup("Rename Layer");
@@ -825,6 +831,9 @@ void show_rename_layer_popup(EditorState &state) {
   if (layer_props_z_index == 0)
     layer_props_depth_sorted = false;
 
+  ImGui::TextUnformatted("Show when (empty = always):");
+  ImGui::InputText("##when", &layer_props_when);
+
   const DialogChoice choice = dialog_buttons({});
   if (choice == DialogChoice::None)
     return;
@@ -834,6 +843,7 @@ void show_rename_layer_popup(EditorState &state) {
     layer.name = layer_rename_buf.data();
     layer.z_index = layer_props_z_index;
     layer.depth_sorted = layer_props_depth_sorted;
+    layer.when = layer_props_when;
     state.dirty = true;
     push_undo_checkpoint(state);
   }

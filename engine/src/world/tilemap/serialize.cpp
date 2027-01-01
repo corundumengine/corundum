@@ -109,6 +109,8 @@ constexpr double k_default_sparse_threshold = 0.6;
     layer_json["z_index"] = layer.z_index;
   if (layer.depth_sorted)
     layer_json["depth_sorted"] = layer.depth_sorted;
+  if (!layer.when.empty())
+    layer_json["when"] = layer.when;
 
   if (should_use_sparse(project_gids, k_default_sparse_threshold) || !layer.animated_cells.empty() ||
       !layer.flip_flags.empty()) {

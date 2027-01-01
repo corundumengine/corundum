@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <corundum/gameplay/dialogue/compiled_expr.hpp>
 #include <corundum/gameplay/dialogue/dialogue.hpp>
 #include <corundum/gameplay/item/registry.hpp>
 #include <corundum/gameplay/quest/registry.hpp>
@@ -31,6 +32,12 @@ class Registry;
 [[nodiscard]] std::vector<std::string> validate_quest_refs(const Graph &graph, const quest::Registry &quests,
                                                            const item::Registry *items = nullptr,
                                                            const Registry *graphs = nullptr);
+
+/** The unknown quests and stages `condition` names, one message each
+ *  (e.g. "condition references unknown quest 'find_sword'"); empty if every reference resolves.
+ */
+[[nodiscard]] std::vector<std::string> validate_condition_quest_refs(const CompiledExpr &condition,
+                                                                     const quest::Registry &quests);
 
 /** Cross-check quest_is_started/quest_is_resolved/quest_is_failed/quest_is_at
  *  references inside choice-edge condition expressions against `quests`.

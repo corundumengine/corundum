@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -97,4 +98,43 @@ TEST_CASE("build_layer_render_caches: one cache per layer, in layer order") {
   REQUIRE_EQ(caches.size(), 2u);
   CHECK_EQ(caches[0].flip_flags, (std::vector<std::uint8_t>{tilemap::k_flip_h, 0, tilemap::k_flip_v, 0, 0, 0}));
   CHECK_EQ(caches[1].flip_flags, (std::vector<std::uint8_t>{0, 0, 0, 0, 0, tilemap::k_flip_h}));
+}
+
+TEST_CASE("build_layer_render_caches: only a layer with a condition starts hidden") {
+  tilemap::TilemapLayer ground = make_layer("ground");
+  tilemap::TilemapLayer fire = make_layer("fire");
+  fire.when = "hearth_lit";
+
+  const std::vector<render_data::LayerRenderCache> caches =
+      render_data::build_layer_render_caches(make_map({std::move(ground), std::move(fire)}));
+
+  REQUIRE_EQ(caches.size(), 2u);
+  CHECK(caches[0].visible);
+  CHECK_FALSE(caches[1].visible);
+}
+
+TEST_CASE("update_layer_visibility: each conditional layer follows its own condition") {
+  tilemap::TilemapLayer coals = make_layer("coals");
+  coals.when = "!hearth_lit";
+  tilemap::TilemapLayer fire = make_layer("fire");
+  fire.when = "hearth_lit";
+  const tilemap::Tilemap tm = make_map({std::move(coals), std::move(fire)});
+  std::vector<render_data::LayerRenderCache> caches = render_data::build_layer_render_caches(tm);
+
+  render_data::update_layer_visibility(tm, caches, [](std::string_view when) { return when == "hearth_lit"; });
+  CHECK_FALSE(caches[0].visible);
+  CHECK(caches[1].visible);
+
+  render_data::update_layer_visibility(tm, caches, [](std::string_view when) { return when == "!hearth_lit"; });
+  CHECK(caches[0].visible);
+  CHECK_FALSE(caches[1].visible);
+}
+
+TEST_CASE("update_layer_visibility: a layer without a condition stays shown when nothing holds") {
+  const tilemap::Tilemap tm = make_map({make_layer("ground")});
+  std::vector<render_data::LayerRenderCache> caches = render_data::build_layer_render_caches(tm);
+
+  render_data::update_layer_visibility(tm, caches, [](std::string_view) { return false; });
+
+  CHECK(caches[0].visible);
 }

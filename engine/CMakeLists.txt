@@ -124,6 +124,7 @@ set(GAMEPLAY_SOURCES
     src/gameplay/item/equipment.cpp
     src/gameplay/item/item.cpp
     src/gameplay/item/serialize.cpp
+    src/gameplay/layer_conditions.cpp
     src/gameplay/location/loader.cpp
     src/gameplay/location/registry.cpp
     src/gameplay/quest/loader.cpp

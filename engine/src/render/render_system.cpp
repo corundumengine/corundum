@@ -398,6 +398,8 @@ void for_each_visible_tile(const TileRenderParams &ctx, const world::tilemap::Ti
 void draw_ground_band(platform::Renderer &renderer, const TileRenderParams &ctx, const core::GameConfig &config,
                       const world::Scene &scene, std::vector<DepthEntry> &sorted) {
   for (const auto &[layer, cache] : std::views::zip(ctx.tilemap->layers, ctx.layer_caches)) {
+    if (!cache.visible)
+      continue;
     if (layer.z_index != 0)
       continue;
     for_each_visible_tile(ctx, layer, cache, config, scene, [&](const ResolvedTile &tile) {
@@ -418,6 +420,8 @@ void draw_ground_band(platform::Renderer &renderer, const TileRenderParams &ctx,
 void collect_sorted_overlays(const TileRenderParams &ctx, const core::GameConfig &config, const world::Scene &scene,
                              std::vector<DepthEntry> &sorted) {
   for (const auto &[layer, cache] : std::views::zip(ctx.tilemap->layers, ctx.layer_caches)) {
+    if (!cache.visible)
+      continue;
     if (layer.z_index <= 0 || !layer.depth_sorted)
       continue;
     for_each_visible_tile(ctx, layer, cache, config, scene,
@@ -431,6 +435,8 @@ void collect_sorted_overlays(const TileRenderParams &ctx, const core::GameConfig
 void draw_overlay_band(platform::Renderer &renderer, const TileRenderParams &ctx, int z_index,
                        const core::GameConfig &config, const world::Scene &scene) {
   for (const auto &[layer, cache] : std::views::zip(ctx.tilemap->layers, ctx.layer_caches)) {
+    if (!cache.visible)
+      continue;
     if (layer.z_index != z_index || layer.depth_sorted)
       continue;
     for_each_visible_tile(ctx, layer, cache, config, scene,

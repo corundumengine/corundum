@@ -361,6 +361,8 @@ struct LayerHeader {
   int z_index{0};
 
   bool depth_sorted{false};
+
+  std::string when{};
 };
 
 /** A map's cell dimensions and optional isometric diamond override. */
@@ -662,7 +664,7 @@ std::expected<MapDimensions, std::string> parse_map_dimensions(const json &j, co
   };
 }
 
-/** Read a layer's name, clamped z_index and depth_sorted flag. */
+/** Read a layer's name, clamped z_index, depth_sorted flag and `when` condition. */
 std::expected<LayerHeader, std::string> parse_layer_header(const json &layer_json, const LayerParseContext &ctx) {
   if (!layer_json.is_object())
     return std::unexpected(std::format("Tilemap '{}' each layer must be an object", ctx.id));
@@ -694,6 +696,14 @@ std::expected<LayerHeader, std::string> parse_layer_header(const json &layer_jso
     } catch (...) {
       return std::unexpected(
           std::format("Tilemap '{}' layer '{}' field 'depth_sorted' has wrong type", ctx.id, header.name));
+    }
+  }
+
+  if (layer_json.contains("when")) {
+    try {
+      header.when = layer_json["when"].get<std::string>();
+    } catch (...) {
+      return std::unexpected(std::format("Tilemap '{}' layer '{}' field 'when' has wrong type", ctx.id, header.name));
     }
   }
   return header;
@@ -1031,6 +1041,7 @@ std::expected<TilemapLayer, std::string> parse_layer(const json &layer_json, con
       .name = std::move(header->name),
       .z_index = header->z_index,
       .depth_sorted = header->depth_sorted,
+      .when = std::move(header->when),
       .tiles = std::move(tiles->tiles),
       .animated_cells = std::move(tiles->animated_cells),
       .flip_flags = std::move(tiles->flip_flags),

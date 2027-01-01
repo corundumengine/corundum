@@ -81,22 +81,6 @@ void check_action_quest_refs(const std::string &action_str, const std::string &s
     check_goto_graph(*event, scope, *graphs, errors);
 }
 
-/** Report the unknown quests and stages named by one choice's condition. */
-void check_condition_refs(const CompiledExpr &condition, const std::string &node_id, const quest::Registry &quests,
-                          std::vector<std::string> &errors) {
-  const auto refs = condition.refs();
-  for (const auto &quest_id : refs.quest_ids) {
-    if (quests.find(quest_id) == nullptr)
-      errors.push_back(std::format("node '{}': condition references unknown quest '{}'", node_id, quest_id));
-  }
-  for (const auto &[quest_id, stage_name] : refs.quest_stages) {
-    const auto *quest = quests.find(quest_id);
-    if (quest != nullptr && quest->find_stage(stage_name) == nullptr)
-      errors.push_back(
-          std::format("node '{}': quest_is_at references unknown stage '{}' in '{}'", node_id, stage_name, quest_id));
-  }
-}
-
 } // namespace
 
 std::vector<std::string> validate_quest_refs(const Graph &graph, const quest::Registry &quests,
@@ -114,13 +98,30 @@ std::vector<std::string> validate_quest_refs(const Graph &graph, const quest::Re
   return errors;
 }
 
+std::vector<std::string> validate_condition_quest_refs(const CompiledExpr &condition, const quest::Registry &quests) {
+  std::vector<std::string> errors;
+  const ExprRefs refs = condition.refs();
+  for (const auto &quest_id : refs.quest_ids) {
+    if (quests.find(quest_id) == nullptr)
+      errors.push_back(std::format("condition references unknown quest '{}'", quest_id));
+  }
+  for (const auto &[quest_id, stage_name] : refs.quest_stages) {
+    const auto *quest = quests.find(quest_id);
+    if (quest != nullptr && quest->find_stage(stage_name) == nullptr)
+      errors.push_back(std::format("quest_is_at references unknown stage '{}' in '{}'", stage_name, quest_id));
+  }
+  return errors;
+}
+
 std::vector<std::string> validate_condition_quest_refs(const Graph &graph, const quest::Registry &quests) {
   std::vector<std::string> errors;
 
   for (const auto &node : graph.nodes) {
     for (const auto &choice : node.choices) {
-      if (choice.condition)
-        check_condition_refs(*choice.condition, node.id, quests, errors);
+      if (!choice.condition)
+        continue;
+      for (const std::string &error : validate_condition_quest_refs(*choice.condition, quests))
+        errors.push_back(std::format("node '{}': {}", node.id, error));
     }
   }
 

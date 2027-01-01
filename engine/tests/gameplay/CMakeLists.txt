@@ -49,6 +49,7 @@ add_executable(corundum_gameplay_tests
     screens/test_screen_draw.cpp
     shop/test_shop.cpp
     test_gameplay_umbrella_header.cpp
+    test_layer_conditions.cpp
     world/test_ui_stack.cpp
 )
 

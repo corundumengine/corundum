@@ -30,7 +30,7 @@ build/tools/tilesmith data/tilemaps/foo.json   # opens an existing map
 
 The palette panel's layer strip (top-left) lists every layer. `+` opens a
 preset picker (below); `-` deletes the active layer; double-click a row to
-rename (and edit `z_index` / `depth_sorted`); click the eye icon to toggle
+rename (and edit `z_index` / `depth_sorted` / `when`); click the eye icon to toggle
 visibility; click a row to make it the active layer (or press `Tab` to cycle,
 or `1`–`9` to jump directly).
 
@@ -46,6 +46,16 @@ entity — use this for rooftops, canopy, and decals. When `true`, the layer's
 tiles are depth-sorted per-cell against entities and elevated ground tiles
 instead, so a player can walk in front of or behind them realistically — use
 this for walls, pillars, and other tall props.
+
+`when` (optional string, default always shown) draws the layer only while a
+condition holds, written like a dialogue condition: `hearth_lit`,
+`!hearth_lit`, `quest_is_resolved(wolves)`, `rep(village) >= 3`. Use a pair of
+layers with opposite conditions to swap one object for another. It hides
+drawing only: collision shapes, elevation and ramps belong to the map whether
+or not the layer shows, so Tilesmith reports a conditional layer that has
+elevation or ramps. A layer with a condition is marked `[?]` in the layer
+strip. Conditions need the gameplay framework; without it those layers stay
+hidden.
 
 ### Layer presets
 
@@ -255,6 +265,7 @@ Each entry in `layers`:
 | `name` | string | Layer name. |
 | `z_index` | int | Omitted (defaults to 0) for ground layers; present for anything drawn above entities. |
 | `depth_sorted` | bool | Optional, default false; only meaningful when z_index > 0; see above. |
+| `when` | string | Optional condition the layer is shown under; omitted when always shown; see above. |
 | `tiles` (dense) or `objects` (sparse) | array | Tile GIDs. Tilesmith picks whichever encoding is smaller. |
 | `elevation` | array of comma-separated row strings | Per-tile elevation [0–100]; omitted entirely if the whole layer is flat. |
 | `material_overrides` | array | `{"col","row","material"}`, sparse — per-cell terrain-material tag overriding the tileset default. |

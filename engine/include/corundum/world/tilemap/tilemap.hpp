@@ -143,6 +143,13 @@ struct TilemapLayer {
    */
   bool depth_sorted = false;
 
+  /** Condition the layer is shown under, in the dialogue condition grammar; empty == always shown.
+   *  Kept as text: the runtime can't evaluate it, so whoever can calls render::update_layer_visibility().
+   *  @note Hides drawing only. Elevation, ramps and materials count whether or not the layer is shown,
+   *        so validate() reports a conditional layer that has elevation or ramps.
+   */
+  std::string when;
+
   /** Row-major, size == map width * height; k_empty_tile for animated cells. */
   std::vector<TileId> tiles;
 

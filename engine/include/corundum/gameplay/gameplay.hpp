@@ -13,6 +13,7 @@
 #include <corundum/gameplay/dialogue/dialogue_npc.hpp>
 #include <corundum/gameplay/dialogue/registry.hpp>
 #include <corundum/gameplay/item/registry.hpp>
+#include <corundum/gameplay/layer_conditions.hpp>
 #include <corundum/gameplay/location/registry.hpp>
 #include <corundum/gameplay/player_flags.hpp> // IWYU pragma: export
 #include <corundum/gameplay/quest/registry.hpp>
@@ -241,7 +242,7 @@ public:
   /** The gameplay framework's per-fixed-step entry point: the quick-save and quick-load keys,
    *  playtime, the fight, dropping a conversation an area change left behind, the dialogue update or
    *  interaction hand-off, event processing, starting a fight an event queued, the dialogue-box
-   *  advance, then the quest tick.
+   *  advance, the quest tick, then showing and hiding the map's conditional layers.
    *
    *  Registered as the engine's single gameplay fixed-step system, so the engine runtime never
    *  names a gameplay registry. Runs after `world::update` and before the game's
@@ -509,6 +510,9 @@ private:
   void try_interact(entities::EntityId target);
 
   Engine *engine_{nullptr};
+
+  /** The compiled `when` conditions of every map layer seen so far. */
+  LayerConditions layer_conditions_;
 
   /** Work queued by begin_load(), run by advance_loading() after the first Loading
    *  render. Empty when no load is pending.

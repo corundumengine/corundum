@@ -8,6 +8,7 @@
 #include <nlohmann/json_fwd.hpp>
 
 #include <corundum/world/tilemap/loader.hpp>
+#include <corundum/world/tilemap/serialize.hpp>
 #include <corundum/world/tilemap/tilemap.hpp>
 
 #include <filesystem>
@@ -92,6 +93,22 @@ fs::path make_schema_map(const fs::path &dir, int version) {
   content += std::format(R"({{"id":"test","schema_version":{},"tilesets":[{{"first_gid":0,"source":")", version);
   content += ts_path.generic_string();
   content += R"("}],"width":2,"height":1,"layers":[{"name":"ground","tiles":["0,0"]}]})";
+  write_file(map_path, content);
+  return map_path;
+}
+
+/** Builds a 1×1 single-tileset map whose one layer, "g", carries `field_json` spliced in verbatim. */
+fs::path make_layer_field_map(const fs::path &dir, std::string_view field_json) {
+  const auto ts_path = dir / "tileset_a.json";
+  const auto map_path = dir / "map.json";
+  write_file(ts_path, tileset_a_json());
+
+  std::string content;
+  content += R"({"id":"t","tilesets":[{"first_gid":0,"source":")";
+  content += ts_path.generic_string();
+  content += R"("}],"width":1,"height":1,"layers":[{"name":"g","tiles":["0"],)";
+  content += field_json;
+  content += R"(}]})";
   write_file(map_path, content);
   return map_path;
 }
@@ -444,6 +461,49 @@ TEST_CASE("load_tilemap - depth_sorted is loaded when present") {
   CHECK(m.layers[0].depth_sorted == false);
   CHECK(m.layers[1].z_index == 1);
   CHECK(m.layers[1].depth_sorted == true);
+}
+
+TEST_CASE("load_tilemap - a layer without 'when' has no condition") {
+  const auto dir = temp_dir("when_absent");
+  const auto map_path = make_single_tileset_map(dir.path());
+
+  const auto map = corundum::world::tilemap::load_tilemap(disk(), map_path);
+
+  REQUIRE_MESSAGE(map.has_value(), map.error());
+  CHECK_EQ(map->layers[0].when, "");
+}
+
+TEST_CASE("load_tilemap - a layer's 'when' is loaded and serialized unchanged") {
+  const auto dir = temp_dir("when_present");
+  const auto map_path = make_layer_field_map(dir.path(), R"("when":"!hearth_lit && rep(village) >= 3")");
+
+  const auto map = corundum::world::tilemap::load_tilemap(disk(), map_path);
+
+  REQUIRE_MESSAGE(map.has_value(), map.error());
+  CHECK_EQ(map->layers[0].when, "!hearth_lit && rep(village) >= 3");
+  const nlohmann::json saved = corundum::world::tilemap::serialize(*map);
+  CHECK_EQ(saved["layers"][0].value("when", ""), "!hearth_lit && rep(village) >= 3");
+}
+
+TEST_CASE("serialize - a layer with no condition writes no 'when' key") {
+  const auto dir = temp_dir("when_omitted");
+  const auto map_path = make_single_tileset_map(dir.path());
+  const auto map = corundum::world::tilemap::load_tilemap(disk(), map_path);
+  REQUIRE_MESSAGE(map.has_value(), map.error());
+
+  const nlohmann::json saved = corundum::world::tilemap::serialize(*map);
+
+  CHECK_FALSE(saved["layers"][0].contains("when"));
+}
+
+TEST_CASE("load_tilemap - a non-string 'when' returns error") {
+  const auto dir = temp_dir("when_type");
+  const auto map_path = make_layer_field_map(dir.path(), R"("when":7)");
+
+  const auto map = corundum::world::tilemap::load_tilemap(disk(), map_path);
+
+  REQUIRE_FALSE(map.has_value());
+  CHECK_EQ(map.error(), "Tilemap 't' layer 'g' field 'when' has wrong type");
 }
 
 TEST_CASE("load_tilemap - collision element missing field returns error") {

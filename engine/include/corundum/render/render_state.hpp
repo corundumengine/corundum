@@ -20,9 +20,11 @@
 
 #include <array>
 #include <cassert>
+#include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <string_view>
 #include <variant>
 #include <vector>
 
@@ -230,6 +232,17 @@ struct RenderState {
   if (std::holds_alternative<SingleMapArea>(state.area))
     return RenderMode::SingleMap;
   return RenderMode::None;
+}
+
+/** Show or hide the loaded area's conditional layers: a layer with a `when` condition is drawn only
+ *  while `holds(when)` is true. A newly loaded map or chunk hides those layers until the next call,
+ *  so call it every step. Does nothing when no area is loaded.
+ */
+template <std::predicate<std::string_view> Holds> void update_layer_visibility(RenderState &state, const Holds &holds) {
+  if (auto *world_area = std::get_if<WorldArea>(&state.area))
+    world_area->chunks.update_layer_visibility(holds);
+  else if (auto *single = std::get_if<SingleMapArea>(&state.area))
+    update_layer_visibility(single->map.tilemap, single->map.layer_caches, holds);
 }
 
 /** Combined collision views for debug rendering and collision queries.

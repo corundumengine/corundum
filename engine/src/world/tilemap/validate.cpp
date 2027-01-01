@@ -118,6 +118,17 @@ void check_ramp_bounds(const Tilemap &tilemap, std::vector<std::string> &errors)
   }
 }
 
+/** Elevation and ramps count even while a layer is hidden, so a conditional layer must carry neither. */
+void check_conditional_layers(const Tilemap &tilemap, std::vector<std::string> &errors) {
+  for (const auto &layer : tilemap.layers) {
+    if (layer.when.empty())
+      continue;
+    if (!layer.elevation.empty() || !layer.ramps.empty())
+      errors.push_back(
+          std::format(R"(layer "{}" has a "when" condition, so it can't have elevation or ramps)", layer.name));
+  }
+}
+
 } // namespace
 
 std::vector<std::string> validate(const Tilemap &tilemap) {
@@ -131,6 +142,7 @@ std::vector<std::string> validate(const Tilemap &tilemap) {
   check_duplicate_layer_names(tilemap, errors);
   check_collision_bounds(tilemap, errors);
   check_ramp_bounds(tilemap, errors);
+  check_conditional_layers(tilemap, errors);
   return errors;
 }
 

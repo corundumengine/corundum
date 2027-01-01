@@ -15,6 +15,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -110,6 +111,12 @@ public:
     dirty_ = true;
     rebuild_slot_table();
     return true;
+  }
+
+  /** Show or hide every active chunk's conditional layers; see render::update_layer_visibility(). */
+  template <std::predicate<std::string_view> Holds> void update_layer_visibility(const Holds &holds) {
+    for (ChunkEntry &entry : active_)
+      render::update_layer_visibility(entry.tilemap, entry.layer_caches, holds);
   }
 
   /** True if `c` is active, queued in pending, or failed to load (see mark_failed()). */

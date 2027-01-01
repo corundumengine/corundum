@@ -35,6 +35,7 @@ LayerRenderCache build_layer_render_cache(const world::tilemap::TilemapLayer &la
 
   if (!layer.elevation.empty())
     cache.max_elevation = std::ranges::max(layer.elevation);
+  cache.visible = layer.when.empty();
   return cache;
 }
 
