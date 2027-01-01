@@ -53,6 +53,17 @@ std::expected<int, std::string> read_optional_positive_int(const json &object, c
   return read_positive_int(object, path, key);
 }
 
+/** Reads optional `key` as a list of strings, returning an empty list when absent. */
+std::expected<std::vector<std::string>, std::string> read_optional_string_list(const json &object, const fs::path &path,
+                                                                               const char *key) {
+  if (!object.contains(key))
+    return std::vector<std::string>{};
+  const json &list = object[key];
+  if (!list.is_array() || !std::ranges::all_of(list, &json::is_string))
+    return std::unexpected(std::format("Manifest '{}' field '{}' must be a list of strings", path.string(), key));
+  return list.get<std::vector<std::string>>();
+}
+
 } // namespace
 
 std::filesystem::path WorldManifest::chunk_path(ChunkCoord c) const {
@@ -88,6 +99,11 @@ std::expected<WorldManifest, std::string> load_world_manifest(const core::Conten
   if (!tiles_tall)
     return std::unexpected(tiles_tall.error());
   m.tiles_tall = *tiles_tall;
+
+  auto preload_tilesets = read_optional_string_list(j, path, "preload_tilesets");
+  if (!preload_tilesets)
+    return std::unexpected(preload_tilesets.error());
+  m.preload_tilesets = std::move(*preload_tilesets);
 
   m.base_dir = path.parent_path();
   return m;

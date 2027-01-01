@@ -45,6 +45,12 @@ struct WorldManifest {
   int tiles_wide{};
   int tiles_tall{};
 
+  /** Tileset files to load with the world, by the same path a chunk's `source` uses. List every
+   *  tileset the chunks use: one left out is loaded by the first chunk that needs it, which
+   *  stalls that frame.
+   */
+  std::vector<std::string> preload_tilesets{};
+
   /** Effective tile columns: `tiles_wide` when positive, else the full chunk grid. */
   [[nodiscard]] int effective_tiles_wide() const noexcept {
     return tiles_wide > 0 ? tiles_wide : chunks_wide * chunk_size;

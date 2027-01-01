@@ -77,20 +77,24 @@ struct TilemapAssets {
   std::vector<platform::TextureId> tileset_texture_ids{};
 };
 
-/** One id per tileset, in tileset order. A texture that fails to load is logged and gets
+/** Load the tileset texture at `path`. One that fails to load is logged and gets
  *  TextureId::Invalid, which the tile pass skips: missing art draws nothing rather than failing
  *  the area.
  */
+platform::TextureId load_tileset_texture(platform::Renderer &renderer, const std::string &path) {
+  const auto loaded = renderer.load_texture(path);
+  if (!loaded)
+    corundum::detail::warn_log("[renderer] WARNING: could not load texture '{}'", path);
+  return loaded.value_or(platform::TextureId::Invalid);
+}
+
+/** One id per tileset, in tileset order; TextureId::Invalid where a texture failed to load. */
 std::vector<platform::TextureId> load_tileset_textures(platform::Renderer &renderer,
                                                        const world::tilemap::Tilemap &tilemap) {
   std::vector<platform::TextureId> ids;
   ids.reserve(tilemap.tilesets.size());
-  for (const auto &tileset : tilemap.tilesets) {
-    const auto loaded = renderer.load_texture(tileset.info.path);
-    if (!loaded)
-      corundum::detail::warn_log("[renderer] WARNING: could not load texture '{}'", tileset.info.path);
-    ids.push_back(loaded.value_or(platform::TextureId::Invalid));
-  }
+  for (const auto &tileset : tilemap.tilesets)
+    ids.push_back(load_tileset_texture(renderer, tileset.info.path));
   return ids;
 }
 
@@ -283,6 +287,25 @@ SpawnPlacement spawn_placement(const world::tilemap::WorldManifest &manifest, co
   };
 }
 
+/** Load the manifest's `preload_tilesets` and their textures, so a chunk that streams in later
+ *  finds them resident. Decoding one large texture takes longer than a frame. A tileset that
+ *  fails to load is logged and skipped here; a chunk that uses it reports the failure again.
+ */
+void preload_tilesets(platform::Renderer &renderer, std::vector<platform::TextureId> &area_texture_ids,
+                      WorldArea &area) {
+  std::vector<platform::TextureId> ids;
+  ids.reserve(area.manifest.preload_tilesets.size());
+  for (const std::string &source : area.manifest.preload_tilesets) {
+    const auto tileset = area.chunk_loader.load_tileset(source);
+    if (!tileset) {
+      corundum::detail::warn_log("[engine] WARN: preload_tilesets: {}", tileset.error());
+      continue;
+    }
+    ids.push_back(load_tileset_texture(renderer, tileset->path));
+  }
+  adopt_area_textures(renderer, area_texture_ids, ids);
+}
+
 /** Load every chunk in the initial streaming window. Failed chunks are logged and marked
  *  failed so they are never retried.
  */
@@ -389,6 +412,7 @@ std::expected<WorldLoadInfo, std::string> load_world(const core::ContentSource &
 
   const SpawnPlacement spawn = spawn_placement(area.manifest, params);
   area.chunks.set_last_center(spawn.center);
+  preload_tilesets(renderer, state.area_texture_ids, area);
   load_initial_chunks(renderer, state.area_texture_ids, area, config);
   if (area.chunks.active_empty())
     return fail_area_load(renderer, state,

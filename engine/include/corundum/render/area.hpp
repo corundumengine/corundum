@@ -74,8 +74,8 @@ struct WorldLoadParams {
 
 /** Load the world manifest and initial chunks for world mode.
  *
- *  Loads the manifest JSON, streams the 3×3 chunk window around the centre,
- *  uploads all tileset textures, rebuilds collision aggregates, and returns
+ *  Loads the manifest JSON and the tilesets it lists in `preload_tilesets`, streams the
+ *  3×3 chunk window around the centre, uploads all tileset textures, rebuilds collision aggregates, and returns
  *  the info the caller needs to spawn the game world.
  *
  *  @param renderer Renderer for chunk texture loading.

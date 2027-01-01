@@ -11,7 +11,9 @@
 #include <filesystem>
 #include <format>
 #include <fstream>
+#include <string>
 #include <string_view>
+#include <vector>
 
 using corundum::test::disk;
 
@@ -67,6 +69,42 @@ TEST_CASE("load_world_manifest returns error on missing field") {
   auto result = corundum::world::tilemap::load_world_manifest(disk(), path);
   REQUIRE_FALSE(result.has_value());
   CHECK_EQ(result.error(), std::format("Manifest '{}' missing 'chunks_tall'", path.string()));
+}
+
+TEST_CASE("load_world_manifest: preload_tilesets keeps the listed paths in order") {
+  corundum::test::MemoryContentSource content;
+  content.add("world/manifest.json", R"({"chunk_size": 2, "chunks_wide": 3, "chunks_tall": 1,
+                                         "preload_tilesets": ["sheets/wall.json", "sheets/door.json"]})");
+
+  const auto manifest = corundum::world::tilemap::load_world_manifest(content, "world/manifest.json");
+
+  REQUIRE_MESSAGE(manifest.has_value(), manifest.error());
+  CHECK_EQ(manifest->preload_tilesets, std::vector<std::string>{"sheets/wall.json", "sheets/door.json"});
+}
+
+TEST_CASE("load_world_manifest: preload_tilesets is empty when the manifest leaves it out") {
+  corundum::test::MemoryContentSource content;
+  content.add("world/manifest.json", R"({"chunk_size": 2, "chunks_wide": 3, "chunks_tall": 1})");
+
+  const auto manifest = corundum::world::tilemap::load_world_manifest(content, "world/manifest.json");
+
+  REQUIRE_MESSAGE(manifest.has_value(), manifest.error());
+  CHECK(manifest->preload_tilesets.empty());
+}
+
+TEST_CASE("load_world_manifest: preload_tilesets must be a list of strings") {
+  for (const std::string_view invalid : {R"("sheets/wall.json")", R"(["sheets/wall.json", 7])"}) {
+    INFO(invalid);
+    corundum::test::MemoryContentSource content;
+    content.add(
+        "world/manifest.json",
+        std::format(R"({{"chunk_size": 2, "chunks_wide": 3, "chunks_tall": 1, "preload_tilesets": {}}})", invalid));
+
+    const auto manifest = corundum::world::tilemap::load_world_manifest(content, "world/manifest.json");
+
+    REQUIRE_FALSE(manifest.has_value());
+    CHECK_EQ(manifest.error(), "Manifest 'world/manifest.json' field 'preload_tilesets' must be a list of strings");
+  }
 }
 
 TEST_CASE("WorldManifest::chunk_path") {
