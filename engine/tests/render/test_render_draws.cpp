@@ -3,6 +3,7 @@
 
 #include <corundum/core/game_config.hpp>
 #include <corundum/core/math/vec.hpp>
+#include <corundum/platform/renderer.hpp>
 #include <corundum/render/area.hpp>
 #include <corundum/render/chunk_window.hpp>
 #include <corundum/render/layer_render_cache.hpp>
@@ -13,6 +14,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <filesystem>
@@ -148,6 +150,47 @@ TEST_CASE("render: a conditional layer draws only while its condition holds") {
     corundum::render::update_layer_visibility(state, [](std::string_view when) { return when == "hearth_lit"; });
     render_frame(renderer, state, config, *scene, {.width = 100000, .height = 100000});
     CHECK_EQ(renderer.sprites.size(), k_map_cells);
+  }
+}
+
+TEST_CASE("render: depth-sorted layers sharing a cell draw in layer order") {
+  constexpr int k_map_side = 8;
+  constexpr std::size_t k_map_cells = 64;
+  const corundum::core::GameConfig config = corundum::test::make_world_config(CORUNDUM_LIFECYCLE_TEST_FIXTURES_DIR);
+  TileRecordingRenderer renderer;
+  RenderState state;
+  const auto map_path = std::filesystem::path{CORUNDUM_LIFECYCLE_TEST_FIXTURES_DIR} / "tilemaps/lifecycle_test.json";
+  REQUIRE(corundum::render::load_map(disk(), renderer, state, map_path.string(), config).has_value());
+  auto *single = std::get_if<corundum::render::SingleMapArea>(&state.area);
+  REQUIRE(single != nullptr);
+
+  // A wall in every cell and a door over each wall. The doors are mirrored to tell them apart.
+  tilemap::Tilemap &map = single->map.tilemap;
+  map.width = k_map_side;
+  map.height = k_map_side;
+  tilemap::TilemapLayer &wall = map.layers[0];
+  wall.z_index = 1;
+  wall.depth_sorted = true;
+  wall.tiles.assign(k_map_cells, 0);
+  const tilemap::TilemapLayer door = wall;
+  map.layers.push_back(door);
+  single->map.layer_caches = corundum::render::build_layer_render_caches(map);
+  single->map.layer_caches[1].flip_flags.assign(k_map_cells, tilemap::k_flip_h);
+
+  const auto scene = std::make_unique<corundum::world::Scene>();
+  scene->camera = {.x = -50000.f, .y = -50000.f, .zoom = 1.f};
+  state.previous_step.camera = {.x = -50000.f, .y = -50000.f};
+  render_frame(renderer, state, config, *scene, {.width = 100000, .height = 100000});
+
+  REQUIRE_EQ(renderer.sprites.size(), 2 * k_map_cells);
+  for (std::size_t i = 0; i < renderer.sprites.size(); ++i) {
+    const corundum::platform::DrawSprite &drawn = renderer.sprites[i];
+    INFO("draw ", i, " at ", drawn.position.x, ",", drawn.position.y);
+    const auto first_in_cell =
+        std::ranges::find_if(renderer.sprites, [&](const corundum::platform::DrawSprite &sprite) {
+          return sprite.position.x == drawn.position.x && sprite.position.y == drawn.position.y;
+        });
+    CHECK_FALSE(first_in_cell->flip_x);
   }
 }
 

@@ -519,17 +519,19 @@ void collect_entities(const RenderState &state, const core::GameConfig &config, 
 
 /** Depth-sort and draw the collected ground tiles and entities.
  *
- *  Sort indices, not the 40-byte DepthEntry structs: std::ranges::sort is introsort (in-place,
- *  no O(n) aux buffer), unlike stable_sort. Depth ties only occur for flat tiles on integer
- *  anti-diagonals — not for entities at fractional positions — so stability was barely exercised;
- *  an unstable sort on 4-byte indices is both cheaper to move and allocation-free. draw_order is
- *  reused across frames (resized, never freed) so this touches no per-frame heap allocation.
+ *  Equal depths keep collection order (layers in map order, then entities): ties are common, since
+ *  every depth-sorted layer with a tile in the same cell gets the same depth (a door over its wall),
+ *  and an unresolved tie would change order as the camera moves.
+ *
+ *  Sort indices, not the 40-byte DepthEntry structs: they are cheaper to move, and the index breaks
+ *  ties without std::ranges::stable_sort's O(n) buffer. draw_order is reused across frames (resized,
+ *  never freed), so this touches no per-frame heap allocation.
  */
 void draw_depth_sorted(platform::Renderer &renderer, const std::vector<DepthEntry> &entries,
                        std::vector<uint32_t> &order) {
   order.resize(entries.size());
   std::ranges::iota(order, 0u);
-  std::ranges::sort(order, {}, [&](uint32_t i) noexcept { return entries[i].depth; });
+  std::ranges::sort(order, {}, [&](uint32_t i) noexcept { return std::pair{entries[i].depth, i}; });
   for (const uint32_t index : order)
     renderer.draw(to_draw_sprite(entries[index]));
 }
